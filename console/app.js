@@ -7,9 +7,19 @@ function formatTime(value) {
   return value ? new Date(value).toLocaleString("zh-CN", { hour12: false }) : "-"
 }
 
-function renderCapabilities(items) {
-  $("#capability-count").textContent = items.length
-  $("#capabilities").innerHTML = items.map((item) => `
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+  }[character]))
+}
+
+function statusClass(value) {
+  return String(value || "").replace(/[^a-z_]/g, "_")
+}
+
+function renderRuntimeCapabilities(items) {
+  $("#runtime-caption").textContent = `${items.length} 个可调用入口`
+  $("#runtime-capabilities").innerHTML = items.map((item) => `
     <div class="capability">
       <div>
         <code>${item.command}</code>
@@ -22,9 +32,40 @@ function renderCapabilities(items) {
   `).join("") || `<p class="empty">尚无可用能力</p>`
 }
 
+function renderProject(snapshot) {
+  const project = snapshot.project
+  const git = snapshot.git
+  $("#project-name").textContent = project.name
+  $("#project-version").textContent = `Project Map ${project.version}`
+  $("#project-summary").textContent = project.summary
+  $("#goal-count").textContent = project.goals.length
+  $("#truth-count").textContent = project.truths.length
+  $("#capability-count").textContent = project.capabilities.length
+  $("#task-count").textContent = project.tasks.length
+  $("#git-status").textContent = git.available ? (git.dirty ? "有变更" : "干净") : "不可用"
+  $("#git-summary").innerHTML = git.available
+    ? `<span>分支：${escapeHtml(git.branch)}</span><span>提交：${escapeHtml(git.commit)}</span><span class="${git.dirty ? "dirty" : ""}">${git.dirty ? `工作区变更：${git.changes.length}` : "工作区干净"}</span>`
+    : `<span class="dirty">${escapeHtml(git.failure || "Git 不可用")}</span>`
+  $("#goals").innerHTML = project.goals.map((item) => studioItem(item.title, item.status, item.acceptance, [])).join("")
+  $("#truths").innerHTML = project.truths.map((item) => studioItem(item.name, item.kind, [item.location], [item.owner])).join("")
+  $("#capabilities").innerHTML = project.capabilities.map((item) => studioItem(item.name, item.status, [item.entry], [item.owner, item.risk])).join("")
+  $("#tasks").innerHTML = project.tasks.map((item) => studioItem(item.title, item.status, item.acceptance, [...item.scope, ...item.truthRefs, ...item.capabilityRefs])).join("")
+  $("#evidence-caption").textContent = `${project.evidence.length} 条项目证据`
+  $("#evidence").innerHTML = project.evidence.map((item) => studioItem(item.summary, item.status, [item.reference], [item.kind])).join("")
+}
+
+function studioItem(title, status, details, metadata) {
+  return `<article class="studio-item">
+    <h3>${escapeHtml(title)}</h3>
+    ${details.map((item) => `<p>${escapeHtml(item)}</p>`).join("")}
+    <div class="studio-meta">
+      <span class="${statusClass(status)}">${escapeHtml(status)}</span>
+      ${metadata.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}
+    </div>
+  </article>`
+}
+
 function renderAudit(records) {
-  $("#audit-count").textContent = records.length
-  $("#latest-target").textContent = records[0]?.evidence?.targetReference || "暂无"
   $("#audit-rows").innerHTML = records.map((record) => `
     <tr>
       <td>${formatTime(record.evidence.recordedAt)}</td>
@@ -113,8 +154,9 @@ $("#audit-rows").addEventListener("click", async (event) => {
 
 async function refresh() {
   try {
-    const [health, capabilities, audit, governance, hosts, auditChain] = await Promise.all([
+    const [health, projectMap, capabilities, audit, governance, hosts, auditChain] = await Promise.all([
       request("/healthz"),
+      request("/v1/project-map"),
       request("/v1/capabilities"),
       request("/v1/audit?limit=20"),
       request("/v1/governance/status"),
@@ -123,12 +165,13 @@ async function refresh() {
     ])
     $("#health").className = health.status === "ok" ? "health ok" : "health error"
     $("#health").innerHTML = "<span></span> 网关正常"
-    renderCapabilities(capabilities.items)
+    renderProject(projectMap)
+    renderRuntimeCapabilities(capabilities.items)
     renderAudit(audit.items)
     renderAuditChain(auditChain)
     renderBridges(governance.bridges || [])
     renderHosts(hosts.items || [])
-    $("#contract-version").textContent = governance.contractVersion || "-"
+    if (!projectMap.project) $("#execution-result").textContent = governance.contractVersion || "-"
   } catch (error) {
     $("#health").className = "health error"
     $("#health").innerHTML = "<span></span> 网关不可用"

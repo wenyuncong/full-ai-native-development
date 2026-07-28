@@ -41,6 +41,10 @@ Optional local HMAC secret for audit-chain signatures.
 
 .PARAMETER WebhookUrl
 Optional execution-evidence Webhook destination. It requires WebhookHmacSecret.
+
+.PARAMETER ProjectMap
+Optional explicit Project Map JSON. The Studio and AI context endpoint read the
+same map; it is the project-level source of truth.
 #>
 
 [CmdletBinding()]
@@ -60,7 +64,8 @@ param(
     [string]$PolicyFile = "",
     [string]$AuditHmacSecret = "",
     [string]$WebhookUrl = "",
-    [string]$WebhookHmacSecret = ""
+    [string]$WebhookHmacSecret = "",
+    [string]$ProjectMap = ""
 )
 
 Set-StrictMode -Version Latest
@@ -153,6 +158,9 @@ if (-not [string]::IsNullOrWhiteSpace($PolicyFile) -and -not (Test-Path -Literal
 if (([string]::IsNullOrWhiteSpace($WebhookUrl)) -ne ([string]::IsNullOrWhiteSpace($WebhookHmacSecret))) {
     throw "WebhookUrl and WebhookHmacSecret must be supplied together."
 }
+if (-not [string]::IsNullOrWhiteSpace($ProjectMap) -and -not (Test-Path -LiteralPath $ProjectMap -PathType Leaf)) {
+    throw "Project Map was not found: $ProjectMap"
+}
 if (-not [string]::IsNullOrWhiteSpace($AuditHmacSecret)) {
     # A signed chain must not silently adopt pre-signature records.
     $auditPath = Join-Path $dataDirectory "audit-signed.jsonl"
@@ -207,6 +215,9 @@ if (-not [string]::IsNullOrWhiteSpace($AuditHmacSecret)) {
 if (-not [string]::IsNullOrWhiteSpace($WebhookUrl)) {
     $environment.AI_KERNEL_WEBHOOK_URL = $WebhookUrl
     $environment.AI_KERNEL_WEBHOOK_HMAC_SECRET = $WebhookHmacSecret
+}
+if (-not [string]::IsNullOrWhiteSpace($ProjectMap)) {
+    $environment.AI_KERNEL_PROJECT_MAP = [System.IO.Path]::GetFullPath($ProjectMap)
 }
 
 if ($Foreground) {

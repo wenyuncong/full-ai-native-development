@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/project-map.schema.json",
+  "title": "ProjectMap",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "projectId", "name", "summary", "goals", "truths", "capabilities", "tasks", "evidence"],
+  "properties": {
+    "version": {"type": "string", "minLength": 1},
+    "projectId": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1},
+    "summary": {"type": "string", "minLength": 1},
+    "repositoryRoot": {"type": "string"},
+    "updatedAt": {"type": "string", "format": "date-time"},
+    "goals": {"type": "array", "minItems": 1},
+    "truths": {"type": "array", "minItems": 1},
+    "capabilities": {"type": "array", "minItems": 1},
+    "tasks": {"type": "array", "minItems": 1},
+    "evidence": {"type": "array", "minItems": 1}
+  }
+}

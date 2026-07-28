@@ -161,6 +161,7 @@ func TestGatewayRejectsWorkflowStepWithoutRequiredConfirmation(t *testing.T) {
 
 func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	t.Setenv("AI_KERNEL_PROJECT_MAP", filepath.Join("..", "..", "examples", "project-studio", "project-map.json"))
 	server, err := newServer()
 	if err != nil {
 		t.Fatalf("new server: %v", err)
@@ -168,7 +169,7 @@ func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	consoleRequest := httptest.NewRequest(http.MethodGet, "/console/", nil)
 	consoleResponse := httptest.NewRecorder()
 	server.Handler.ServeHTTP(consoleResponse, consoleRequest)
-	if consoleResponse.Code != http.StatusOK || !bytes.Contains(consoleResponse.Body.Bytes(), []byte("执行治理控制台")) {
+	if consoleResponse.Code != http.StatusOK || !bytes.Contains(consoleResponse.Body.Bytes(), []byte("项目开发 Studio")) {
 		t.Fatalf("console status = %d, body = %s", consoleResponse.Code, consoleResponse.Body.String())
 	}
 	capabilityRequest := httptest.NewRequest(http.MethodGet, "/v1/capabilities", nil)
@@ -188,6 +189,18 @@ func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	}
 	if !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"auditChain"`)) {
 		t.Fatalf("governance status does not include audit chain: %s", statusResponse.Body.String())
+	}
+	projectMapResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(projectMapResponse, httptest.NewRequest(http.MethodGet, "/v1/project-map", nil))
+	if projectMapResponse.Code != http.StatusOK ||
+		!bytes.Contains(projectMapResponse.Body.Bytes(), []byte(`"projectId":"ai-development-kernel-demo"`)) {
+		t.Fatalf("project map = %d, body = %s", projectMapResponse.Code, projectMapResponse.Body.String())
+	}
+	contextResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(contextResponse, httptest.NewRequest(http.MethodGet, "/v1/project-map/context", nil))
+	if contextResponse.Code != http.StatusOK ||
+		!bytes.Contains(contextResponse.Body.Bytes(), []byte(`"requiredOrder"`)) {
+		t.Fatalf("project map context = %d, body = %s", contextResponse.Code, contextResponse.Body.String())
 	}
 }
 

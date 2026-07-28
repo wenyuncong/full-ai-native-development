@@ -2,13 +2,36 @@
 
 > 中文优先；English follows each section.
 
-AI Development Kernel 是面向 AI 发起操作与跨系统命令的语言无关治理内核。
+AI Development Kernel 是面向全 AI 开发的软件架构底座：它用可执行 Project Map 让人、AI、智能体和既有项目共享目标、真相、原子能力、任务与证据。
 
 它提供统一命令契约、策略决策、确认控制、幂等、审计链路和可验证执行证据。它不持有 ERP 业务状态、不复制领域规则，也不替代智能体运行时。
 
 AI Development Kernel is a language-neutral governance kernel for AI-initiated and cross-system commands.
 
-It provides a common command contract, policy decision, confirmation control, idempotency handling, audit trail, and verifiable execution evidence. It does not own ERP business state, duplicate domain rules, or replace an agent runtime.
+It provides an executable Project Map, AI context, runtime adapters, command governance, and verifiable evidence. It does not own ERP business state, duplicate domain rules, or replace an agent runtime.
+
+## 项目开发 Studio / Project Development Studio
+
+`examples/project-studio/project-map.json` 是当前 Demo 的项目级唯一真相。它不是说明文档副本，而是由 Runtime、CLI、Studio 和 AI Skill 共同读取的结构化数据：
+
+```text
+Scope   目标与验收
+Source  真相源与归属
+Service 原子能力与入口
+State   任务与 Git 状态
+Signal  测试、运行态与交付证据
+```
+
+启动后打开 `http://127.0.0.1:8088/console/`，Studio 会展示相同的 Project Map。AI/智能体调用 `GET /v1/project-map/context` 可获得同一份执行上下文和约束。
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel validate-project-map `
+  .\examples\project-studio\project-map.json
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel inspect-project `
+  .\examples\project-studio\project-map.json
+```
+
+AI 开发规则位于 `AGENTS.md`，可加载技能位于 `skills/5s-project-system/` 与 `skills/project-map-runtime/`。它们约束 Runtime 的实际输入、范围、验证和 Git 证据，不替代软件功能。
 
 ## 边界 / Boundary
 

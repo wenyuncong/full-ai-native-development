@@ -24,6 +24,7 @@ import (
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/workflow"
 	"github.com/ai-development-kernel/ai-development-kernel/policy"
+	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 	"github.com/ai-development-kernel/ai-development-kernel/ratelimit"
 	"github.com/ai-development-kernel/ai-development-kernel/webhook"
 )
@@ -180,6 +181,7 @@ func newServer() (*http.Server, error) {
 	}
 	workflowExecutor := workflow.NewExecutor(service)
 	hosts := hostStatuses(hostRegistry, targets, requirements)
+	projectMapPath := projectMapPathFromEnvironment()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
@@ -211,6 +213,38 @@ func newServer() (*http.Server, error) {
 			"idempotency": map[string]any{
 				"mode":        "persistent-local-jsonl",
 				"distributed": false,
+			},
+		})
+	}))
+	mux.HandleFunc("GET /v1/project-map", protected(func(writer http.ResponseWriter, _ *http.Request) {
+		snapshot, err := projectmodel.SnapshotFor(projectMapPath)
+		if err != nil {
+			writeJSON(writer, http.StatusInternalServerError, errorResponse(
+				"PROJECT_MAP_UNAVAILABLE", err.Error(), false, "project_model",
+			))
+			return
+		}
+		writeJSON(writer, http.StatusOK, snapshot)
+	}))
+	mux.HandleFunc("GET /v1/project-map/context", protected(func(writer http.ResponseWriter, _ *http.Request) {
+		snapshot, err := projectmodel.SnapshotFor(projectMapPath)
+		if err != nil {
+			writeJSON(writer, http.StatusInternalServerError, errorResponse(
+				"PROJECT_MAP_UNAVAILABLE", err.Error(), false, "project_model",
+			))
+			return
+		}
+		writeJSON(writer, http.StatusOK, map[string]any{
+			"project": snapshot.Map,
+			"git":     snapshot.Git,
+			"executionContract": map[string]any{
+				"requiredOrder": []string{"scope", "truth", "capability", "change", "verification", "git_evidence"},
+				"rules": []string{
+					"Do not create a second business truth.",
+					"Keep changes inside declared task scope.",
+					"Verify the declared acceptance before claiming completion.",
+					"Record the exact Git and runtime evidence.",
+				},
 			},
 		})
 	}))
@@ -548,6 +582,14 @@ func auditAnchorPathFromEnvironment() string {
 		return path
 	}
 	return filepath.Join("data", "audit-anchors.jsonl")
+}
+
+func projectMapPathFromEnvironment() string {
+	path := strings.TrimSpace(os.Getenv("AI_KERNEL_PROJECT_MAP"))
+	if path != "" {
+		return path
+	}
+	return filepath.Join("examples", "project-studio", "project-map.json")
 }
 
 func commandTimeoutFromEnvironment() time.Duration {

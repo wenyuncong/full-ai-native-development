@@ -9,7 +9,7 @@ body { margin: 0; }
 button, input { font: inherit; }
 
 .shell { max-width: 1400px; margin: 0 auto; padding: 28px; }
-.topbar, .panel-heading, .health, .summary-grid, .workspace, .topbar-actions { display: flex; }
+.topbar, .panel-heading, .health, .summary-grid, .workspace, .studio-grid, .topbar-actions { display: flex; }
 .topbar { justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5dd; padding-bottom: 20px; }
 .topbar-actions { align-items: end; gap: 10px; }
 .eyebrow { margin: 0 0 6px; color: #55707f; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
@@ -28,6 +28,8 @@ h2 { margin: 0; font-size: 16px; }
 .summary-grid span { display: block; color: #63737d; font-size: 13px; }
 .summary-grid strong { display: block; margin-top: 8px; overflow: hidden; font-size: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .workspace { gap: 16px; align-items: stretch; }
+.studio-grid { gap: 16px; margin-top: 16px; }
+.studio-grid > .panel { flex: 1; min-width: 0; }
 .panel { background: #fff; border: 1px solid #d8e0e5; }
 .capabilities-panel { flex: 1.25; }
 .execution-panel { flex: .75; }
@@ -35,6 +37,22 @@ h2 { margin: 0; font-size: 16px; }
 .icon-button { width: 32px; height: 32px; border: 1px solid #b8c5cd; background: #fff; cursor: pointer; font-size: 19px; }
 .status-label { color: #55707f; font-size: 12px; }
 .capability-list { padding: 8px 16px 16px; }
+.project-panel { margin-bottom: 16px; }
+.project-summary { padding: 16px; }
+.project-summary p { margin: 0; color: #354750; line-height: 1.6; }
+.git-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: #52636e; font-size: 12px; }
+.git-summary span { border: 1px solid #d8e0e5; padding: 5px 7px; }
+.git-summary .dirty { border-color: #ead7a5; color: #916510; }
+.studio-list { padding: 0 16px; }
+.studio-item { padding: 13px 0; border-bottom: 1px solid #edf0f2; }
+.studio-item:last-child { border-bottom: 0; }
+.studio-item h3 { margin: 0; color: #24363f; font-size: 14px; }
+.studio-item p { margin: 6px 0 0; color: #62737d; font-size: 12px; line-height: 1.5; }
+.studio-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.studio-meta span { border: 1px solid #d8e0e5; color: #53656f; padding: 3px 6px; font-size: 11px; }
+.studio-meta .active, .studio-meta .passed { border-color: #b9d7cf; color: #176746; }
+.studio-meta .in_progress, .studio-meta .planned { border-color: #ead7a5; color: #916510; }
+.evidence-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
 .capability { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #edf0f2; }
 .capability:last-child { border-bottom: 0; }
 .capability code, .audit-table-wrap code { color: #1f5668; font-size: 13px; }
@@ -75,7 +93,7 @@ td { color: #273842; }
 
 @media (max-width: 780px) {
   .shell { padding: 16px; }
-  .topbar, .workspace, .summary-grid { align-items: stretch; flex-direction: column; }
+  .topbar, .workspace, .studio-grid, .summary-grid { align-items: stretch; flex-direction: column; }
   .topbar-actions { align-items: stretch; flex-wrap: wrap; }
   .token-field input { width: 100%; }
   .summary-grid { gap: 8px; }

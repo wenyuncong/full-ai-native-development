@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Development Kernel</title>
+    <title>AI Development Kernel Studio</title>
     <link rel="stylesheet" href="/console/styles.css" />
   </head>
   <body>
@@ -11,7 +11,7 @@
       <header class="topbar">
         <div>
           <p class="eyebrow">AI DEVELOPMENT KERNEL</p>
-          <h1>执行治理控制台</h1>
+          <h1>项目开发 Studio</h1>
         </div>
         <div class="topbar-actions">
           <label class="token-field">
@@ -25,45 +25,97 @@
 
       <section class="summary-grid" aria-label="运行摘要">
         <article>
-          <span>已注册能力</span>
+          <span>项目目标</span>
+          <strong id="goal-count">-</strong>
+        </article>
+        <article>
+          <span>真相源</span>
+          <strong id="truth-count">-</strong>
+        </article>
+        <article>
+          <span>原子能力</span>
           <strong id="capability-count">-</strong>
         </article>
         <article>
-          <span>审计记录</span>
-          <strong id="audit-count">-</strong>
+          <span>当前任务</span>
+          <strong id="task-count">-</strong>
         </article>
         <article>
-          <span>最近目标</span>
-          <strong id="latest-target">暂无</strong>
+          <span>Git 状态</span>
+          <strong id="git-status">检查中</strong>
         </article>
-        <article>
-          <span>契约版本</span>
-          <strong id="contract-version">-</strong>
-        </article>
-        <article>
-          <span>审计链</span>
-          <strong id="audit-chain-status">检查中</strong>
-        </article>
+      </section>
+
+      <section class="panel project-panel">
+        <div class="panel-heading">
+          <h2 id="project-name">项目地图</h2>
+          <span id="project-version">读取中</span>
+        </div>
+        <div class="project-summary">
+          <p id="project-summary">正在读取项目级唯一真相。</p>
+          <div class="git-summary" id="git-summary"></div>
+        </div>
+      </section>
+
+      <section class="studio-grid">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>目标与验收</h2>
+            <button class="icon-button" id="refresh" type="button" title="刷新">↻</button>
+          </div>
+          <div id="goals" class="studio-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>唯一真相</h2>
+            <span class="status-label">Source</span>
+          </div>
+          <div id="truths" class="studio-list"></div>
+        </div>
+      </section>
+
+      <section class="studio-grid">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>原子能力</h2>
+            <span class="status-label">Service</span>
+          </div>
+          <div id="capabilities" class="studio-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>当前任务</h2>
+            <span class="status-label">State</span>
+          </div>
+          <div id="tasks" class="studio-list"></div>
+        </div>
+      </section>
+
+      <section class="panel evidence-panel">
+        <div class="panel-heading">
+          <h2>验证与交付证据</h2>
+          <span id="evidence-caption">检查中</span>
+        </div>
+        <div id="evidence" class="studio-list evidence-list"></div>
       </section>
 
       <section class="workspace">
         <div class="panel capabilities-panel">
           <div class="panel-heading">
-            <h2>能力目录</h2>
-            <button class="icon-button" id="refresh" type="button" title="刷新">↻</button>
+            <h2>运行时能力</h2>
+            <span id="runtime-caption">检查中</span>
           </div>
-          <div id="capabilities" class="capability-list"></div>
+          <div id="runtime-capabilities" class="capability-list"></div>
         </div>
-
         <div class="panel execution-panel">
           <div class="panel-heading">
-            <h2>命令试运行</h2>
-            <span class="status-label">仅演示</span>
+            <h2>受控试运行</h2>
+            <span class="status-label">可选</span>
           </div>
           <form id="demo-form">
             <label>
               试运行内容
-              <input id="message" name="message" value="Kernel console check" maxlength="160" />
+              <input id="message" name="message" value="Kernel Studio check" maxlength="160" />
             </label>
             <button class="primary-button" type="submit">执行 demo.echo</button>
           </form>
@@ -71,17 +123,9 @@
         </div>
       </section>
 
-      <section class="panel bridge-panel">
-        <div class="panel-heading">
-          <h2>Bridge 状态</h2>
-          <span id="bridge-caption">检查中</span>
-        </div>
-        <div id="bridge-status" class="bridge-list"></div>
-      </section>
-
       <section class="panel host-panel">
         <div class="panel-heading">
-          <h2>Host 声明</h2>
+          <h2>接入 Host</h2>
           <span id="host-caption">未加载</span>
         </div>
         <div id="host-status" class="host-list"></div>

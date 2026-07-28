@@ -11,6 +11,7 @@ import (
 
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
+	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
 )
 
@@ -41,6 +42,10 @@ func main() {
 		err = anchorAudit(os.Args[2:])
 	case "archive-audit":
 		err = archiveAudit(os.Args[2:])
+	case "validate-project-map":
+		err = validateProjectMap(os.Args[2:])
+	case "inspect-project":
+		err = inspectProject(os.Args[2:])
 	case "doctor":
 		err = doctor()
 	case "version":
@@ -72,8 +77,35 @@ Usage:
                                 Write a local audit-chain anchor.
   kernel archive-audit <audit.jsonl> <archive-directory>
                                 Copy audit journal with SHA-256 manifest.
+  kernel validate-project-map <file>
+                                Validate one structured Project Map.
+  kernel inspect-project <file> Print Project Map plus Git evidence for people or AI.
   kernel doctor                 Check local Kernel CLI prerequisites.
   kernel version                Print the CLI contract version.`)
+}
+
+func validateProjectMap(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("validate-project-map requires one JSON file")
+	}
+	value, err := projectmodel.Load(args[0])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Project Map validation passed: %s (%d goals, %d truths, %d capabilities, %d tasks, %d evidence)\n",
+		value.Name, len(value.Goals), len(value.Truths), len(value.Capabilities), len(value.Tasks), len(value.Evidence))
+	return nil
+}
+
+func inspectProject(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("inspect-project requires one JSON file")
+	}
+	snapshot, err := projectmodel.SnapshotFor(args[0])
+	if err != nil {
+		return err
+	}
+	return printJSON(snapshot)
 }
 
 func executeCommand(args []string) error {

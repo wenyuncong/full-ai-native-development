@@ -28,6 +28,20 @@ paths:
       responses:
         "200":
           description: Governance status
+  /v1/project-map:
+    get:
+      summary: Read the structured project source of truth and Git evidence
+      responses:
+        "200":
+          description: Project Map snapshot
+        "500":
+          description: Project Map unavailable
+  /v1/project-map/context:
+    get:
+      summary: Read the AI-oriented Project Map execution context
+      responses:
+        "200":
+          description: Project Map and execution constraints
   /v1/commands/execute:
     post:
       summary: Execute a governed command

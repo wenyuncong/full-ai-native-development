@@ -1,0 +1,84 @@
+{
+  "version": "0.1.0",
+  "projectId": "ai-development-kernel-demo",
+  "name": "全 AI 开发架构 Demo",
+  "summary": "用同一份项目地图让需求方、AI 与工程运行时共享目标、真相、能力、任务和证据。",
+  "repositoryRoot": "../..",
+  "updatedAt": "2026-07-28T00:00:00Z",
+  "goals": [
+    {
+      "id": "goal-studio",
+      "title": "提供可理解、可验证的项目开发地图",
+      "acceptance": ["Studio 可展示 5S 项目对象", "AI 可读取同一份 JSON 上下文", "Git 与验证证据可被查看"],
+      "status": "completed"
+    }
+  ],
+  "truths": [
+    {
+      "id": "truth-project-map",
+      "name": "项目结构化真相",
+      "owner": "Project Model",
+      "location": "examples/project-studio/project-map.json",
+      "kind": "configuration"
+    },
+    {
+      "id": "truth-runtime",
+      "name": "可调用运行时能力",
+      "owner": "Kernel Runtime",
+      "location": "/v1/capabilities and /v1/hosts",
+      "kind": "runtime"
+    },
+    {
+      "id": "truth-git",
+      "name": "版本与工作区状态",
+      "owner": "Git",
+      "location": "repositoryRoot",
+      "kind": "version"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "cap-project-map",
+      "name": "项目地图读取与 AI 上下文",
+      "owner": "Project Model Runtime",
+      "entry": "GET /v1/project-map and GET /v1/project-map/context",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-workspace-status",
+      "name": "独立 SaaS 工作区只读状态",
+      "owner": "Standalone SaaS Adapter",
+      "entry": "example.workspace.status.read",
+      "risk": "L0",
+      "status": "active"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-studio",
+      "title": "完成项目地图 Studio Demo",
+      "status": "completed",
+      "scope": ["projectmodel", "console", "cmd/kernel-gateway", "skills"],
+      "truthRefs": ["truth-project-map", "truth-runtime", "truth-git"],
+      "capabilityRefs": ["cap-project-map", "cap-workspace-status"],
+      "acceptance": ["项目地图 API 通过验证", "Studio 可展示 5S 信息", "Go 测试、契约检查、运行态 API 通过"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-projectmodel",
+      "kind": "test",
+      "reference": "go test ./projectmodel",
+      "status": "passed",
+      "summary": "项目地图结构、引用与路径校验已通过"
+    },
+    {
+      "id": "evidence-runtime",
+      "kind": "runtime",
+      "reference": "GET /v1/project-map",
+      "status": "passed",
+      "summary": "Studio 与 AI 上下文已使用同一份项目真相完成运行态验证"
+    }
+  ]
+}
