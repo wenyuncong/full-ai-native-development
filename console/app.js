@@ -64,7 +64,7 @@ function renderHosts(hosts) {
       <div class="host-capabilities">
         ${(host.capabilities || []).map((capability) => `
           <span class="${capability.active ? "host-active" : "host-declared"}">
-            ${capability.active ? "已激活" : "仅声明"} · ${capability.command} · ${capability.riskLevel}
+            ${capability.active ? (capability.policyAligned ? "已激活" : "策略不一致") : "仅声明"} · ${capability.command} · ${capability.riskLevel}
           </span>
         `).join("")}
       </div>

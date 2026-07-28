@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
+	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
 )
 
 const version = "0.1.0"
@@ -26,6 +28,8 @@ func main() {
 		err = validateProject(os.Args[2:])
 	case "validate-host":
 		err = validateHost(os.Args[2:])
+	case "check-host":
+		err = checkHost(os.Args[2:])
 	case "doctor":
 		err = doctor()
 	case "version":
@@ -48,6 +52,7 @@ Usage:
   kernel init <directory>       Create an independent Host and Workflow skeleton.
   kernel validate <directory>   Validate the generated Host and Workflow JSON.
   kernel validate-host <file>   Validate one explicit Host manifest.
+  kernel check-host <url> <id>  Verify one Host is loaded by a live Kernel.
   kernel doctor                 Check local Kernel CLI prerequisites.
   kernel version                Print the CLI contract version.`)
 }
@@ -186,6 +191,47 @@ func validateHost(args []string) error {
 	}
 	fmt.Printf("Host manifest validation passed: %s (%d capabilities)\n", manifest.HostID, len(manifest.Capabilities))
 	return nil
+}
+
+func checkHost(args []string) error {
+	if len(args) != 2 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
+		return errors.New("check-host requires a gateway URL and host id")
+	}
+	client, err := sdk.New(args[0])
+	if err != nil {
+		return err
+	}
+	if err := client.Health(context.Background()); err != nil {
+		return fmt.Errorf("kernel health check: %w", err)
+	}
+	hosts, err := client.Hosts(context.Background())
+	if err != nil {
+		return err
+	}
+	for _, item := range hosts {
+		if item.HostID != args[1] {
+			continue
+		}
+		activeCount := 0
+		alignedCount := 0
+		for _, capability := range item.Capabilities {
+			if capability.Active {
+				activeCount++
+			}
+			if capability.PolicyAligned {
+				alignedCount++
+			}
+		}
+		fmt.Printf(
+			"Host runtime check passed: %s (%d declared, %d active, %d policy-aligned)\n",
+			item.HostID,
+			len(item.Capabilities),
+			activeCount,
+			alignedCount,
+		)
+		return nil
+	}
+	return fmt.Errorf("host %q is not loaded by the Kernel", args[1])
 }
 
 func doctor() error {

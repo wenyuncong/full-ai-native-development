@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -33,10 +34,11 @@ type bridgeStatus struct {
 }
 
 type hostCapabilityStatus struct {
-	Command   string `json:"command"`
-	Active    bool   `json:"active"`
-	Owner     string `json:"owner"`
-	RiskLevel string `json:"riskLevel"`
+	Command       string `json:"command"`
+	Active        bool   `json:"active"`
+	Owner         string `json:"owner"`
+	RiskLevel     string `json:"riskLevel"`
+	PolicyAligned bool   `json:"policyAligned"`
 }
 
 type hostStatus struct {
@@ -134,6 +136,9 @@ func newServer() (*http.Server, error) {
 		bridges[1].Reason = "AI-OS base URL is configured"
 		log.Printf("AI-OS runtime readiness bridge enabled")
 	}
+	if err := validateActiveHostCapabilities(hostRegistry, targets, requirements); err != nil {
+		return nil, err
+	}
 	store, err := audit.NewPersistentStore(auditPathFromEnvironment())
 	if err != nil {
 		return nil, err
@@ -144,7 +149,7 @@ func newServer() (*http.Server, error) {
 		targets,
 	)
 	workflowExecutor := workflow.NewExecutor(service)
-	hosts := hostStatuses(hostRegistry, targets)
+	hosts := hostStatuses(hostRegistry, targets, requirements)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
@@ -325,7 +330,11 @@ func hostRegistryFromEnvironment() (*host.Registry, error) {
 	return registry, nil
 }
 
-func hostStatuses(registry *host.Registry, targets map[string]gateway.Target) []hostStatus {
+func hostStatuses(
+	registry *host.Registry,
+	targets map[string]gateway.Target,
+	requirements map[string]policy.Requirement,
+) []hostStatus {
 	manifests := registry.Manifests()
 	result := make([]hostStatus, 0, len(manifests))
 	for _, manifest := range manifests {
@@ -336,16 +345,54 @@ func hostStatuses(registry *host.Registry, targets map[string]gateway.Target) []
 		}
 		for _, capability := range manifest.Capabilities {
 			_, active := targets[capability.Command]
+			requirement, policyFound := requirements[capability.Command]
 			status.Capabilities = append(status.Capabilities, hostCapabilityStatus{
 				Command:   capability.Command,
 				Active:    active,
 				Owner:     manifest.HostID,
 				RiskLevel: capability.RiskLevel,
+				PolicyAligned: active && policyFound &&
+					capability.ConfirmationRequired == requirement.ConfirmationNeeded &&
+					sameRoles(capability.RequiredRoles, requirement.RequiredRoles),
 			})
 		}
 		result = append(result, status)
 	}
 	return result
+}
+
+func validateActiveHostCapabilities(
+	registry *host.Registry,
+	targets map[string]gateway.Target,
+	requirements map[string]policy.Requirement,
+) error {
+	for command := range targets {
+		declared, owner, found := registry.Declared(command)
+		if !found {
+			continue
+		}
+		requirement, found := requirements[command]
+		if !found {
+			return fmt.Errorf("active host capability %q from %s has no policy requirement", command, owner)
+		}
+		if declared.ConfirmationRequired != requirement.ConfirmationNeeded ||
+			!sameRoles(declared.RequiredRoles, requirement.RequiredRoles) {
+			return fmt.Errorf(
+				"active host capability %q from %s does not match runtime policy",
+				command,
+				owner,
+			)
+		}
+	}
+	return nil
+}
+
+func sameRoles(left []string, right []string) bool {
+	leftCopy := append([]string(nil), left...)
+	rightCopy := append([]string(nil), right...)
+	slices.Sort(leftCopy)
+	slices.Sort(rightCopy)
+	return slices.Equal(leftCopy, rightCopy)
 }
 
 func auditPathFromEnvironment() string {

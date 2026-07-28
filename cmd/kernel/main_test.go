@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -72,5 +74,41 @@ func TestValidateAcceptsIndependentExampleFileNames(t *testing.T) {
 	}
 	if err := validateProject([]string{target}); err != nil {
 		t.Fatalf("validate independent example names: %v", err)
+	}
+}
+
+func TestCheckHostConfirmsLoadedHost(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/hosts":
+			_, _ = writer.Write([]byte(`{"items":[{"hostId":"example.saas","version":"0.1.0","capabilities":[{"command":"example.read","active":true,"owner":"example.saas","riskLevel":"L0","policyAligned":true}]}]}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+	if err := checkHost([]string{server.URL, "example.saas"}); err != nil {
+		t.Fatalf("check host: %v", err)
+	}
+}
+
+func TestCheckHostRejectsMissingHost(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/hosts":
+			_, _ = writer.Write([]byte(`{"items":[]}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+	if err := checkHost([]string{server.URL, "example.saas"}); err == nil {
+		t.Fatal("expected missing host")
 	}
 }

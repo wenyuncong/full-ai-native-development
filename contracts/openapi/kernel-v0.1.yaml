@@ -18,7 +18,7 @@ paths:
           description: Capability list
   /v1/hosts:
     get:
-      summary: Explicitly loaded Host manifests and their active adapter state
+      summary: Explicitly loaded Host manifests, active adapter state, and policy alignment
       responses:
         "200":
           description: Host declaration list

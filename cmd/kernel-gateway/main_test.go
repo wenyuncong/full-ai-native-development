@@ -222,6 +222,61 @@ func TestGatewayRejectsInvalidExplicitHostManifest(t *testing.T) {
 	}
 }
 
+func TestGatewayRejectsActiveHostCapabilityPolicyMismatch(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	manifestPath := filepath.Join(t.TempDir(), "kernel-host.json")
+	manifest := `{
+  "hostId":"example.demo",
+  "version":"0.1.0",
+  "capabilities":[{
+    "command":"demo.echo",
+    "version":"0.1.0",
+    "riskLevel":"L0",
+    "requiredRoles":["operator"],
+    "confirmationRequired":true
+  }]
+}`
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_HOST_MANIFESTS", manifestPath)
+	if _, err := newServer(); err == nil {
+		t.Fatal("expected active host policy mismatch")
+	}
+}
+
+func TestGatewayAcceptsActiveHostCapabilityWithMatchingPolicy(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	manifestPath := filepath.Join(t.TempDir(), "kernel-host.json")
+	manifest := `{
+  "hostId":"example.demo",
+  "version":"0.1.0",
+  "capabilities":[{
+    "command":"demo.echo",
+    "version":"0.1.0",
+    "riskLevel":"L0",
+    "requiredRoles":["developer"],
+    "confirmationRequired":false
+  }]
+}`
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_HOST_MANIFESTS", manifestPath)
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("expected matching host capability to start: %v", err)
+	}
+	request := httptest.NewRequest(http.MethodGet, "/v1/hosts", nil)
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusOK ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"active":true`)) ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"policyAligned":true`)) {
+		t.Fatalf("host status = %d, body = %s", response.Code, response.Body.String())
+	}
+}
+
 func TestGERPAccessProfileTargetRequiresBothEnvironmentValues(t *testing.T) {
 	t.Setenv("AI_KERNEL_GERP_BASE_URL", "https://gerp.example.test")
 	t.Setenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN", "")

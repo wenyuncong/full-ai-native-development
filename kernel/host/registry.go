@@ -88,6 +88,15 @@ func (r *Registry) CapabilityOwner(command string) (string, bool) {
 	return "", false
 }
 
+func (r *Registry) Declared(command string) (Capability, string, bool) {
+	capability, found := r.Capability(command)
+	if !found {
+		return Capability{}, "", false
+	}
+	owner, _ := r.CapabilityOwner(command)
+	return capability, owner, true
+}
+
 func (r *Registry) Manifests() []Manifest {
 	result := make([]Manifest, 0, len(r.manifests))
 	for _, manifest := range r.manifests {

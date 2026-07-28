@@ -108,6 +108,13 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 `
 
 Host 清单只声明能力归属、风险级别和所需角色。它不会自动创建适配器、连接外部系统或放宽策略。可通过 `GET /v1/hosts` 查看清单与当前适配器激活状态。
 
+当清单声明的能力已被本进程 Adapter 激活时，声明的角色与确认要求必须和运行时策略一致；不一致会拒绝网关启动。可执行：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel check-host `
+  http://127.0.0.1:8088 example.saas
+```
+
 前台运行用于排查日志：
 
 ```powershell
@@ -138,6 +145,14 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 `
 A Host manifest declares capability ownership, risk level, and required roles.
 It does not create adapters, connect external systems, or relax policy. Use
 `GET /v1/hosts` to inspect declarations and current adapter activation state.
+
+When a declared capability is active in the process, its roles and confirmation
+requirement must match runtime policy or startup is rejected. Run:
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel check-host `
+  http://127.0.0.1:8088 example.saas
+```
 
 You can also double-click `scripts\bat\start-kernel-gateway.bat`. The script builds and starts Kernel only, checks port 8088, configures the local audit path, and opens the console after startup. To stop the service:
 
@@ -175,6 +190,7 @@ bridges/        领域系统集成边界 / Integration boundaries for domain sys
 console/        内嵌执行治理控制台 / Embedded execution governance console
 cmd/            可运行网关程序 / Runnable gateway executable
 examples/       独立接入示例 / Independent adopter examples
+sdk/go/         Go HTTP SDK / Go HTTP SDK
 ```
 
 网关启动后访问 `http://127.0.0.1:8088/console/`。控制台直接调用 Kernel 的健康、能力、审计和命令接口，不保存业务配置，也不替代领域系统页面。
@@ -224,6 +240,24 @@ P1 提供独立 Host 能力注册、线性工作流执行器、L0-L3 / 5S 证据
 
 `examples/standalone-saas/` 是无外部系统依赖的 Host 与 Workflow 示例。
 
+## Go SDK
+
+`sdk/go/` 提供面向公开 HTTP API 的轻量 Go SDK，覆盖健康检查、能力/Host/治理读取、命令、工作流与审计读取。SDK 不内嵌 Adapter、领域规则、凭据或外部项目路径。
+
+```go
+client, err := sdk.New("http://127.0.0.1:8088")
+result, err := client.ExecuteCommand(ctx, sdk.CommandRequest{
+    Command:        "demo.echo",
+    IdempotencyKey: "client-example-0001",
+    Actor: sdk.Actor{
+        Subject: "developer@example.com",
+        TenantID: "demo",
+        Roles: []string{"developer"},
+    },
+    Payload: map[string]any{"message": "hello kernel"},
+})
+```
+
 P1 provides independent Host capability registration, a linear workflow executor,
 L0-L3 / 5S evidence assessment, and the `kernel` CLI.
 
@@ -233,6 +267,12 @@ as direct command execution; DAGs, compensation, rollback, and resume are not
 part of P1.
 
 `examples/standalone-saas/` is a Host and Workflow example with no external-system dependency.
+
+## Go SDK
+
+`sdk/go/` is a small Go SDK for the public HTTP API: health, capabilities,
+Hosts, governance, commands, workflows, and audit reads. It does not embed
+adapters, domain rules, credentials, or external-project paths.
 
 ## 下一步 / Next Step
 

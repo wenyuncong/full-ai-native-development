@@ -80,3 +80,12 @@ func (e *Engine) Capabilities() []Capability {
 	})
 	return result
 }
+
+func (e *Engine) Requirement(command string) (Requirement, bool) {
+	requirement, found := e.requirements[command]
+	if !found {
+		return Requirement{}, false
+	}
+	requirement.RequiredRoles = append([]string(nil), requirement.RequiredRoles...)
+	return requirement, true
+}
