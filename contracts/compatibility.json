@@ -1,0 +1,27 @@
+{
+  "contractVersion": "0.1.0",
+  "compatibility": {
+    "minimumKernelVersion": "0.1.0",
+    "rules": [
+      "Patch versions may add optional fields.",
+      "Minor versions may add optional schemas or optional fields.",
+      "Removing required fields or changing a field type requires a new major version."
+    ]
+  },
+  "errorCodes": [
+    "INVALID_ENVELOPE",
+    "INVALID_LIMIT",
+    "COMMAND_BLOCKED",
+    "AUDIT_NOT_FOUND",
+    "TARGET_UNAVAILABLE",
+    "UPSTREAM_REJECTED",
+    "INTERNAL_ERROR"
+  ],
+  "schemas": [
+    "core/command-envelope.schema.json",
+    "core/policy-decision.schema.json",
+    "core/audit-record.schema.json",
+    "core/execution-evidence.schema.json",
+    "core/error-response.schema.json"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/execution-evidence.schema.json",
+  "title": "ExecutionEvidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "executionId",
+    "command",
+    "requestHash",
+    "policyDecision",
+    "targetReference",
+    "resultHash",
+    "recordedAt"
+  ],
+  "properties": {
+    "executionId": { "type": "string" },
+    "command": { "type": "string" },
+    "requestHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "policyDecision": {
+      "type": "object",
+      "required": ["allowed", "reason"],
+      "properties": {
+        "allowed": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "confirmationRequired": { "type": "boolean" }
+      }
+    },
+    "confirmationReference": { "type": "string" },
+    "targetReference": { "type": "string" },
+    "resultHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "recordedAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/extensions/gerp-access-profile-read.schema.json",
+  "title": "GERP Access Profile Read Payload",
+  "description": "Payload for the GERP-owned runtime access profile read capability.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}

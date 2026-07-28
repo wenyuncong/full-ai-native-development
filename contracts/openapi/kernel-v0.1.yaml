@@ -1,0 +1,67 @@
+openapi: 3.1.0
+info:
+  title: AI Development Kernel API
+  version: 0.1.0
+  description: Language-neutral command governance API.
+paths:
+  /healthz:
+    get:
+      summary: Kernel health
+      responses:
+        "200":
+          description: Healthy kernel
+  /v1/capabilities:
+    get:
+      summary: Registered command capabilities
+      responses:
+        "200":
+          description: Capability list
+  /v1/governance/status:
+    get:
+      summary: Kernel contract and bridge registration status
+      responses:
+        "200":
+          description: Governance status
+  /v1/commands/execute:
+    post:
+      summary: Execute a governed command
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ../core/command-envelope.schema.json
+      responses:
+        "200":
+          description: Execution evidence and result
+        "400":
+          description: Invalid command envelope
+        "403":
+          description: Policy or confirmation blocker
+  /v1/audit:
+    get:
+      summary: List persisted audit records
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Audit records
+  /v1/audit/{executionId}:
+    get:
+      summary: Fetch a persisted audit record
+      parameters:
+        - name: executionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audit record
+        "404":
+          description: Record not found

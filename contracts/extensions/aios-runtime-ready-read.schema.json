@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/extensions/aios-runtime-ready-read.schema.json",
+  "title": "AI-OS Runtime Ready Read Payload",
+  "description": "Payload for the AI-OS-owned runtime readiness capability.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}

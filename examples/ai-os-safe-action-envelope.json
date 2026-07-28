@@ -1,0 +1,14 @@
+{
+  "command": "aios.agent.run.safe",
+  "idempotencyKey": "aios-safe-action-0001",
+  "actor": {
+    "subject": "operator@example.com",
+    "tenantId": "tenant-a",
+    "roles": ["agent_operator"]
+  },
+  "payload": {
+    "lifeId": "life-001",
+    "action": "summarize_workspace_state"
+  },
+  "traceId": "example-aios-action"
+}

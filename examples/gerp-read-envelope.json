@@ -1,0 +1,14 @@
+{
+  "command": "gerp.document.read",
+  "idempotencyKey": "gerp-read-0001",
+  "actor": {
+    "subject": "operator@example.com",
+    "tenantId": "tenant-a",
+    "roles": ["document_reader"]
+  },
+  "payload": {
+    "documentType": "sales_order",
+    "documentId": "SO-20260728-001"
+  },
+  "traceId": "example-gerp-read"
+}

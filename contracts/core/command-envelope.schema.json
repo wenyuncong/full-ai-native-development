@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/command-envelope.schema.json",
+  "title": "CommandEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["command", "idempotencyKey", "actor", "payload"],
+  "properties": {
+    "command": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Domain-owned capability name, such as gerp.document.read."
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "actor": {
+      "$ref": "#/$defs/actor"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "confirmation": {
+      "$ref": "#/$defs/confirmation"
+    },
+    "traceId": {
+      "type": "string",
+      "maxLength": 128
+    }
+  },
+  "$defs": {
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "tenantId"],
+      "properties": {
+        "subject": { "type": "string", "minLength": 1 },
+        "tenantId": { "type": "string", "minLength": 1 },
+        "roles": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["challengeId", "approvedAt"],
+      "properties": {
+        "challengeId": { "type": "string", "minLength": 1 },
+        "approvedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

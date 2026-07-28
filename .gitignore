@@ -1,0 +1,8 @@
+bin/
+coverage.out
+.env
+data/
+evidence/federation/federation-status-*.json
+evidence/federation/federation-status-*.md
+evidence/federation/latest.json
+evidence/federation/latest.md

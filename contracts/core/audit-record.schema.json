@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/audit-record.schema.json",
+  "title": "AuditRecord",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["idempotencyKey", "evidence", "result"],
+  "properties": {
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8
+    },
+    "evidence": {
+      "$ref": "execution-evidence.schema.json"
+    },
+    "result": {}
+  }
+}

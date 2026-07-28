@@ -1,0 +1,66 @@
+:root {
+  color: #18212b;
+  background: #eef2f5;
+  font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+
+.shell { max-width: 1400px; margin: 0 auto; padding: 28px; }
+.topbar, .panel-heading, .health, .summary-grid, .workspace { display: flex; }
+.topbar { justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5dd; padding-bottom: 20px; }
+.eyebrow { margin: 0 0 6px; color: #55707f; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 0; font-size: 26px; }
+h2 { margin: 0; font-size: 16px; }
+.health { align-items: center; gap: 8px; color: #4d5e68; font-weight: 600; }
+.health span { width: 10px; height: 10px; background: #d97706; border-radius: 50%; }
+.health.ok span { background: #16865b; }
+.health.error span { background: #c43d34; }
+
+.summary-grid { gap: 16px; margin: 20px 0; }
+.summary-grid article { flex: 1; min-width: 0; border-left: 3px solid #1f6f78; background: #fff; padding: 16px; }
+.summary-grid span { display: block; color: #63737d; font-size: 13px; }
+.summary-grid strong { display: block; margin-top: 8px; overflow: hidden; font-size: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.workspace { gap: 16px; align-items: stretch; }
+.panel { background: #fff; border: 1px solid #d8e0e5; }
+.capabilities-panel { flex: 1.25; }
+.execution-panel { flex: .75; }
+.panel-heading { min-height: 56px; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #e4e9ec; }
+.icon-button { width: 32px; height: 32px; border: 1px solid #b8c5cd; background: #fff; cursor: pointer; font-size: 19px; }
+.status-label { color: #55707f; font-size: 12px; }
+.capability-list { padding: 8px 16px 16px; }
+.capability { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #edf0f2; }
+.capability:last-child { border-bottom: 0; }
+.capability code, .audit-table-wrap code { color: #1f5668; font-size: 13px; }
+.capability small { display: block; margin-top: 5px; color: #6b7982; }
+.badge { flex: 0 0 auto; padding: 4px 7px; border: 1px solid #b9d7cf; color: #176746; font-size: 11px; }
+.badge.confirm { border-color: #ead7a5; color: #916510; }
+form { padding: 16px; }
+label { display: block; color: #52636e; font-size: 13px; font-weight: 600; }
+input { width: 100%; margin-top: 7px; border: 1px solid #b8c5cd; padding: 10px; }
+.primary-button { width: 100%; margin-top: 12px; border: 1px solid #115861; background: #176c74; color: #fff; padding: 10px; cursor: pointer; font-weight: 700; }
+.primary-button:hover { background: #0e5b64; }
+.result { min-height: 180px; max-height: 260px; overflow: auto; margin: 0 16px 16px; padding: 12px; background: #15232b; color: #dce9ed; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; }
+.audit-panel { margin-top: 16px; }
+.bridge-panel { margin-top: 16px; }
+.bridge-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; }
+.bridge { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-right: 1px solid #e6ebee; border-bottom: 1px solid #e6ebee; }
+.bridge code { color: #1f5668; font-size: 13px; }
+.bridge span { color: #6b7982; font-size: 12px; }
+.detail-button { border: 1px solid #b8c5cd; background: #fff; color: #1f5668; padding: 4px 8px; cursor: pointer; }
+.audit-table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 12px 16px; border-bottom: 1px solid #e6ebee; text-align: left; white-space: nowrap; }
+th { color: #5d6c75; font-weight: 600; }
+td { color: #273842; }
+.empty { color: #6b7982; text-align: center; }
+
+@media (max-width: 780px) {
+  .shell { padding: 16px; }
+  .topbar, .workspace, .summary-grid { align-items: stretch; flex-direction: column; }
+  .summary-grid { gap: 8px; }
+  .workspace { gap: 12px; }
+}

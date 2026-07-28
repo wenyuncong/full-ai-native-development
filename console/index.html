@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Development Kernel</title>
+    <link rel="stylesheet" href="/console/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AI DEVELOPMENT KERNEL</p>
+          <h1>执行治理控制台</h1>
+        </div>
+        <div class="health" id="health"><span></span> 检查中</div>
+      </header>
+
+      <section class="summary-grid" aria-label="运行摘要">
+        <article>
+          <span>已注册能力</span>
+          <strong id="capability-count">-</strong>
+        </article>
+        <article>
+          <span>审计记录</span>
+          <strong id="audit-count">-</strong>
+        </article>
+        <article>
+          <span>最近目标</span>
+          <strong id="latest-target">暂无</strong>
+        </article>
+        <article>
+          <span>契约版本</span>
+          <strong id="contract-version">-</strong>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <div class="panel capabilities-panel">
+          <div class="panel-heading">
+            <h2>能力目录</h2>
+            <button class="icon-button" id="refresh" type="button" title="刷新">↻</button>
+          </div>
+          <div id="capabilities" class="capability-list"></div>
+        </div>
+
+        <div class="panel execution-panel">
+          <div class="panel-heading">
+            <h2>命令试运行</h2>
+            <span class="status-label">仅演示</span>
+          </div>
+          <form id="demo-form">
+            <label>
+              试运行内容
+              <input id="message" name="message" value="Kernel console check" maxlength="160" />
+            </label>
+            <button class="primary-button" type="submit">执行 demo.echo</button>
+          </form>
+          <pre id="execution-result" class="result">等待执行</pre>
+        </div>
+      </section>
+
+      <section class="panel bridge-panel">
+        <div class="panel-heading">
+          <h2>Bridge 状态</h2>
+          <span id="bridge-caption">检查中</span>
+        </div>
+        <div id="bridge-status" class="bridge-list"></div>
+      </section>
+
+      <section class="panel audit-panel">
+        <div class="panel-heading">
+          <h2>审计与证据</h2>
+          <span id="audit-caption">最近记录</span>
+        </div>
+        <div class="audit-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>命令</th>
+                <th>策略</th>
+                <th>目标证据</th>
+                <th>执行编号</th>
+                <th>证据</th>
+              </tr>
+            </thead>
+            <tbody id="audit-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/console/app.js"></script>
+  </body>
+</html>

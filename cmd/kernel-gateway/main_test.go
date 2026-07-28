@@ -1,0 +1,131 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+
+	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+)
+
+func TestGatewayHTTPExecutionAndAudit(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	body := []byte(`{
+		"command":"demo.echo",
+		"idempotencyKey":"http-check-0001",
+		"actor":{"subject":"developer@example.com","tenantId":"demo","roles":["developer"]},
+		"payload":{"message":"http verified"}
+	}`)
+	request := httptest.NewRequest(http.MethodPost, "/v1/commands/execute", bytes.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusOK {
+		t.Fatalf("execute status = %d, body = %s", response.Code, response.Body.String())
+	}
+	var execution struct {
+		Evidence struct {
+			ExecutionID string `json:"executionId"`
+		} `json:"evidence"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &execution); err != nil {
+		t.Fatalf("decode execution response: %v", err)
+	}
+	if execution.Evidence.ExecutionID == "" {
+		t.Fatal("execution response did not contain an execution id")
+	}
+
+	auditRequest := httptest.NewRequest(http.MethodGet, "/v1/audit/"+execution.Evidence.ExecutionID, nil)
+	auditResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(auditResponse, auditRequest)
+	if auditResponse.Code != http.StatusOK {
+		t.Fatalf("audit status = %d, body = %s", auditResponse.Code, auditResponse.Body.String())
+	}
+
+	listRequest := httptest.NewRequest(http.MethodGet, "/v1/audit?limit=5", nil)
+	listResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(listResponse, listRequest)
+	if listResponse.Code != http.StatusOK || !bytes.Contains(listResponse.Body.Bytes(), []byte(execution.Evidence.ExecutionID)) {
+		t.Fatalf("audit list status = %d, body = %s", listResponse.Code, listResponse.Body.String())
+	}
+}
+
+func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	consoleRequest := httptest.NewRequest(http.MethodGet, "/console/", nil)
+	consoleResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(consoleResponse, consoleRequest)
+	if consoleResponse.Code != http.StatusOK || !bytes.Contains(consoleResponse.Body.Bytes(), []byte("执行治理控制台")) {
+		t.Fatalf("console status = %d, body = %s", consoleResponse.Code, consoleResponse.Body.String())
+	}
+	capabilityRequest := httptest.NewRequest(http.MethodGet, "/v1/capabilities", nil)
+	capabilityResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(capabilityResponse, capabilityRequest)
+	if capabilityResponse.Code != http.StatusOK || !bytes.Contains(capabilityResponse.Body.Bytes(), []byte("demo.echo")) {
+		t.Fatalf("capability status = %d, body = %s", capabilityResponse.Code, capabilityResponse.Body.String())
+	}
+	statusRequest := httptest.NewRequest(http.MethodGet, "/v1/governance/status", nil)
+	statusResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(statusResponse, statusRequest)
+	if statusResponse.Code != http.StatusOK || !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"contractVersion":"0.1.0"`)) {
+		t.Fatalf("governance status = %d, body = %s", statusResponse.Code, statusResponse.Body.String())
+	}
+}
+
+func TestGERPAccessProfileTargetRequiresBothEnvironmentValues(t *testing.T) {
+	t.Setenv("AI_KERNEL_GERP_BASE_URL", "https://gerp.example.test")
+	t.Setenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN", "")
+	_, enabled, err := gerpAccessProfileTargetFromEnvironment()
+	if err == nil || enabled {
+		t.Fatalf("expected incomplete configuration error, enabled=%t err=%v", enabled, err)
+	}
+}
+
+func TestGERPAccessProfileTargetBuildsOnlyWhenExplicitlyConfigured(t *testing.T) {
+	t.Setenv("AI_KERNEL_GERP_BASE_URL", "https://gerp.example.test")
+	t.Setenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN", "Bearer delegated-token")
+	target, enabled, err := gerpAccessProfileTargetFromEnvironment()
+	if err != nil || !enabled || target == nil {
+		t.Fatalf("expected enabled target, enabled=%t target=%T err=%v", enabled, target, err)
+	}
+}
+
+func TestGERPAccessProfileTargetIsDisabledByDefault(t *testing.T) {
+	originalBaseURL, hadBaseURL := os.LookupEnv("AI_KERNEL_GERP_BASE_URL")
+	originalToken, hadToken := os.LookupEnv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN")
+	t.Cleanup(func() {
+		if hadBaseURL {
+			_ = os.Setenv("AI_KERNEL_GERP_BASE_URL", originalBaseURL)
+		} else {
+			_ = os.Unsetenv("AI_KERNEL_GERP_BASE_URL")
+		}
+		if hadToken {
+			_ = os.Setenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN", originalToken)
+		} else {
+			_ = os.Unsetenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN")
+		}
+	})
+	_ = os.Unsetenv("AI_KERNEL_GERP_BASE_URL")
+	_ = os.Unsetenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN")
+
+	target, enabled, err := gerpAccessProfileTargetFromEnvironment()
+	if err != nil || enabled || target != nil {
+		t.Fatalf("expected disabled target, enabled=%t target=%T err=%v", enabled, target, err)
+	}
+}
+
+var _ gateway.Target = (*gerpjava.AccessProfileTarget)(nil)

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/extensions/aios-chat-capabilities-read.schema.json",
+  "title": "AIOSChatCapabilitiesReadPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}
