@@ -49,6 +49,29 @@ function renderBridges(bridges) {
   `).join("") || `<p class="empty">尚未检测到可用 Bridge</p>`
 }
 
+function renderHosts(hosts) {
+  const capabilities = hosts.flatMap((host) => host.capabilities || [])
+  const activeCount = capabilities.filter((capability) => capability.active).length
+  $("#host-caption").textContent = hosts.length
+    ? `${hosts.length} 个 Host，${activeCount}/${capabilities.length} 已激活`
+    : "未加载"
+  $("#host-status").innerHTML = hosts.map((host) => `
+    <div class="host">
+      <div>
+        <code>${host.hostId}</code>
+        <small>版本：${host.version}</small>
+      </div>
+      <div class="host-capabilities">
+        ${(host.capabilities || []).map((capability) => `
+          <span class="${capability.active ? "host-active" : "host-declared"}">
+            ${capability.active ? "已激活" : "仅声明"} · ${capability.command} · ${capability.riskLevel}
+          </span>
+        `).join("")}
+      </div>
+    </div>
+  `).join("") || `<p class="empty">启动时可通过 Host Manifest 显式加载</p>`
+}
+
 async function request(path, options) {
   const response = await fetch(path, options)
   const body = await response.json()
@@ -69,17 +92,19 @@ $("#audit-rows").addEventListener("click", async (event) => {
 
 async function refresh() {
   try {
-    const [health, capabilities, audit, governance] = await Promise.all([
+    const [health, capabilities, audit, governance, hosts] = await Promise.all([
       request("/healthz"),
       request("/v1/capabilities"),
       request("/v1/audit?limit=20"),
-      request("/v1/governance/status")
+      request("/v1/governance/status"),
+      request("/v1/hosts")
     ])
     $("#health").className = health.status === "ok" ? "health ok" : "health error"
     $("#health").innerHTML = "<span></span> 网关正常"
     renderCapabilities(capabilities.items)
     renderAudit(audit.items)
     renderBridges(governance.bridges || [])
+    renderHosts(hosts.items || [])
     $("#contract-version").textContent = governance.contractVersion || "-"
   } catch (error) {
     $("#health").className = "health error"

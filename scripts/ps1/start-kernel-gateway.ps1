@@ -19,6 +19,11 @@ Do not open the embedded governance console after a successful background start.
 .PARAMETER AIOSBaseUrl
 Optional explicit AI-OS runtime URL. When supplied, enables AI-OS read-only
 bridges for this process only.
+
+.PARAMETER HostManifest
+One or more explicit independent Host manifest files. A manifest declares
+capabilities for governance visibility; it does not create adapters or bypass
+policy.
 #>
 
 [CmdletBinding()]
@@ -26,7 +31,8 @@ param(
     [switch]$Foreground,
     [switch]$Check,
     [switch]$NoBrowser,
-    [string]$AIOSBaseUrl = ""
+    [string]$AIOSBaseUrl = "",
+    [string[]]$HostManifest = @()
 )
 
 Set-StrictMode -Version Latest
@@ -90,6 +96,14 @@ if ([string]::IsNullOrWhiteSpace($AIOSBaseUrl)) {
 } else {
     Write-Host "AI-OS read-only bridge: explicitly enabled for $AIOSBaseUrl" -ForegroundColor Cyan
 }
+if ($HostManifest.Count -gt 0) {
+    foreach ($manifestPath in $HostManifest) {
+        if ([string]::IsNullOrWhiteSpace($manifestPath) -or -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+            throw "Host manifest was not found: $manifestPath"
+        }
+    }
+    Write-Host "Explicit Host manifests: $($HostManifest.Count)" -ForegroundColor Cyan
+}
 
 if ($Check) {
     Write-Host "Startup checks passed." -ForegroundColor Green
@@ -112,6 +126,11 @@ $environment = @{
 }
 if (-not [string]::IsNullOrWhiteSpace($AIOSBaseUrl)) {
     $environment.AI_KERNEL_AIOS_BASE_URL = $AIOSBaseUrl.Trim()
+}
+if ($HostManifest.Count -gt 0) {
+    $environment.AI_KERNEL_HOST_MANIFESTS = (($HostManifest | ForEach-Object {
+        [System.IO.Path]::GetFullPath($_)
+    }) -join [System.IO.Path]::PathSeparator)
 }
 
 if ($Foreground) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -17,6 +18,7 @@ import (
 	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
 	"github.com/ai-development-kernel/ai-development-kernel/console"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/workflow"
 	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
@@ -28,6 +30,19 @@ type bridgeStatus struct {
 	Enabled      bool     `json:"enabled"`
 	Reason       string   `json:"reason"`
 	Capabilities []string `json:"capabilities"`
+}
+
+type hostCapabilityStatus struct {
+	Command   string `json:"command"`
+	Active    bool   `json:"active"`
+	Owner     string `json:"owner"`
+	RiskLevel string `json:"riskLevel"`
+}
+
+type hostStatus struct {
+	HostID       string                 `json:"hostId"`
+	Version      string                 `json:"version"`
+	Capabilities []hostCapabilityStatus `json:"capabilities"`
 }
 
 func (echoTarget) Execute(_ context.Context, envelope gateway.Envelope) (gateway.TargetResult, error) {
@@ -50,6 +65,10 @@ func main() {
 }
 
 func newServer() (*http.Server, error) {
+	hostRegistry, err := hostRegistryFromEnvironment()
+	if err != nil {
+		return nil, err
+	}
 	targets := map[string]gateway.Target{"demo.echo": echoTarget{}}
 	requirements := map[string]policy.Requirement{
 		"demo.echo": {RequiredRoles: []string{"developer"}},
@@ -125,6 +144,7 @@ func newServer() (*http.Server, error) {
 		targets,
 	)
 	workflowExecutor := workflow.NewExecutor(service)
+	hosts := hostStatuses(hostRegistry, targets)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
@@ -133,11 +153,15 @@ func newServer() (*http.Server, error) {
 	mux.HandleFunc("GET /v1/capabilities", func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{"items": service.Capabilities()})
 	})
+	mux.HandleFunc("GET /v1/hosts", func(writer http.ResponseWriter, _ *http.Request) {
+		writeJSON(writer, http.StatusOK, map[string]any{"items": hosts})
+	})
 	mux.HandleFunc("GET /v1/governance/status", func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{
 			"contractVersion":  "0.1.0",
 			"auditStore":       auditPathFromEnvironment(),
 			"capabilities":     service.Capabilities(),
+			"hosts":            hosts,
 			"bridges":          bridges,
 			"commandTimeoutMs": commandTimeoutFromEnvironment().Milliseconds(),
 		})
@@ -286,6 +310,42 @@ func aiosRuntimeReadyTargetFromEnvironment() (gateway.Target, bool, error) {
 		return nil, false, err
 	}
 	return target, true, nil
+}
+
+func hostRegistryFromEnvironment() (*host.Registry, error) {
+	rawPaths := strings.TrimSpace(os.Getenv("AI_KERNEL_HOST_MANIFESTS"))
+	if rawPaths == "" {
+		return host.NewRegistry()
+	}
+	paths := strings.Split(rawPaths, string(os.PathListSeparator))
+	registry, err := host.LoadFiles(paths)
+	if err != nil {
+		return nil, fmt.Errorf("load explicit host manifests: %w", err)
+	}
+	return registry, nil
+}
+
+func hostStatuses(registry *host.Registry, targets map[string]gateway.Target) []hostStatus {
+	manifests := registry.Manifests()
+	result := make([]hostStatus, 0, len(manifests))
+	for _, manifest := range manifests {
+		status := hostStatus{
+			HostID:       manifest.HostID,
+			Version:      manifest.Version,
+			Capabilities: make([]hostCapabilityStatus, 0, len(manifest.Capabilities)),
+		}
+		for _, capability := range manifest.Capabilities {
+			_, active := targets[capability.Command]
+			status.Capabilities = append(status.Capabilities, hostCapabilityStatus{
+				Command:   capability.Command,
+				Active:    active,
+				Owner:     manifest.HostID,
+				RiskLevel: capability.RiskLevel,
+			})
+		}
+		result = append(result, status)
+	}
+	return result
 }
 
 func auditPathFromEnvironment() string {

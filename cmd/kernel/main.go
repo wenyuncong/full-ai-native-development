@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 )
 
 const version = "0.1.0"
@@ -22,6 +24,8 @@ func main() {
 		err = initProject(os.Args[2:])
 	case "validate":
 		err = validateProject(os.Args[2:])
+	case "validate-host":
+		err = validateHost(os.Args[2:])
 	case "doctor":
 		err = doctor()
 	case "version":
@@ -43,6 +47,7 @@ func usage() {
 Usage:
   kernel init <directory>       Create an independent Host and Workflow skeleton.
   kernel validate <directory>   Validate the generated Host and Workflow JSON.
+  kernel validate-host <file>   Validate one explicit Host manifest.
   kernel doctor                 Check local Kernel CLI prerequisites.
   kernel version                Print the CLI contract version.`)
 }
@@ -116,31 +121,25 @@ func validateProject(args []string) error {
 	if err != nil {
 		return err
 	}
-	host, err := loadObject(filepath.Join(target, "kernel-host.json"))
+	hostManifestPath, err := projectFile(target, "kernel-host.json", "host-manifest.json")
 	if err != nil {
 		return err
 	}
-	workflow, err := loadObject(filepath.Join(target, "kernel-workflow.json"))
+	hostManifest, err := host.LoadFile(hostManifestPath)
 	if err != nil {
 		return err
 	}
-	if err := requireString(host, "hostId", "version"); err != nil {
-		return fmt.Errorf("kernel-host.json: %w", err)
+	workflowPath, err := projectFile(target, "kernel-workflow.json", "workflow.json")
+	if err != nil {
+		return err
 	}
-	capabilities, ok := host["capabilities"].([]any)
-	if !ok || len(capabilities) == 0 {
-		return errors.New("kernel-host.json: capabilities must contain at least one item")
+	workflow, err := loadObject(workflowPath)
+	if err != nil {
+		return err
 	}
-	commands := make(map[string]struct{}, len(capabilities))
-	for _, item := range capabilities {
-		capability, ok := item.(map[string]any)
-		if !ok {
-			return errors.New("kernel-host.json: capability must be an object")
-		}
-		if err := requireString(capability, "command", "version", "riskLevel"); err != nil {
-			return fmt.Errorf("kernel-host.json capability: %w", err)
-		}
-		commands[capability["command"].(string)] = struct{}{}
+	commands := make(map[string]struct{}, len(hostManifest.Capabilities))
+	for _, capability := range hostManifest.Capabilities {
+		commands[capability.Command] = struct{}{}
 	}
 	if err := requireString(workflow, "workflowId", "version"); err != nil {
 		return fmt.Errorf("kernel-workflow.json: %w", err)
@@ -162,6 +161,30 @@ func validateProject(args []string) error {
 		}
 	}
 	fmt.Printf("Kernel project validation passed: %s\n", target)
+	return nil
+}
+
+func projectFile(directory string, preferred string, alternate string) (string, error) {
+	for _, name := range []string{preferred, alternate} {
+		path := filepath.Join(directory, name)
+		if _, err := os.Stat(path); err == nil {
+			return path, nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+	}
+	return "", fmt.Errorf("required project file is missing: %s or %s", preferred, alternate)
+}
+
+func validateHost(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("validate-host requires exactly one manifest file")
+	}
+	manifest, err := host.LoadFile(args[0])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Host manifest validation passed: %s (%d capabilities)\n", manifest.HostID, len(manifest.Capabilities))
 	return nil
 }
 

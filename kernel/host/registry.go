@@ -1,8 +1,12 @@
 package host
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -73,6 +77,17 @@ func (r *Registry) Capability(command string) (Capability, bool) {
 	return cloneCapability(capability), found
 }
 
+func (r *Registry) CapabilityOwner(command string) (string, bool) {
+	for hostID, manifest := range r.manifests {
+		for _, capability := range manifest.Capabilities {
+			if capability.Command == command {
+				return hostID, true
+			}
+		}
+	}
+	return "", false
+}
+
 func (r *Registry) Manifests() []Manifest {
 	result := make([]Manifest, 0, len(r.manifests))
 	for _, manifest := range r.manifests {
@@ -84,18 +99,80 @@ func (r *Registry) Manifests() []Manifest {
 	return result
 }
 
+func LoadFile(path string) (Manifest, error) {
+	resolved, err := filepath.Abs(path)
+	if err != nil {
+		return Manifest{}, err
+	}
+	file, err := os.Open(resolved)
+	if err != nil {
+		return Manifest{}, err
+	}
+	defer file.Close()
+
+	var manifest Manifest
+	decoder := json.NewDecoder(file)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&manifest); err != nil {
+		return Manifest{}, fmt.Errorf("decode host manifest %s: %w", resolved, err)
+	}
+	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return Manifest{}, fmt.Errorf("decode host manifest %s: multiple JSON values are not allowed", resolved)
+		}
+		return Manifest{}, fmt.Errorf("decode host manifest %s: %w", resolved, err)
+	}
+	if err := validateManifest(manifest); err != nil {
+		return Manifest{}, fmt.Errorf("validate host manifest %s: %w", resolved, err)
+	}
+	return manifest, nil
+}
+
+func LoadFiles(paths []string) (*Registry, error) {
+	registry, err := NewRegistry()
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		if strings.TrimSpace(path) == "" {
+			continue
+		}
+		manifest, err := LoadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		if err := registry.Register(manifest); err != nil {
+			return nil, err
+		}
+	}
+	return registry, nil
+}
+
 func validateManifest(manifest Manifest) error {
-	if strings.TrimSpace(manifest.HostID) == "" ||
+	if len(strings.TrimSpace(manifest.HostID)) < 3 ||
 		strings.TrimSpace(manifest.Version) == "" ||
 		len(manifest.Capabilities) == 0 {
 		return ErrInvalidManifest
 	}
 	commands := make(map[string]struct{}, len(manifest.Capabilities))
 	for _, capability := range manifest.Capabilities {
-		if strings.TrimSpace(capability.Command) == "" ||
+		if len(strings.TrimSpace(capability.Command)) < 3 ||
 			strings.TrimSpace(capability.Version) == "" ||
-			strings.TrimSpace(capability.RiskLevel) == "" {
+			!validLevel(capability.RiskLevel) {
 			return fmt.Errorf("%w: incomplete capability", ErrInvalidManifest)
+		}
+		if capability.EvidenceLevel != "" && !validLevel(capability.EvidenceLevel) {
+			return fmt.Errorf("%w: invalid evidence level %q", ErrInvalidManifest, capability.EvidenceLevel)
+		}
+		roles := make(map[string]struct{}, len(capability.RequiredRoles))
+		for _, role := range capability.RequiredRoles {
+			if strings.TrimSpace(role) == "" {
+				return fmt.Errorf("%w: empty required role", ErrInvalidManifest)
+			}
+			if _, found := roles[role]; found {
+				return fmt.Errorf("%w: duplicate required role %q", ErrInvalidManifest, role)
+			}
+			roles[role] = struct{}{}
 		}
 		if _, found := commands[capability.Command]; found {
 			return fmt.Errorf("%w: %s", ErrDuplicateCapability, capability.Command)
@@ -103,6 +180,15 @@ func validateManifest(manifest Manifest) error {
 		commands[capability.Command] = struct{}{}
 	}
 	return nil
+}
+
+func validLevel(level string) bool {
+	switch level {
+	case "L0", "L1", "L2", "L3":
+		return true
+	default:
+		return false
+	}
 }
 
 func cloneManifest(manifest Manifest) Manifest {

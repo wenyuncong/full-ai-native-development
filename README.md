@@ -29,6 +29,7 @@ The current MVP exposes an HTTP command gateway:
 POST /v1/commands/execute
 POST /v1/workflows/execute
 GET  /v1/audit/{executionId}
+GET  /v1/hosts
 GET  /v1/governance/status
 GET  /healthz
 ```
@@ -98,6 +99,15 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 pwsh .\scripts\ps1\start-kernel-gateway.ps1 -AIOSBaseUrl "http://127.0.0.1:8000"
 ```
 
+显式加载独立接入方的 Host 清单：
+
+```powershell
+pwsh .\scripts\ps1\start-kernel-gateway.ps1 `
+  -HostManifest .\examples\standalone-saas\host-manifest.json
+```
+
+Host 清单只声明能力归属、风险级别和所需角色。它不会自动创建适配器、连接外部系统或放宽策略。可通过 `GET /v1/hosts` 查看清单与当前适配器激活状态。
+
 前台运行用于排查日志：
 
 ```powershell
@@ -117,6 +127,17 @@ Explicitly enable the AI-OS read-only example Bridge:
 ```powershell
 pwsh .\scripts\ps1\start-kernel-gateway.ps1 -AIOSBaseUrl "http://127.0.0.1:8000"
 ```
+
+Explicitly load an independent adopter Host manifest:
+
+```powershell
+pwsh .\scripts\ps1\start-kernel-gateway.ps1 `
+  -HostManifest .\examples\standalone-saas\host-manifest.json
+```
+
+A Host manifest declares capability ownership, risk level, and required roles.
+It does not create adapters, connect external systems, or relax policy. Use
+`GET /v1/hosts` to inspect declarations and current adapter activation state.
 
 You can also double-click `scripts\bat\start-kernel-gateway.bat`. The script builds and starts Kernel only, checks port 8088, configures the local audit path, and opens the console after startup. To stop the service:
 
@@ -197,6 +218,7 @@ P1 提供独立 Host 能力注册、线性工作流执行器、L0-L3 / 5S 证据
 ```powershell
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel init .\my-independent-host
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel validate .\my-independent-host
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel validate-host .\my-independent-host\kernel-host.json
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel doctor
 ```
 

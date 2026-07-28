@@ -179,6 +179,49 @@ func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	}
 }
 
+func TestGatewayLoadsExplicitHostManifestWithoutActivatingUndeclaredAdapter(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	manifestPath := filepath.Join(t.TempDir(), "kernel-host.json")
+	manifest := `{
+  "hostId":"example.saas",
+  "version":"0.1.0",
+  "capabilities":[{
+    "command":"example.workspace.status.read",
+    "version":"0.1.0",
+    "riskLevel":"L0",
+    "requiredRoles":["developer"]
+  }]
+}`
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_HOST_MANIFESTS", manifestPath)
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	request := httptest.NewRequest(http.MethodGet, "/v1/hosts", nil)
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusOK ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"hostId":"example.saas"`)) ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"active":false`)) {
+		t.Fatalf("hosts status = %d, body = %s", response.Code, response.Body.String())
+	}
+}
+
+func TestGatewayRejectsInvalidExplicitHostManifest(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	manifestPath := filepath.Join(t.TempDir(), "kernel-host.json")
+	if err := os.WriteFile(manifestPath, []byte(`{"hostId":"bad"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_HOST_MANIFESTS", manifestPath)
+	if _, err := newServer(); err == nil {
+		t.Fatal("expected invalid manifest startup error")
+	}
+}
+
 func TestGERPAccessProfileTargetRequiresBothEnvironmentValues(t *testing.T) {
 	t.Setenv("AI_KERNEL_GERP_BASE_URL", "https://gerp.example.test")
 	t.Setenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN", "")

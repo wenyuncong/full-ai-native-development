@@ -16,6 +16,12 @@ paths:
       responses:
         "200":
           description: Capability list
+  /v1/hosts:
+    get:
+      summary: Explicitly loaded Host manifests and their active adapter state
+      responses:
+        "200":
+          description: Host declaration list
   /v1/governance/status:
     get:
       summary: Kernel contract and bridge registration status
