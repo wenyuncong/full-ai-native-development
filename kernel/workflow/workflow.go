@@ -30,10 +30,10 @@ type Step struct {
 }
 
 type Request struct {
-	Definition     Definition
-	Actor          policy.Actor
-	IdempotencyKey string
-	Confirmations  map[string]*gateway.Confirmation
+	Definition     Definition                       `json:"workflow"`
+	Actor          policy.Actor                     `json:"actor"`
+	IdempotencyKey string                           `json:"idempotencyKey"`
+	Confirmations  map[string]*gateway.Confirmation `json:"confirmations,omitempty"`
 }
 
 type StepResult struct {
@@ -66,17 +66,28 @@ func (e *Executor) Execute(ctx context.Context, request Request) (Result, error)
 	if strings.TrimSpace(request.IdempotencyKey) == "" {
 		return Result{}, errors.New("workflow idempotency key is required")
 	}
+	for _, step := range request.Definition.Steps {
+		key := stepIdempotencyKey(request.IdempotencyKey, step.StepID)
+		if len(key) < 8 || len(key) > 128 {
+			return Result{}, errors.New("workflow step idempotency key must contain between 8 and 128 characters")
+		}
+	}
 	result := Result{
 		WorkflowID: request.Definition.WorkflowID,
 		Steps:      make([]StepResult, 0, len(request.Definition.Steps)),
 	}
 	for _, step := range request.Definition.Steps {
+		confirmation := request.Confirmations[step.StepID]
+		if step.ConfirmationRequired &&
+			(confirmation == nil || strings.TrimSpace(confirmation.ChallengeID) == "") {
+			return result, fmt.Errorf("workflow step %q: %w", step.StepID, gateway.ErrConfirmation)
+		}
 		record, replayed, err := e.gateway.Execute(ctx, gateway.Envelope{
 			Command:        step.Command,
 			IdempotencyKey: stepIdempotencyKey(request.IdempotencyKey, step.StepID),
 			Actor:          request.Actor,
 			Payload:        step.Payload,
-			Confirmation:   request.Confirmations[step.StepID],
+			Confirmation:   confirmation,
 		})
 		if err != nil {
 			return result, fmt.Errorf("workflow step %q: %w", step.StepID, err)

@@ -2,7 +2,10 @@ package workflow_test
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
@@ -84,5 +87,31 @@ func TestExecuteRejectsDuplicateStepID(t *testing.T) {
 	value.Definition.Steps = append(value.Definition.Steps, value.Definition.Steps[0])
 	if _, err := newExecutor().Execute(context.Background(), value); err == nil {
 		t.Fatal("expected invalid workflow")
+	}
+}
+
+func TestExecuteRejectsWorkflowKeyThatOverflowsStepKeyLimit(t *testing.T) {
+	value := request()
+	value.IdempotencyKey = strings.Repeat("x", 128)
+	if _, err := newExecutor().Execute(context.Background(), value); err == nil {
+		t.Fatal("expected workflow idempotency key validation error")
+	}
+}
+
+func TestExecuteRequiresWorkflowStepConfirmation(t *testing.T) {
+	value := request()
+	value.Definition.Steps[0].ConfirmationRequired = true
+	if _, err := newExecutor().Execute(context.Background(), value); !errors.Is(err, gateway.ErrConfirmation) {
+		t.Fatalf("expected workflow confirmation error, got %v", err)
+	}
+
+	value.Confirmations = map[string]*gateway.Confirmation{
+		"status": {
+			ChallengeID: "workflow-confirmation-0001",
+			ApprovedAt:  time.Now().UTC(),
+		},
+	}
+	if _, err := newExecutor().Execute(context.Background(), value); err != nil {
+		t.Fatalf("execute with confirmation: %v", err)
 	}
 }

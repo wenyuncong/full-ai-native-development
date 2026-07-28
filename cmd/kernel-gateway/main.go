@@ -17,6 +17,7 @@ import (
 	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
 	"github.com/ai-development-kernel/ai-development-kernel/console"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/workflow"
 	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
 
@@ -123,6 +124,7 @@ func newServer() (*http.Server, error) {
 		store,
 		targets,
 	)
+	workflowExecutor := workflow.NewExecutor(service)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
@@ -153,33 +155,7 @@ func newServer() (*http.Server, error) {
 		defer cancel()
 		record, replayed, err := service.Execute(commandContext, envelope)
 		if err != nil {
-			status := http.StatusInternalServerError
-			code := "INTERNAL_ERROR"
-			blockerKind := "internal"
-			retryable := false
-			if errors.Is(err, gateway.ErrInvalidEnvelope) ||
-				errors.Is(err, gateway.ErrInvalidIdempotencyKey) {
-				status = http.StatusBadRequest
-				code = "INVALID_ENVELOPE"
-				blockerKind = "validation"
-			} else if errors.Is(err, gateway.ErrDenied) ||
-				errors.Is(err, gateway.ErrConfirmation) ||
-				errors.Is(err, gateway.ErrNoTarget) {
-				status = http.StatusForbidden
-				code = "COMMAND_BLOCKED"
-				blockerKind = "policy"
-			}
-			if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, gateway.ErrTargetUnavailable) {
-				status = http.StatusGatewayTimeout
-				code = "TARGET_UNAVAILABLE"
-				blockerKind = "target"
-				retryable = true
-			} else if errors.Is(err, gateway.ErrUpstreamRejected) {
-				status = http.StatusBadGateway
-				code = "UPSTREAM_REJECTED"
-				blockerKind = "target"
-			}
-			writeJSON(writer, status, errorResponse(code, err.Error(), retryable, blockerKind))
+			writeGatewayError(writer, err)
 			return
 		}
 		writeJSON(writer, http.StatusOK, map[string]any{
@@ -187,6 +163,39 @@ func newServer() (*http.Server, error) {
 			"evidence": record.Evidence,
 			"result":   record.Result,
 		})
+	})
+	mux.HandleFunc("POST /v1/workflows/execute", func(writer http.ResponseWriter, request *http.Request) {
+		defer request.Body.Close()
+		var workflowRequest workflow.Request
+		decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, 1<<20))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&workflowRequest); err != nil {
+			writeJSON(writer, http.StatusBadRequest, errorResponse(
+				"INVALID_WORKFLOW",
+				"invalid workflow execution request",
+				false,
+				"validation",
+			))
+			return
+		}
+		commandContext, cancel := context.WithTimeout(request.Context(), commandTimeoutFromEnvironment())
+		defer cancel()
+		result, err := workflowExecutor.Execute(commandContext, workflowRequest)
+		if err != nil {
+			if errors.Is(err, workflow.ErrInvalidDefinition) ||
+				strings.Contains(err.Error(), "workflow idempotency key") {
+				writeJSON(writer, http.StatusBadRequest, errorResponse(
+					"INVALID_WORKFLOW",
+					err.Error(),
+					false,
+					"validation",
+				))
+				return
+			}
+			writeGatewayError(writer, err)
+			return
+		}
+		writeJSON(writer, http.StatusOK, result)
 	})
 	mux.HandleFunc("GET /v1/audit/", func(writer http.ResponseWriter, request *http.Request) {
 		executionID := strings.TrimPrefix(request.URL.Path, "/v1/audit/")
@@ -311,6 +320,36 @@ func errorResponse(code, message string, retryable bool, blockerKind string) map
 			"reason": message,
 		},
 	}
+}
+
+func writeGatewayError(writer http.ResponseWriter, err error) {
+	status := http.StatusInternalServerError
+	code := "INTERNAL_ERROR"
+	blockerKind := "internal"
+	retryable := false
+	if errors.Is(err, gateway.ErrInvalidEnvelope) ||
+		errors.Is(err, gateway.ErrInvalidIdempotencyKey) {
+		status = http.StatusBadRequest
+		code = "INVALID_ENVELOPE"
+		blockerKind = "validation"
+	} else if errors.Is(err, gateway.ErrDenied) ||
+		errors.Is(err, gateway.ErrConfirmation) ||
+		errors.Is(err, gateway.ErrNoTarget) {
+		status = http.StatusForbidden
+		code = "COMMAND_BLOCKED"
+		blockerKind = "policy"
+	}
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, gateway.ErrTargetUnavailable) {
+		status = http.StatusGatewayTimeout
+		code = "TARGET_UNAVAILABLE"
+		blockerKind = "target"
+		retryable = true
+	} else if errors.Is(err, gateway.ErrUpstreamRejected) {
+		status = http.StatusBadGateway
+		code = "UPSTREAM_REJECTED"
+		blockerKind = "target"
+	}
+	writeJSON(writer, status, errorResponse(code, err.Error(), retryable, blockerKind))
 }
 
 func writeJSON(writer http.ResponseWriter, status int, body any) {

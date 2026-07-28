@@ -61,6 +61,95 @@ func TestGatewayHTTPExecutionAndAudit(t *testing.T) {
 	}
 }
 
+func TestGatewayExecutesLinearWorkflowThroughCommandGovernance(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	body := []byte(`{
+		"workflow": {
+			"workflowId":"demo.echo.workflow",
+			"version":"0.1.0",
+			"steps":[
+				{"stepId":"first","command":"demo.echo","payload":{"message":"first"}},
+				{"stepId":"second","command":"demo.echo","payload":{"message":"second"}}
+			]
+		},
+		"actor":{"subject":"developer@example.com","tenantId":"demo","roles":["developer"]},
+		"idempotencyKey":"workflow-http-0001"
+	}`)
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, httptest.NewRequest(
+		http.MethodPost,
+		"/v1/workflows/execute",
+		bytes.NewReader(body),
+	))
+	if response.Code != http.StatusOK {
+		t.Fatalf("workflow status = %d, body = %s", response.Code, response.Body.String())
+	}
+	if !bytes.Contains(response.Body.Bytes(), []byte(`"workflowId":"demo.echo.workflow"`)) ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"stepId":"first"`)) ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"stepId":"second"`)) {
+		t.Fatalf("workflow response = %s", response.Body.String())
+	}
+
+	replayResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(replayResponse, httptest.NewRequest(
+		http.MethodPost,
+		"/v1/workflows/execute",
+		bytes.NewReader(body),
+	))
+	if replayResponse.Code != http.StatusOK ||
+		!bytes.Contains(replayResponse.Body.Bytes(), []byte(`"replayed":true`)) {
+		t.Fatalf("workflow replay = %d, body = %s", replayResponse.Code, replayResponse.Body.String())
+	}
+}
+
+func TestGatewayRejectsInvalidWorkflow(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	body := []byte(`{
+		"workflow":{"workflowId":"bad","version":"0.1.0","steps":[]},
+		"actor":{"subject":"developer@example.com","tenantId":"demo","roles":["developer"]},
+		"idempotencyKey":"workflow-http-0002"
+	}`)
+	request := httptest.NewRequest(http.MethodPost, "/v1/workflows/execute", bytes.NewReader(body))
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusBadRequest ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"code":"INVALID_WORKFLOW"`)) {
+		t.Fatalf("workflow status = %d, body = %s", response.Code, response.Body.String())
+	}
+}
+
+func TestGatewayRejectsWorkflowStepWithoutRequiredConfirmation(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	body := []byte(`{
+		"workflow":{
+			"workflowId":"demo.confirmed.workflow",
+			"version":"0.1.0",
+			"steps":[{"stepId":"echo","command":"demo.echo","payload":{},"confirmationRequired":true}]
+		},
+		"actor":{"subject":"developer@example.com","tenantId":"demo","roles":["developer"]},
+		"idempotencyKey":"workflow-http-0003"
+	}`)
+	request := httptest.NewRequest(http.MethodPost, "/v1/workflows/execute", bytes.NewReader(body))
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusForbidden ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"code":"COMMAND_BLOCKED"`)) {
+		t.Fatalf("workflow status = %d, body = %s", response.Code, response.Body.String())
+	}
+}
+
 func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
 	server, err := newServer()

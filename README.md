@@ -27,6 +27,7 @@ The current MVP exposes an HTTP command gateway:
 
 ```text
 POST /v1/commands/execute
+POST /v1/workflows/execute
 GET  /v1/audit/{executionId}
 GET  /v1/governance/status
 GET  /healthz
@@ -191,6 +192,8 @@ Release, branch, and CNB remote rules are documented in `docs/发布与版本治
 
 P1 提供独立 Host 能力注册、线性工作流执行器、L0-L3 / 5S 证据评估，以及 `kernel` CLI。
 
+线性工作流也可通过 `POST /v1/workflows/execute` 执行。每个步骤仍经过与单命令相同的策略、确认、幂等、审计与证据校验；P1 不包含 DAG、补偿、回滚或断点恢复。
+
 ```powershell
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel init .\my-independent-host
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel validate .\my-independent-host
@@ -201,6 +204,11 @@ P1 提供独立 Host 能力注册、线性工作流执行器、L0-L3 / 5S 证据
 
 P1 provides independent Host capability registration, a linear workflow executor,
 L0-L3 / 5S evidence assessment, and the `kernel` CLI.
+
+Linear workflows can also run through `POST /v1/workflows/execute`. Each step
+uses the same policy, confirmation, idempotency, audit, and evidence controls
+as direct command execution; DAGs, compensation, rollback, and resume are not
+part of P1.
 
 `examples/standalone-saas/` is a Host and Workflow example with no external-system dependency.
 

@@ -38,6 +38,25 @@ paths:
           description: Invalid command envelope
         "403":
           description: Policy or confirmation blocker
+  /v1/workflows/execute:
+    post:
+      summary: Execute a linear governed workflow
+      description: Each workflow step is routed through the same policy, confirmation, idempotency, audit, and evidence controls as a direct command.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ../core/workflow-execution.schema.json
+      responses:
+        "200":
+          description: Ordered step execution records
+        "400":
+          description: Invalid workflow execution request
+        "403":
+          description: Policy or confirmation blocker
+        "504":
+          description: Target unavailable
   /v1/audit:
     get:
       summary: List persisted audit records

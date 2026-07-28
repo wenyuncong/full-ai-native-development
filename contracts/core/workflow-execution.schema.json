@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/workflow-execution.schema.json",
+  "title": "WorkflowExecutionRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["workflow", "actor", "idempotencyKey"],
+  "properties": {
+    "workflow": {
+      "$ref": "workflow.schema.json"
+    },
+    "actor": {
+      "$ref": "command-envelope.schema.json#/$defs/actor"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "confirmations": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "command-envelope.schema.json#/$defs/confirmation"
+      }
+    }
+  }
+}
