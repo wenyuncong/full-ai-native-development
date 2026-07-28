@@ -112,3 +112,39 @@ func TestCheckHostRejectsMissingHost(t *testing.T) {
 		t.Fatal("expected missing host")
 	}
 }
+
+func TestCheckAuditAcceptsValidChain(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":true,"records":2,"legacyRecords":1}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+	if err := checkAudit([]string{server.URL}); err != nil {
+		t.Fatalf("check audit: %v", err)
+	}
+}
+
+func TestCheckAuditRejectsInvalidChain(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":false,"failure":"hash mismatch"}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+	if err := checkAudit([]string{server.URL}); err == nil {
+		t.Fatal("expected invalid chain")
+	}
+}

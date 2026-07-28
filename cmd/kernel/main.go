@@ -30,6 +30,8 @@ func main() {
 		err = validateHost(os.Args[2:])
 	case "check-host":
 		err = checkHost(os.Args[2:])
+	case "check-audit":
+		err = checkAudit(os.Args[2:])
 	case "doctor":
 		err = doctor()
 	case "version":
@@ -53,6 +55,7 @@ Usage:
   kernel validate <directory>   Validate the generated Host and Workflow JSON.
   kernel validate-host <file>   Validate one explicit Host manifest.
   kernel check-host <url> <id>  Verify one Host is loaded by a live Kernel.
+  kernel check-audit <url>      Verify the live local audit chain state.
   kernel doctor                 Check local Kernel CLI prerequisites.
   kernel version                Print the CLI contract version.`)
 }
@@ -232,6 +235,32 @@ func checkHost(args []string) error {
 		return nil
 	}
 	return fmt.Errorf("host %q is not loaded by the Kernel", args[1])
+}
+
+func checkAudit(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("check-audit requires a gateway URL")
+	}
+	client, err := sdk.New(args[0])
+	if err != nil {
+		return err
+	}
+	if err := client.Health(context.Background()); err != nil {
+		return fmt.Errorf("kernel health check: %w", err)
+	}
+	chain, err := client.AuditChain(context.Background())
+	if err != nil {
+		return err
+	}
+	if !chain.Enabled || !chain.Valid {
+		return fmt.Errorf("audit chain is not valid: %s", chain.Failure)
+	}
+	fmt.Printf(
+		"Audit chain check passed: %d chained records, %d legacy records\n",
+		chain.Records,
+		chain.LegacyRecords,
+	)
+	return nil
 }
 
 func doctor() error {

@@ -29,6 +29,9 @@
     "confirmationReference": { "type": "string" },
     "targetReference": { "type": "string" },
     "resultHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-    "recordedAt": { "type": "string", "format": "date-time" }
+    "recordedAt": { "type": "string", "format": "date-time" },
+    "chainSequence": { "type": "integer", "minimum": 1 },
+    "previousChainHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "chainHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
   }
 }

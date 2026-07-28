@@ -76,6 +76,12 @@ paths:
       responses:
         "200":
           description: Audit records
+  /v1/audit/chain:
+    get:
+      summary: Verify the local append-only audit chain state
+      responses:
+        "200":
+          description: Audit chain status
   /v1/audit/{executionId}:
     get:
       summary: Fetch a persisted audit record

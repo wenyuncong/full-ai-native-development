@@ -117,7 +117,11 @@ func (s *Service) Execute(ctx context.Context, envelope Envelope) (audit.Record,
 	if err := s.audit.Save(envelope.IdempotencyKey, record); err != nil {
 		return audit.Record{}, false, err
 	}
-	return record, false, nil
+	persisted, found := s.audit.FindByIdempotency(envelope.IdempotencyKey)
+	if !found {
+		return audit.Record{}, false, errors.New("persisted audit record is unavailable")
+	}
+	return persisted, false, nil
 }
 
 func (s *Service) FindAudit(executionID string) (audit.Record, error) {

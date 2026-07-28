@@ -59,6 +59,15 @@ func TestGatewayHTTPExecutionAndAudit(t *testing.T) {
 	if listResponse.Code != http.StatusOK || !bytes.Contains(listResponse.Body.Bytes(), []byte(execution.Evidence.ExecutionID)) {
 		t.Fatalf("audit list status = %d, body = %s", listResponse.Code, listResponse.Body.String())
 	}
+
+	chainRequest := httptest.NewRequest(http.MethodGet, "/v1/audit/chain", nil)
+	chainResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(chainResponse, chainRequest)
+	if chainResponse.Code != http.StatusOK ||
+		!bytes.Contains(chainResponse.Body.Bytes(), []byte(`"valid":true`)) ||
+		!bytes.Contains(chainResponse.Body.Bytes(), []byte(`"records":1`)) {
+		t.Fatalf("audit chain status = %d, body = %s", chainResponse.Code, chainResponse.Body.String())
+	}
 }
 
 func TestGatewayExecutesLinearWorkflowThroughCommandGovernance(t *testing.T) {
@@ -176,6 +185,9 @@ func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	}
 	if !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"bridges"`)) {
 		t.Fatalf("governance status does not include bridge diagnostics: %s", statusResponse.Body.String())
+	}
+	if !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"auditChain"`)) {
+		t.Fatalf("governance status does not include audit chain: %s", statusResponse.Body.String())
 	}
 }
 

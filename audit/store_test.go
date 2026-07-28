@@ -1,7 +1,9 @@
 package audit_test
 
 import (
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,6 +37,59 @@ func TestPersistentStoreReloadsRecordAndListsNewestFirst(t *testing.T) {
 	listed := reloaded.List(1)
 	if len(listed) != 1 || listed[0].Evidence.ExecutionID != "exec-new" {
 		t.Fatalf("newest record = %#v", listed)
+	}
+	status := reloaded.ChainStatus()
+	if !status.Valid || status.Records != 2 || status.LegacyRecords != 0 || status.LatestHash == "" {
+		t.Fatalf("chain status = %#v", status)
+	}
+}
+
+func TestPersistentStoreRejectsTamperedChainOnLoad(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "audit.jsonl")
+	store, err := audit.NewPersistentStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Save("key-tamper", record("exec-tamper", time.Now().UTC())); err != nil {
+		t.Fatal(err)
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tampered := strings.Replace(string(content), `"command":"demo.echo"`, `"command":"demo.changed"`, 1)
+	if tampered == string(content) {
+		t.Fatal("test journal did not contain expected command")
+	}
+	if err := os.WriteFile(path, []byte(tampered), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := audit.NewPersistentStore(path); err == nil || !strings.Contains(err.Error(), "audit chain hash") {
+		t.Fatalf("expected chain integrity error, got %v", err)
+	}
+}
+
+func TestPersistentStoreLoadsLegacyRecordsAndStartsNewChain(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "audit.jsonl")
+	legacy := `{"idempotencyKey":"legacy-key","evidence":{"executionId":"exec-legacy","command":"demo.echo","requestHash":"request","policyDecision":{"allowed":true,"reason":"allowed","confirmationRequired":false},"targetReference":"demo://target","resultHash":"result","recordedAt":"2026-07-28T01:00:00Z"},"result":{"ok":true}}
+`
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := audit.NewPersistentStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Save("new-chain-key", record("exec-new-chain", time.Now().UTC())); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := audit.NewPersistentStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	status := reloaded.ChainStatus()
+	if !status.Valid || status.LegacyRecords != 1 || status.Records != 1 || status.LatestHash == "" {
+		t.Fatalf("chain status = %#v", status)
 	}
 }
 

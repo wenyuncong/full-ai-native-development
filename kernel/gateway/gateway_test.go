@@ -61,6 +61,9 @@ func TestExecuteProducesVerifiableEvidence(t *testing.T) {
 	if record.Evidence.ExecutionID == "" || record.Evidence.RequestHash == "" || record.Evidence.ResultHash == "" {
 		t.Fatalf("incomplete evidence: %#v", record.Evidence)
 	}
+	if record.Evidence.ChainSequence != 1 || record.Evidence.ChainHash == "" {
+		t.Fatalf("missing persisted audit chain evidence: %#v", record.Evidence)
+	}
 }
 
 func TestExecuteReturnsIdempotentReplay(t *testing.T) {

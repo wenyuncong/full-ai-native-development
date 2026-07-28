@@ -147,6 +147,16 @@ type GovernanceStatus struct {
 	CommandTimeoutMs int64        `json:"commandTimeoutMs"`
 	Capabilities     []Capability `json:"capabilities"`
 	Hosts            []Host       `json:"hosts"`
+	AuditChain       AuditChain   `json:"auditChain"`
+}
+
+type AuditChain struct {
+	Enabled       bool   `json:"enabled"`
+	Valid         bool   `json:"valid"`
+	Records       int64  `json:"records"`
+	LegacyRecords int64  `json:"legacyRecords"`
+	LatestHash    string `json:"latestHash,omitempty"`
+	Failure       string `json:"failure,omitempty"`
 }
 
 type APIError struct {
@@ -200,6 +210,14 @@ func (c *Client) Governance(ctx context.Context) (GovernanceStatus, error) {
 	var result GovernanceStatus
 	if err := c.get(ctx, "/v1/governance/status", &result); err != nil {
 		return GovernanceStatus{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) AuditChain(ctx context.Context) (AuditChain, error) {
+	var result AuditChain
+	if err := c.get(ctx, "/v1/audit/chain", &result); err != nil {
+		return AuditChain{}, err
 	}
 	return result, nil
 }

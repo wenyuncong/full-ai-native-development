@@ -161,10 +161,14 @@ func newServer() (*http.Server, error) {
 	mux.HandleFunc("GET /v1/hosts", func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{"items": hosts})
 	})
+	mux.HandleFunc("GET /v1/audit/chain", func(writer http.ResponseWriter, _ *http.Request) {
+		writeJSON(writer, http.StatusOK, store.ChainStatus())
+	})
 	mux.HandleFunc("GET /v1/governance/status", func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{
 			"contractVersion":  "0.1.0",
 			"auditStore":       auditPathFromEnvironment(),
+			"auditChain":       store.ChainStatus(),
 			"capabilities":     service.Capabilities(),
 			"hosts":            hosts,
 			"bridges":          bridges,

@@ -21,7 +21,6 @@ function renderCapabilities(items) {
 
 function renderAudit(records) {
   $("#audit-count").textContent = records.length
-  $("#audit-caption").textContent = records.length ? `最近 ${records.length} 条` : "暂无记录"
   $("#latest-target").textContent = records[0]?.evidence?.targetReference || "暂无"
   $("#audit-rows").innerHTML = records.map((record) => `
     <tr>
@@ -33,6 +32,15 @@ function renderAudit(records) {
       <td><button class="detail-button" data-execution-id="${record.evidence.executionId}" type="button">查看</button></td>
     </tr>
   `).join("") || `<tr><td class="empty" colspan="5">尚无审计记录</td></tr>`
+}
+
+function renderAuditChain(chain) {
+  const status = chain.valid ? "链完整" : "链异常"
+  $("#audit-chain-status").textContent = `${status} · ${chain.records || 0}`
+  const legacy = chain.legacyRecords || 0
+  $("#audit-caption").textContent = chain.valid
+    ? `链完整 · ${chain.records || 0} 条${legacy ? ` · 遗留 ${legacy} 条` : ""}`
+    : `链异常 · ${chain.failure || "需要检查"}`
 }
 
 function renderBridges(bridges) {
@@ -92,17 +100,19 @@ $("#audit-rows").addEventListener("click", async (event) => {
 
 async function refresh() {
   try {
-    const [health, capabilities, audit, governance, hosts] = await Promise.all([
+    const [health, capabilities, audit, governance, hosts, auditChain] = await Promise.all([
       request("/healthz"),
       request("/v1/capabilities"),
       request("/v1/audit?limit=20"),
       request("/v1/governance/status"),
-      request("/v1/hosts")
+      request("/v1/hosts"),
+      request("/v1/audit/chain")
     ])
     $("#health").className = health.status === "ok" ? "health ok" : "health error"
     $("#health").innerHTML = "<span></span> 网关正常"
     renderCapabilities(capabilities.items)
     renderAudit(audit.items)
+    renderAuditChain(auditChain)
     renderBridges(governance.bridges || [])
     renderHosts(hosts.items || [])
     $("#contract-version").textContent = governance.contractVersion || "-"

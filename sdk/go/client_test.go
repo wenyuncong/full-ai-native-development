@@ -17,7 +17,9 @@ func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {
 		case "/healthz":
 			_, _ = writer.Write([]byte(`{"status":"ok"}`))
 		case "/v1/governance/status":
-			_, _ = writer.Write([]byte(`{"contractVersion":"0.1.0","commandTimeoutMs":15000,"hosts":[]}`))
+			_, _ = writer.Write([]byte(`{"contractVersion":"0.1.0","commandTimeoutMs":15000,"hosts":[],"auditChain":{"enabled":true,"valid":true,"records":1}}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":true,"records":1,"latestHash":"abc"}`))
 		case "/v1/commands/execute":
 			var command sdk.CommandRequest
 			if err := json.NewDecoder(request.Body).Decode(&command); err != nil {
@@ -46,6 +48,10 @@ func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {
 	}
 	if governance.ContractVersion != "0.1.0" {
 		t.Fatalf("governance = %#v", governance)
+	}
+	chain, err := client.AuditChain(context.Background())
+	if err != nil || !chain.Valid || chain.Records != 1 {
+		t.Fatalf("chain = %#v, err = %v", chain, err)
 	}
 	response, err := client.ExecuteCommand(context.Background(), sdk.CommandRequest{
 		Command:        "example.status.read",

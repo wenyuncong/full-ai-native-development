@@ -42,8 +42,9 @@ The gateway is intentionally small:
 2. evaluates a configured policy;
 3. enforces confirmation and idempotency;
 4. invokes a registered adapter;
-5. persists an in-memory audit record and evidence package;
-6. verifies evidence integrity before returning.
+5. persists a local JSONL audit record and evidence package;
+6. appends each new record to a local SHA-256 integrity chain;
+7. verifies evidence integrity before returning.
 
 示例可执行程序默认只注册 `demo.echo`。Kernel 可以独立开发、测试、启动和发布，不要求本机存在任何外部项目。
 
@@ -153,6 +154,29 @@ requirement must match runtime policy or startup is rejected. Run:
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel check-host `
   http://127.0.0.1:8088 example.saas
 ```
+
+## 审计链 / Audit Chain
+
+新写入的审计记录会形成 SHA-256 追加完整性链，并在网关启动时重新校验。可通过 `GET /v1/audit/chain` 或以下 CLI 检查本地链状态：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel check-audit `
+  http://127.0.0.1:8088
+```
+
+链用于发现本地 JSONL 记录的改写、顺序断裂和中段删除。它不是外部签名、远端不可变存储或时间戳服务；这些会作为后续可选部署能力。
+
+New audit records form a local SHA-256 append-integrity chain and are checked
+again when the gateway starts. Use `GET /v1/audit/chain` or:
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel check-audit `
+  http://127.0.0.1:8088
+```
+
+The chain detects local JSONL rewrites, ordering breaks, and middle-entry
+deletions. It is not an external signature, remote immutable storage, or a
+timestamp authority; those remain optional deployment capabilities.
 
 You can also double-click `scripts\bat\start-kernel-gateway.bat`. The script builds and starts Kernel only, checks port 8088, configures the local audit path, and opens the console after startup. To stop the service:
 
