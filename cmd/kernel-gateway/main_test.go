@@ -180,7 +180,7 @@ func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	statusRequest := httptest.NewRequest(http.MethodGet, "/v1/governance/status", nil)
 	statusResponse := httptest.NewRecorder()
 	server.Handler.ServeHTTP(statusResponse, statusRequest)
-	if statusResponse.Code != http.StatusOK || !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"contractVersion":"0.1.0"`)) {
+	if statusResponse.Code != http.StatusOK || !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"contractVersion":"0.2.0"`)) {
 		t.Fatalf("governance status = %d, body = %s", statusResponse.Code, statusResponse.Body.String())
 	}
 	if !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"bridges"`)) {
@@ -219,6 +219,30 @@ func TestGatewayLoadsExplicitHostManifestWithoutActivatingUndeclaredAdapter(t *t
 		!bytes.Contains(response.Body.Bytes(), []byte(`"hostId":"example.saas"`)) ||
 		!bytes.Contains(response.Body.Bytes(), []byte(`"active":false`)) {
 		t.Fatalf("hosts status = %d, body = %s", response.Code, response.Body.String())
+	}
+}
+
+func TestGatewayExecutesStandaloneSaaSReadOnlyAdapter(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "kernel-status.json"), []byte(`{"service":"ready"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	t.Setenv("AI_KERNEL_STANDALONE_SAAS_ROOT", root)
+	server, err := newServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`{
+		"command":"example.workspace.status.read",
+		"idempotencyKey":"standalone-saas-0001",
+		"actor":{"subject":"developer@example.com","tenantId":"demo","roles":["developer"]},
+		"payload":{}
+	}`)
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/v1/commands/execute", bytes.NewReader(body)))
+	if response.Code != http.StatusOK || !bytes.Contains(response.Body.Bytes(), []byte(`"standalone-saas.workspace-status"`)) {
+		t.Fatalf("status = %d body = %s", response.Code, response.Body.String())
 	}
 }
 
@@ -369,5 +393,80 @@ func TestGatewayMapsUnavailableTargetToRetryableResponse(t *testing.T) {
 	if !bytes.Contains(response.Body.Bytes(), []byte(`"code":"TARGET_UNAVAILABLE"`)) ||
 		!bytes.Contains(response.Body.Bytes(), []byte(`"retryable":true`)) {
 		t.Fatalf("unexpected error response: %s", response.Body.String())
+	}
+}
+
+func TestGatewayMCPListsAndExecutesGovernedTool(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	server, err := newServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := httptest.NewRecorder()
+	server.Handler.ServeHTTP(list, httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(`{
+		"jsonrpc":"2.0","id":1,"method":"tools/list"
+	}`)))
+	if list.Code != http.StatusOK || !bytes.Contains(list.Body.Bytes(), []byte(`command.demo.echo`)) {
+		t.Fatalf("mcp tools = %d %s", list.Code, list.Body.String())
+	}
+	call := httptest.NewRecorder()
+	server.Handler.ServeHTTP(call, httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(`{
+		"jsonrpc":"2.0","id":2,"method":"tools/call",
+		"params":{"name":"command.demo.echo","arguments":{
+			"command":"demo.echo","idempotencyKey":"mcp-demo-0001",
+			"actor":{"subject":"developer@example.com","tenantId":"demo","roles":["developer"]},
+			"payload":{"message":"mcp"}}}
+	}`)))
+	if call.Code != http.StatusOK || !bytes.Contains(call.Body.Bytes(), []byte(`executionId`)) {
+		t.Fatalf("mcp call = %d %s", call.Code, call.Body.String())
+	}
+}
+
+func TestGatewayStaticBearerUsesAuthenticatedIdentityAndRateLimit(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	t.Setenv("AI_KERNEL_AUTH_MODE", "static-bearer")
+	t.Setenv("AI_KERNEL_AUTH_TOKEN", "test-token")
+	t.Setenv("AI_KERNEL_AUTH_SUBJECT", "verified@example.com")
+	t.Setenv("AI_KERNEL_AUTH_TENANT_ID", "tenant-one")
+	t.Setenv("AI_KERNEL_AUTH_ROLES", "developer")
+	policyPath := filepath.Join(t.TempDir(), "policy.json")
+	if err := os.WriteFile(policyPath, []byte(`{
+		"commands":{"demo.echo":{"requiredRoles":["developer"],"rateLimit":1,"rateWindowSeconds":60}}
+	}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_POLICY_FILE", policyPath)
+	server, err := newServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`{
+		"command":"demo.echo","idempotencyKey":"auth-rate-0001",
+		"actor":{"subject":"spoof@example.com","tenantId":"demo","roles":["developer"]},
+		"payload":{}
+	}`)
+	request := httptest.NewRequest(http.MethodPost, "/v1/commands/execute", bytes.NewReader(body))
+	request.Header.Set("Authorization", "Bearer test-token")
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusForbidden || !bytes.Contains(response.Body.Bytes(), []byte(`AUTHENTICATION_REJECTED`)) {
+		t.Fatalf("identity mismatch = %d %s", response.Code, response.Body.String())
+	}
+
+	body = []byte(`{"command":"demo.echo","idempotencyKey":"auth-rate-0002","payload":{}}`)
+	request = httptest.NewRequest(http.MethodPost, "/v1/commands/execute", bytes.NewReader(body))
+	request.Header.Set("Authorization", "Bearer test-token")
+	response = httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusOK {
+		t.Fatalf("verified command = %d %s", response.Code, response.Body.String())
+	}
+	body = []byte(`{"command":"demo.echo","idempotencyKey":"auth-rate-0003","payload":{}}`)
+	request = httptest.NewRequest(http.MethodPost, "/v1/commands/execute", bytes.NewReader(body))
+	request.Header.Set("Authorization", "Bearer test-token")
+	response = httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusTooManyRequests || !bytes.Contains(response.Body.Bytes(), []byte(`RATE_LIMITED`)) {
+		t.Fatalf("rate limit = %d %s", response.Code, response.Body.String())
 	}
 }

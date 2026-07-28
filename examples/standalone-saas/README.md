@@ -9,7 +9,8 @@
 ```powershell
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel validate .\examples\standalone-saas
 pwsh .\scripts\ps1\start-kernel-gateway.ps1 `
-  -HostManifest .\examples\standalone-saas\host-manifest.json
+  -HostManifest .\examples\standalone-saas\host-manifest.json `
+  -StandaloneSaaSRoot .\examples\standalone-saas
 ```
 
-Host 清单仅供治理目录与兼容性校验使用。实际执行仍需由宿主提供对应 Adapter，并经过 Kernel 的策略、确认、审计与证据控制。
+`kernel-status.json` 是该独立 SaaS 样例拥有的只读运行态事实。启动参数显式启用后，可执行 `example.workspace.status.read`；它仍经过 Kernel 的策略、幂等、审计与证据控制。

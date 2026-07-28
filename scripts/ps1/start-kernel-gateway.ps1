@@ -24,6 +24,23 @@ bridges for this process only.
 One or more explicit independent Host manifest files. A manifest declares
 capabilities for governance visibility; it does not create adapters or bypass
 policy.
+
+.PARAMETER StandaloneSaaSRoot
+Optional root of an independent SaaS adopter. The built-in read-only example
+adapter only reads its kernel-status.json file.
+
+.PARAMETER AuthMode
+Optional identity mode: development (default) or static-bearer. Static bearer
+requires AuthToken, AuthSubject, AuthTenantId, and AuthRoles.
+
+.PARAMETER PolicyFile
+Optional explicit JSON policy file. It must govern every active command.
+
+.PARAMETER AuditHmacSecret
+Optional local HMAC secret for audit-chain signatures.
+
+.PARAMETER WebhookUrl
+Optional execution-evidence Webhook destination. It requires WebhookHmacSecret.
 #>
 
 [CmdletBinding()]
@@ -32,7 +49,18 @@ param(
     [switch]$Check,
     [switch]$NoBrowser,
     [string]$AIOSBaseUrl = "",
-    [string[]]$HostManifest = @()
+    [string[]]$HostManifest = @(),
+    [string]$StandaloneSaaSRoot = "",
+    [ValidateSet("development", "static-bearer")]
+    [string]$AuthMode = "development",
+    [string]$AuthToken = "",
+    [string]$AuthSubject = "",
+    [string]$AuthTenantId = "",
+    [string]$AuthRoles = "",
+    [string]$PolicyFile = "",
+    [string]$AuditHmacSecret = "",
+    [string]$WebhookUrl = "",
+    [string]$WebhookHmacSecret = ""
 )
 
 Set-StrictMode -Version Latest
@@ -58,6 +86,8 @@ $binaryDirectory = Join-Path $repositoryRoot "bin"
 $binaryPath = Join-Path $binaryDirectory "ai-development-kernel-gateway.exe"
 $stdoutPath = Join-Path $dataDirectory "gateway.stdout.log"
 $stderrPath = Join-Path $dataDirectory "gateway.stderr.log"
+$auditPath = Join-Path $dataDirectory "audit.jsonl"
+$auditAnchorPath = Join-Path $dataDirectory "audit-anchors.jsonl"
 
 function Get-PortOwner {
     $connection = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
@@ -104,6 +134,31 @@ if ($HostManifest.Count -gt 0) {
     }
     Write-Host "Explicit Host manifests: $($HostManifest.Count)" -ForegroundColor Cyan
 }
+if (-not [string]::IsNullOrWhiteSpace($StandaloneSaaSRoot)) {
+    if (-not (Test-Path -LiteralPath $StandaloneSaaSRoot -PathType Container)) {
+        throw "Standalone SaaS root was not found: $StandaloneSaaSRoot"
+    }
+    Write-Host "Standalone SaaS read-only adapter: enabled" -ForegroundColor Cyan
+}
+if ($AuthMode -eq "static-bearer") {
+    if ([string]::IsNullOrWhiteSpace($AuthToken) -or [string]::IsNullOrWhiteSpace($AuthSubject) -or
+        [string]::IsNullOrWhiteSpace($AuthTenantId) -or [string]::IsNullOrWhiteSpace($AuthRoles)) {
+        throw "Static bearer authentication requires AuthToken, AuthSubject, AuthTenantId, and AuthRoles."
+    }
+    Write-Host "Gateway identity: static bearer" -ForegroundColor Cyan
+}
+if (-not [string]::IsNullOrWhiteSpace($PolicyFile) -and -not (Test-Path -LiteralPath $PolicyFile -PathType Leaf)) {
+    throw "Policy file was not found: $PolicyFile"
+}
+if (([string]::IsNullOrWhiteSpace($WebhookUrl)) -ne ([string]::IsNullOrWhiteSpace($WebhookHmacSecret))) {
+    throw "WebhookUrl and WebhookHmacSecret must be supplied together."
+}
+if (-not [string]::IsNullOrWhiteSpace($AuditHmacSecret)) {
+    # A signed chain must not silently adopt pre-signature records.
+    $auditPath = Join-Path $dataDirectory "audit-signed.jsonl"
+    $auditAnchorPath = Join-Path $dataDirectory "audit-signed-anchors.jsonl"
+    Write-Host "Audit chain: signed local journal" -ForegroundColor Cyan
+}
 
 if ($Check) {
     Write-Host "Startup checks passed." -ForegroundColor Green
@@ -122,7 +177,9 @@ try {
 }
 
 $environment = @{
-    AI_KERNEL_AUDIT_PATH = (Join-Path $dataDirectory "audit.jsonl")
+    AI_KERNEL_AUDIT_PATH = $auditPath
+    AI_KERNEL_AUDIT_ANCHOR_PATH = $auditAnchorPath
+    AI_KERNEL_AUTH_MODE = $AuthMode
 }
 if (-not [string]::IsNullOrWhiteSpace($AIOSBaseUrl)) {
     $environment.AI_KERNEL_AIOS_BASE_URL = $AIOSBaseUrl.Trim()
@@ -131,6 +188,25 @@ if ($HostManifest.Count -gt 0) {
     $environment.AI_KERNEL_HOST_MANIFESTS = (($HostManifest | ForEach-Object {
         [System.IO.Path]::GetFullPath($_)
     }) -join [System.IO.Path]::PathSeparator)
+}
+if (-not [string]::IsNullOrWhiteSpace($StandaloneSaaSRoot)) {
+    $environment.AI_KERNEL_STANDALONE_SAAS_ROOT = [System.IO.Path]::GetFullPath($StandaloneSaaSRoot)
+}
+if ($AuthMode -eq "static-bearer") {
+    $environment.AI_KERNEL_AUTH_TOKEN = $AuthToken
+    $environment.AI_KERNEL_AUTH_SUBJECT = $AuthSubject
+    $environment.AI_KERNEL_AUTH_TENANT_ID = $AuthTenantId
+    $environment.AI_KERNEL_AUTH_ROLES = $AuthRoles
+}
+if (-not [string]::IsNullOrWhiteSpace($PolicyFile)) {
+    $environment.AI_KERNEL_POLICY_FILE = [System.IO.Path]::GetFullPath($PolicyFile)
+}
+if (-not [string]::IsNullOrWhiteSpace($AuditHmacSecret)) {
+    $environment.AI_KERNEL_AUDIT_HMAC_SECRET = $AuditHmacSecret
+}
+if (-not [string]::IsNullOrWhiteSpace($WebhookUrl)) {
+    $environment.AI_KERNEL_WEBHOOK_URL = $WebhookUrl
+    $environment.AI_KERNEL_WEBHOOK_HMAC_SECRET = $WebhookHmacSecret
 }
 
 if ($Foreground) {

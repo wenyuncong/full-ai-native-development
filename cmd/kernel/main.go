@@ -9,11 +9,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/ai-development-kernel/ai-development-kernel/audit"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -32,6 +33,14 @@ func main() {
 		err = checkHost(os.Args[2:])
 	case "check-audit":
 		err = checkAudit(os.Args[2:])
+	case "execute":
+		err = executeCommand(os.Args[2:])
+	case "execute-workflow":
+		err = executeWorkflow(os.Args[2:])
+	case "anchor-audit":
+		err = anchorAudit(os.Args[2:])
+	case "archive-audit":
+		err = archiveAudit(os.Args[2:])
 	case "doctor":
 		err = doctor()
 	case "version":
@@ -56,8 +65,104 @@ Usage:
   kernel validate-host <file>   Validate one explicit Host manifest.
   kernel check-host <url> <id>  Verify one Host is loaded by a live Kernel.
   kernel check-audit <url>      Verify the live local audit chain state.
+  kernel execute <url> <json>   Execute a governed command JSON file.
+  kernel execute-workflow <url> <json>
+                                Execute a governed workflow JSON file.
+  kernel anchor-audit <audit.jsonl> <anchors.jsonl> [hmac-secret]
+                                Write a local audit-chain anchor.
+  kernel archive-audit <audit.jsonl> <archive-directory>
+                                Copy audit journal with SHA-256 manifest.
   kernel doctor                 Check local Kernel CLI prerequisites.
   kernel version                Print the CLI contract version.`)
+}
+
+func executeCommand(args []string) error {
+	if len(args) != 2 {
+		return errors.New("execute requires a gateway URL and command JSON file")
+	}
+	client, err := sdk.New(args[0])
+	if err != nil {
+		return err
+	}
+	content, err := os.ReadFile(args[1])
+	if err != nil {
+		return err
+	}
+	var request sdk.CommandRequest
+	if err := json.Unmarshal(content, &request); err != nil {
+		return fmt.Errorf("decode command JSON: %w", err)
+	}
+	result, err := client.ExecuteCommand(context.Background(), request)
+	if err != nil {
+		return err
+	}
+	return printJSON(result)
+}
+
+func executeWorkflow(args []string) error {
+	if len(args) != 2 {
+		return errors.New("execute-workflow requires a gateway URL and workflow JSON file")
+	}
+	client, err := sdk.New(args[0])
+	if err != nil {
+		return err
+	}
+	content, err := os.ReadFile(args[1])
+	if err != nil {
+		return err
+	}
+	var request sdk.WorkflowRequest
+	if err := json.Unmarshal(content, &request); err != nil {
+		return fmt.Errorf("decode workflow JSON: %w", err)
+	}
+	result, err := client.ExecuteWorkflow(context.Background(), request)
+	if err != nil {
+		return err
+	}
+	return printJSON(result)
+}
+
+func anchorAudit(args []string) error {
+	if len(args) < 2 || len(args) > 3 {
+		return errors.New("anchor-audit requires audit path, anchor path, and optional HMAC secret")
+	}
+	secret := ""
+	if len(args) == 3 {
+		secret = args[2]
+	}
+	store, err := audit.NewPersistentStoreWithOptions(args[0], audit.Options{
+		HMACSecret: secret,
+		AnchorPath: args[1],
+	})
+	if err != nil {
+		return err
+	}
+	anchor, err := store.Anchor()
+	if err != nil {
+		return err
+	}
+	return printJSON(anchor)
+}
+
+func archiveAudit(args []string) error {
+	if len(args) != 2 {
+		return errors.New("archive-audit requires audit path and archive directory")
+	}
+	target, err := audit.Archive(args[0], args[1])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Audit archive created without deleting source: %s\n", target)
+	return nil
+}
+
+func printJSON(value any) error {
+	encoded, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	fmt.Println(string(encoded))
+	return nil
 }
 
 func initProject(args []string) error {

@@ -1,7 +1,7 @@
 {
-  "contractVersion": "0.1.0",
+  "contractVersion": "0.2.0",
   "compatibility": {
-    "minimumKernelVersion": "0.1.0",
+    "minimumKernelVersion": "0.2.0",
     "rules": [
       "Patch versions may add optional fields.",
       "Minor versions may add optional schemas or optional fields.",
@@ -12,6 +12,9 @@
     "INVALID_ENVELOPE",
     "INVALID_LIMIT",
     "COMMAND_BLOCKED",
+    "AUTHENTICATION_REQUIRED",
+    "AUTHENTICATION_REJECTED",
+    "RATE_LIMITED",
     "AUDIT_NOT_FOUND",
     "TARGET_UNAVAILABLE",
     "UPSTREAM_REJECTED",

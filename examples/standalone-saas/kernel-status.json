@@ -1,0 +1,5 @@
+{
+  "service": "ready",
+  "revision": "example-v0.2",
+  "environment": "local"
+}

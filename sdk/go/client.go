@@ -74,6 +74,15 @@ type WorkflowStep struct {
 	Command              string         `json:"command"`
 	Payload              map[string]any `json:"payload,omitempty"`
 	ConfirmationRequired bool           `json:"confirmationRequired,omitempty"`
+	DependsOn            []string       `json:"dependsOn,omitempty"`
+	When                 string         `json:"when,omitempty"`
+	Compensation         *Compensation  `json:"compensation,omitempty"`
+}
+
+type Compensation struct {
+	Command              string         `json:"command"`
+	Payload              map[string]any `json:"payload,omitempty"`
+	ConfirmationRequired bool           `json:"confirmationRequired,omitempty"`
 }
 
 type WorkflowDefinition struct {
@@ -110,6 +119,8 @@ type WorkflowStepResponse struct {
 	Command  string      `json:"command"`
 	Record   AuditRecord `json:"record"`
 	Replayed bool        `json:"replayed"`
+	Status   string      `json:"status"`
+	Reason   string      `json:"reason,omitempty"`
 }
 
 type WorkflowResponse struct {

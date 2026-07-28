@@ -93,6 +93,34 @@ func TestPersistentStoreLoadsLegacyRecordsAndStartsNewChain(t *testing.T) {
 	}
 }
 
+func TestPersistentStoreSignsAndAnchorsChain(t *testing.T) {
+	root := t.TempDir()
+	store, err := audit.NewPersistentStoreWithOptions(filepath.Join(root, "audit.jsonl"), audit.Options{
+		HMACSecret: "local-test-secret",
+		AnchorPath: filepath.Join(root, "anchors.jsonl"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Save("signed-key", record("exec-signed", time.Now().UTC())); err != nil {
+		t.Fatal(err)
+	}
+	anchor, err := store.Anchor()
+	if err != nil || anchor.Signature == "" {
+		t.Fatalf("anchor = %#v, err = %v", anchor, err)
+	}
+	reloaded, err := audit.NewPersistentStoreWithOptions(filepath.Join(root, "audit.jsonl"), audit.Options{
+		HMACSecret: "local-test-secret",
+		AnchorPath: filepath.Join(root, "anchors.jsonl"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reloaded.ChainStatus().Signed || reloaded.ChainStatus().Anchors != 1 {
+		t.Fatalf("status = %#v, err = %v", reloaded.ChainStatus(), err)
+	}
+}
+
 func record(executionID string, recordedAt time.Time) audit.Record {
 	return audit.Record{
 		Evidence: audit.Evidence{

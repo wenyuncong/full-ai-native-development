@@ -15,13 +15,17 @@ import (
 	"time"
 
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
+	"github.com/ai-development-kernel/ai-development-kernel/auth"
 	aiospython "github.com/ai-development-kernel/ai-development-kernel/bridges/ai-os-python"
 	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
+	standalonesaas "github.com/ai-development-kernel/ai-development-kernel/bridges/standalone-saas"
 	"github.com/ai-development-kernel/ai-development-kernel/console"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/workflow"
 	"github.com/ai-development-kernel/ai-development-kernel/policy"
+	"github.com/ai-development-kernel/ai-development-kernel/ratelimit"
+	"github.com/ai-development-kernel/ai-development-kernel/webhook"
 )
 
 type echoTarget struct{}
@@ -136,10 +140,30 @@ func newServer() (*http.Server, error) {
 		bridges[1].Reason = "AI-OS base URL is configured"
 		log.Printf("AI-OS runtime readiness bridge enabled")
 	}
+	if target, enabled, err := standaloneSaaSTargetFromEnvironment(); err != nil {
+		return nil, err
+	} else if enabled {
+		targets[standalonesaas.WorkspaceStatusReadCommand] = target
+		requirements[standalonesaas.WorkspaceStatusReadCommand] = policy.Requirement{
+			RequiredRoles: []string{"developer"},
+		}
+		log.Printf("Standalone SaaS workspace status adapter enabled")
+	}
+	requirements, err = policyRequirementsFromEnvironment(requirements, targets)
+	if err != nil {
+		return nil, err
+	}
 	if err := validateActiveHostCapabilities(hostRegistry, targets, requirements); err != nil {
 		return nil, err
 	}
-	store, err := audit.NewPersistentStore(auditPathFromEnvironment())
+	store, err := audit.NewPersistentStoreWithOptions(auditPathFromEnvironment(), audit.Options{
+		HMACSecret: strings.TrimSpace(os.Getenv("AI_KERNEL_AUDIT_HMAC_SECRET")),
+		AnchorPath: auditAnchorPathFromEnvironment(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	authenticator, err := auth.NewFromEnvironment()
 	if err != nil {
 		return nil, err
 	}
@@ -148,6 +172,12 @@ func newServer() (*http.Server, error) {
 		store,
 		targets,
 	)
+	service.SetRateLimiter(ratelimit.New())
+	if dispatcher, enabled, err := webhookFromEnvironment(); err != nil {
+		return nil, err
+	} else if enabled {
+		service.SetObserver(dispatcher.Dispatch)
+	}
 	workflowExecutor := workflow.NewExecutor(service)
 	hosts := hostStatuses(hostRegistry, targets, requirements)
 
@@ -166,13 +196,19 @@ func newServer() (*http.Server, error) {
 	})
 	mux.HandleFunc("GET /v1/governance/status", func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{
-			"contractVersion":  "0.1.0",
+			"contractVersion":  "0.2.0",
 			"auditStore":       auditPathFromEnvironment(),
 			"auditChain":       store.ChainStatus(),
 			"capabilities":     service.Capabilities(),
 			"hosts":            hosts,
 			"bridges":          bridges,
 			"commandTimeoutMs": commandTimeoutFromEnvironment().Milliseconds(),
+			"authentication":   authenticator.Status(),
+			"policyFile":       strings.TrimSpace(os.Getenv("AI_KERNEL_POLICY_FILE")),
+			"idempotency": map[string]any{
+				"mode":        "persistent-local-jsonl",
+				"distributed": false,
+			},
 		})
 	})
 	mux.HandleFunc("POST /v1/commands/execute", func(writer http.ResponseWriter, request *http.Request) {
@@ -182,6 +218,10 @@ func newServer() (*http.Server, error) {
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&envelope); err != nil {
 			writeJSON(writer, http.StatusBadRequest, map[string]string{"error": "invalid command envelope"})
+			return
+		}
+		if err := authenticateEnvelope(request, authenticator, &envelope); err != nil {
+			writeAuthenticationError(writer, err)
 			return
 		}
 		commandContext, cancel := context.WithTimeout(request.Context(), commandTimeoutFromEnvironment())
@@ -211,6 +251,10 @@ func newServer() (*http.Server, error) {
 			))
 			return
 		}
+		if err := authenticateWorkflow(request, authenticator, &workflowRequest); err != nil {
+			writeAuthenticationError(writer, err)
+			return
+		}
 		commandContext, cancel := context.WithTimeout(request.Context(), commandTimeoutFromEnvironment())
 		defer cancel()
 		result, err := workflowExecutor.Execute(commandContext, workflowRequest)
@@ -229,6 +273,9 @@ func newServer() (*http.Server, error) {
 			return
 		}
 		writeJSON(writer, http.StatusOK, result)
+	})
+	mux.HandleFunc("POST /mcp", func(writer http.ResponseWriter, request *http.Request) {
+		handleMCP(writer, request, service, workflowExecutor, authenticator)
 	})
 	mux.HandleFunc("GET /v1/audit/", func(writer http.ResponseWriter, request *http.Request) {
 		executionID := strings.TrimPrefix(request.URL.Path, "/v1/audit/")
@@ -286,6 +333,79 @@ func newServer() (*http.Server, error) {
 	}, nil
 }
 
+func policyRequirementsFromEnvironment(
+	defaults map[string]policy.Requirement,
+	targets map[string]gateway.Target,
+) (map[string]policy.Requirement, error) {
+	path := strings.TrimSpace(os.Getenv("AI_KERNEL_POLICY_FILE"))
+	if path == "" {
+		return defaults, nil
+	}
+	loaded, err := policy.LoadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("load policy file: %w", err)
+	}
+	for command := range loaded {
+		if _, found := targets[command]; !found {
+			return nil, fmt.Errorf("policy file declares inactive command %q", command)
+		}
+	}
+	for command := range targets {
+		if _, found := loaded[command]; !found {
+			return nil, fmt.Errorf("policy file omits active command %q", command)
+		}
+	}
+	return loaded, nil
+}
+
+func webhookFromEnvironment() (*webhook.Dispatcher, bool, error) {
+	endpoint := strings.TrimSpace(os.Getenv("AI_KERNEL_WEBHOOK_URL"))
+	secret := strings.TrimSpace(os.Getenv("AI_KERNEL_WEBHOOK_HMAC_SECRET"))
+	if endpoint == "" && secret == "" {
+		return nil, false, nil
+	}
+	if endpoint == "" || secret == "" {
+		return nil, false, errors.New("AI_KERNEL_WEBHOOK_URL and AI_KERNEL_WEBHOOK_HMAC_SECRET must both be set")
+	}
+	dispatcher, err := webhook.New(endpoint, secret)
+	if err != nil {
+		return nil, false, err
+	}
+	return dispatcher, true, nil
+}
+
+func authenticateEnvelope(request *http.Request, authenticator auth.Authenticator, envelope *gateway.Envelope) error {
+	actor, err := authenticator.Authenticate(request)
+	if err != nil {
+		return err
+	}
+	if !authenticator.Status().IdentityVerified {
+		return nil
+	}
+	if envelope.Actor.Subject != "" &&
+		(envelope.Actor.Subject != actor.Subject || envelope.Actor.TenantID != actor.TenantID) {
+		return errors.New("request actor does not match authenticated identity")
+	}
+	envelope.Actor = actor
+	return nil
+}
+
+func authenticateWorkflow(request *http.Request, authenticator auth.Authenticator, workflowRequest *workflow.Request) error {
+	actor, err := authenticator.Authenticate(request)
+	if err != nil {
+		return err
+	}
+	if !authenticator.Status().IdentityVerified {
+		return nil
+	}
+	if workflowRequest.Actor.Subject != "" &&
+		(workflowRequest.Actor.Subject != actor.Subject || workflowRequest.Actor.TenantID != actor.TenantID) {
+		return errors.New("request actor does not match authenticated identity")
+	}
+	workflowRequest.Actor = actor
+	return nil
+}
+
 func gerpAccessProfileTargetFromEnvironment() (gateway.Target, bool, error) {
 	baseURL := strings.TrimSpace(os.Getenv("AI_KERNEL_GERP_BASE_URL"))
 	bearerToken := strings.TrimSpace(os.Getenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN"))
@@ -315,6 +435,18 @@ func aiosRuntimeReadyTargetFromEnvironment() (gateway.Target, bool, error) {
 		return nil, false, nil
 	}
 	target, err := aiospython.NewRuntimeReadyTarget(aiospython.RuntimeReadyTargetConfig{BaseURL: baseURL})
+	if err != nil {
+		return nil, false, err
+	}
+	return target, true, nil
+}
+
+func standaloneSaaSTargetFromEnvironment() (gateway.Target, bool, error) {
+	root := strings.TrimSpace(os.Getenv("AI_KERNEL_STANDALONE_SAAS_ROOT"))
+	if root == "" {
+		return nil, false, nil
+	}
+	target, err := standalonesaas.NewWorkspaceStatusTarget(root)
 	if err != nil {
 		return nil, false, err
 	}
@@ -407,6 +539,14 @@ func auditPathFromEnvironment() string {
 	return filepath.Join("data", "audit.jsonl")
 }
 
+func auditAnchorPathFromEnvironment() string {
+	path := strings.TrimSpace(os.Getenv("AI_KERNEL_AUDIT_ANCHOR_PATH"))
+	if path != "" {
+		return path
+	}
+	return filepath.Join("data", "audit-anchors.jsonl")
+}
+
 func commandTimeoutFromEnvironment() time.Duration {
 	const defaultTimeout = 15 * time.Second
 	const maximumTimeout = 60 * time.Second
@@ -449,6 +589,11 @@ func writeGatewayError(writer http.ResponseWriter, err error) {
 		status = http.StatusForbidden
 		code = "COMMAND_BLOCKED"
 		blockerKind = "policy"
+	} else if errors.Is(err, gateway.ErrRateLimited) {
+		status = http.StatusTooManyRequests
+		code = "RATE_LIMITED"
+		blockerKind = "rate_limit"
+		retryable = true
 	}
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, gateway.ErrTargetUnavailable) {
 		status = http.StatusGatewayTimeout
@@ -461,6 +606,16 @@ func writeGatewayError(writer http.ResponseWriter, err error) {
 		blockerKind = "target"
 	}
 	writeJSON(writer, status, errorResponse(code, err.Error(), retryable, blockerKind))
+}
+
+func writeAuthenticationError(writer http.ResponseWriter, err error) {
+	status := http.StatusForbidden
+	code := "AUTHENTICATION_REJECTED"
+	if errors.Is(err, auth.ErrUnauthorized) {
+		status = http.StatusUnauthorized
+		code = "AUTHENTICATION_REQUIRED"
+	}
+	writeJSON(writer, status, errorResponse(code, err.Error(), false, "identity"))
 }
 
 func writeJSON(writer http.ResponseWriter, status int, body any) {

@@ -28,6 +28,7 @@ The current MVP exposes an HTTP command gateway:
 ```text
 POST /v1/commands/execute
 POST /v1/workflows/execute
+POST /mcp
 GET  /v1/audit/{executionId}
 GET  /v1/hosts
 GET  /v1/governance/status
@@ -155,7 +156,7 @@ requirement must match runtime policy or startup is rejected. Run:
   http://127.0.0.1:8088 example.saas
 ```
 
-## 审计链 / Audit Chain
+## 审计链与留存 / Audit Chain and Retention
 
 新写入的审计记录会形成 SHA-256 追加完整性链，并在网关启动时重新校验。可通过 `GET /v1/audit/chain` 或以下 CLI 检查本地链状态：
 
@@ -164,7 +165,18 @@ requirement must match runtime policy or startup is rejected. Run:
   http://127.0.0.1:8088
 ```
 
-链用于发现本地 JSONL 记录的改写、顺序断裂和中段删除。它不是外部签名、远端不可变存储或时间戳服务；这些会作为后续可选部署能力。
+链用于发现本地 JSONL 记录的改写、顺序断裂和中段删除。设置 `AI_KERNEL_AUDIT_HMAC_SECRET` 后，每个链节点和本地锚点还会带 HMAC-SHA-256 签名；密钥不会写入日志或审计记录。HMAC 适合单组织本地篡改检测，不等于公钥不可否认、第三方时间戳或远端不可变存储。
+
+默认锚点路径为 `data/audit-anchors.jsonl`，可手动写入锚点或执行安全归档：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel anchor-audit `
+  .\data\audit.jsonl .\data\audit-anchors.jsonl
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel archive-audit `
+  .\data\audit.jsonl .\data\audit-archive
+```
+
+归档会复制 JSONL 和 SHA-256 清单，默认不删除审计源。远端不可变存储、KMS 签名和合规保留策略应在实际部署环境以独立存储适配器接入，当前仓库不将其宣称为已启用。
 
 New audit records form a local SHA-256 append-integrity chain and are checked
 again when the gateway starts. Use `GET /v1/audit/chain` or:
@@ -175,8 +187,9 @@ again when the gateway starts. Use `GET /v1/audit/chain` or:
 ```
 
 The chain detects local JSONL rewrites, ordering breaks, and middle-entry
-deletions. It is not an external signature, remote immutable storage, or a
-timestamp authority; those remain optional deployment capabilities.
+deletions. Optional local HMAC signatures and anchors are available. They are
+not public-key nonrepudiation, a timestamp authority, or remote immutable
+storage.
 
 You can also double-click `scripts\bat\start-kernel-gateway.bat`. The script builds and starts Kernel only, checks port 8088, configures the local audit path, and opens the console after startup. To stop the service:
 
@@ -249,11 +262,11 @@ pwsh .\scripts\ps1\verify-contracts.ps1
 
 Release, branch, and CNB remote rules are documented in `docs/发布与版本治理.md`.
 
-## P1 Host 与工作流 / P1 Host and Workflow
+## Host 与工作流 / Host and Workflow
 
-P1 提供独立 Host 能力注册、线性工作流执行器、L0-L3 / 5S 证据评估，以及 `kernel` CLI。
+v0.2 提供独立 Host 能力注册、确定性 DAG 工作流执行器、L0-L3 / 5S 证据评估，以及 `kernel` CLI。
 
-线性工作流也可通过 `POST /v1/workflows/execute` 执行。每个步骤仍经过与单命令相同的策略、确认、幂等、审计与证据校验；P1 不包含 DAG、补偿、回滚或断点恢复。
+工作流通过 `POST /v1/workflows/execute` 执行。每个步骤仍经过与单命令相同的策略、确认、幂等、审计与证据校验；v0.2 支持 `dependsOn`、受限的 `result.<stepId>.<field> == '<value>'` 条件和逆序补偿。调度保持确定性的顺序执行，不是并行引擎；恢复由稳定的步骤幂等键提供，不是已持久化的工作流状态机。
 
 ```powershell
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel init .\my-independent-host
@@ -282,13 +295,14 @@ result, err := client.ExecuteCommand(ctx, sdk.CommandRequest{
 })
 ```
 
-P1 provides independent Host capability registration, a linear workflow executor,
-L0-L3 / 5S evidence assessment, and the `kernel` CLI.
+v0.2 provides independent Host capability registration, a deterministic DAG
+workflow executor, L0-L3 / 5S evidence assessment, and the `kernel` CLI.
 
 Linear workflows can also run through `POST /v1/workflows/execute`. Each step
 uses the same policy, confirmation, idempotency, audit, and evidence controls
-as direct command execution; DAGs, compensation, rollback, and resume are not
-part of P1.
+as direct command execution; v0.2 supports dependencies, a restricted result
+condition, and reverse compensation. It is deliberately not a parallel or
+persisted workflow-state engine.
 
 `examples/standalone-saas/` is a Host and Workflow example with no external-system dependency.
 
@@ -297,6 +311,15 @@ part of P1.
 `sdk/go/` is a small Go SDK for the public HTTP API: health, capabilities,
 Hosts, governance, commands, workflows, and audit reads. It does not embed
 adapters, domain rules, credentials, or external-project paths.
+
+## 协议适配与生产治理 / Protocol Adapters and Production Governance
+
+- `POST /mcp` 提供 MCP JSON-RPC 的 `initialize`、`tools/list`、`tools/call`；所有调用仍回到 Kernel 网关，不允许 MCP 绕过策略。
+- `contracts/proto/kernel-v0.2.proto` 是 gRPC/Protobuf 契约源。仓库尚未在未安装 `protoc` 的环境假装提供运行中的 gRPC 服务。
+- `kernel execute` 与 `kernel execute-workflow` 可用 JSON 请求文件调用 HTTP 网关，是可自动化的 CLI 适配器。
+- Webhook 默认关闭。只有同时设置 `AI_KERNEL_WEBHOOK_URL` 与 `AI_KERNEL_WEBHOOK_HMAC_SECRET` 才会异步发送已完成的证据事件；调用失败不会改变已经成功的命令结果。
+- 默认 `development` 身份模式仅用于本地示例。生产基线使用 `AI_KERNEL_AUTH_MODE=static-bearer`，由网关写入经验证的 subject、tenant 和 roles，并拒绝请求体冒充身份。JWT/OIDC 应作为部署方的认证器扩展接入，不能以无 JWKS 验证的自制解析替代。
+- `AI_KERNEL_POLICY_FILE` 可将每个活跃命令的角色、确认和限流策略冻结为文件。限流是进程内、按 tenant + subject + command 的窗口计数；当前 JSONL 幂等存储是持久的单节点基线，并非分布式幂等服务。
 
 ## 下一步 / Next Step
 

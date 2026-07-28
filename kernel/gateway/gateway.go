@@ -21,6 +21,7 @@ var (
 	ErrNoTarget              = errors.New("command target is not registered")
 	ErrTargetUnavailable     = errors.New("target is unavailable")
 	ErrUpstreamRejected      = errors.New("target rejected the request")
+	ErrRateLimited           = errors.New("command rate limit exceeded")
 )
 
 type Envelope struct {
@@ -47,11 +48,17 @@ type Target interface {
 }
 
 type Service struct {
-	policy  *policy.Engine
-	audit   *audit.Store
-	targets map[string]Target
-	now     func() time.Time
-	newID   func() string
+	policy   *policy.Engine
+	audit    *audit.Store
+	targets  map[string]Target
+	limiter  RateLimiter
+	observer func(audit.Record)
+	now      func() time.Time
+	newID    func() string
+}
+
+type RateLimiter interface {
+	Allow(policy.Actor, string, policy.Requirement) bool
 }
 
 func NewService(engine *policy.Engine, store *audit.Store, targets map[string]Target) *Service {
@@ -68,6 +75,14 @@ func NewService(engine *policy.Engine, store *audit.Store, targets map[string]Ta
 	}
 }
 
+func (s *Service) SetRateLimiter(limiter RateLimiter) {
+	s.limiter = limiter
+}
+
+func (s *Service) SetObserver(observer func(audit.Record)) {
+	s.observer = observer
+}
+
 func (s *Service) Execute(ctx context.Context, envelope Envelope) (audit.Record, bool, error) {
 	if err := validate(envelope); err != nil {
 		return audit.Record{}, false, err
@@ -78,6 +93,10 @@ func (s *Service) Execute(ctx context.Context, envelope Envelope) (audit.Record,
 	decision := s.policy.Evaluate(envelope.Command, envelope.Actor)
 	if !decision.Allowed {
 		return audit.Record{}, false, fmt.Errorf("%w: %s", ErrDenied, decision.Reason)
+	}
+	requirement, _ := s.policy.Requirement(envelope.Command)
+	if s.limiter != nil && !s.limiter.Allow(envelope.Actor, envelope.Command, requirement) {
+		return audit.Record{}, false, ErrRateLimited
 	}
 	if decision.ConfirmationNeeded && (envelope.Confirmation == nil || envelope.Confirmation.ChallengeID == "") {
 		return audit.Record{}, false, ErrConfirmation
@@ -120,6 +139,9 @@ func (s *Service) Execute(ctx context.Context, envelope Envelope) (audit.Record,
 	persisted, found := s.audit.FindByIdempotency(envelope.IdempotencyKey)
 	if !found {
 		return audit.Record{}, false, errors.New("persisted audit record is unavailable")
+	}
+	if s.observer != nil {
+		s.observer(persisted)
 	}
 	return persisted, false, nil
 }

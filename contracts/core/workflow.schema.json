@@ -25,7 +25,23 @@
           "stepId": { "type": "string", "minLength": 1 },
           "command": { "type": "string", "minLength": 3 },
           "payload": { "type": "object" },
-          "confirmationRequired": { "type": "boolean", "default": false }
+          "confirmationRequired": { "type": "boolean", "default": false },
+          "dependsOn": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "uniqueItems": true
+          },
+          "when": { "type": "string", "minLength": 1 },
+          "compensation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["command"],
+            "properties": {
+              "command": { "type": "string", "minLength": 3 },
+              "payload": { "type": "object" },
+              "confirmationRequired": { "type": "boolean", "default": false }
+            }
+          }
         }
       }
     }

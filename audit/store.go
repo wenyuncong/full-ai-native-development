@@ -2,6 +2,7 @@ package audit
 
 import (
 	"bufio"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -29,6 +30,7 @@ type Evidence struct {
 	ChainSequence         int64           `json:"chainSequence,omitempty"`
 	PreviousChainHash     string          `json:"previousChainHash,omitempty"`
 	ChainHash             string          `json:"chainHash,omitempty"`
+	ChainSignature        string          `json:"chainSignature,omitempty"`
 }
 
 type Record struct {
@@ -47,6 +49,9 @@ type ChainStatus struct {
 	Records       int64  `json:"records"`
 	LegacyRecords int64  `json:"legacyRecords"`
 	LatestHash    string `json:"latestHash,omitempty"`
+	Signed        bool   `json:"signed"`
+	AnchorPath    string `json:"anchorPath,omitempty"`
+	Anchors       int64  `json:"anchors,omitempty"`
 	Failure       string `json:"failure,omitempty"`
 }
 
@@ -56,6 +61,8 @@ type Store struct {
 	byIdempotency map[string]Record
 	path          string
 	chain         ChainStatus
+	signingKey    []byte
+	anchorPath    string
 }
 
 func NewStore() *Store {
@@ -70,12 +77,35 @@ func NewStore() *Store {
 }
 
 func NewPersistentStore(path string) (*Store, error) {
+	return NewPersistentStoreWithOptions(path, Options{})
+}
+
+type Options struct {
+	HMACSecret string
+	AnchorPath string
+}
+
+type Anchor struct {
+	RecordedAt time.Time `json:"recordedAt"`
+	Sequence   int64     `json:"sequence"`
+	ChainHash  string    `json:"chainHash"`
+	Signature  string    `json:"signature,omitempty"`
+}
+
+func NewPersistentStoreWithOptions(path string, options Options) (*Store, error) {
 	store := NewStore()
 	store.path = path
+	store.signingKey = []byte(options.HMACSecret)
+	store.anchorPath = options.AnchorPath
+	store.chain.Signed = len(store.signingKey) > 0
+	store.chain.AnchorPath = store.anchorPath
 	if path == "" {
 		return store, nil
 	}
 	if err := store.load(); err != nil {
+		return nil, err
+	}
+	if err := store.loadAnchors(); err != nil {
 		return nil, err
 	}
 	return store, nil
@@ -141,6 +171,76 @@ func (s *Store) ChainStatus() ChainStatus {
 	return s.chain
 }
 
+func (s *Store) Anchor() (Anchor, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.anchorPath == "" {
+		return Anchor{}, errors.New("audit anchoring is not configured")
+	}
+	if !s.chain.Valid {
+		return Anchor{}, errors.New("audit chain is not valid")
+	}
+	anchor := Anchor{
+		RecordedAt: time.Now().UTC(),
+		Sequence:   s.chain.Records,
+		ChainHash:  s.chain.LatestHash,
+	}
+	if len(s.signingKey) > 0 {
+		anchor.Signature = signature(s.signingKey, anchor.ChainHash)
+	}
+	if err := os.MkdirAll(filepath.Dir(s.anchorPath), 0o755); err != nil {
+		return Anchor{}, err
+	}
+	encoded, err := json.Marshal(anchor)
+	if err != nil {
+		return Anchor{}, err
+	}
+	file, err := os.OpenFile(s.anchorPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return Anchor{}, err
+	}
+	defer file.Close()
+	if _, err := file.Write(append(encoded, '\n')); err != nil {
+		return Anchor{}, err
+	}
+	if err := file.Sync(); err != nil {
+		return Anchor{}, err
+	}
+	s.chain.Anchors++
+	return anchor, nil
+}
+
+func Archive(path string, archiveDir string) (string, error) {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(content)
+	if err := os.MkdirAll(archiveDir, 0o755); err != nil {
+		return "", err
+	}
+	name := fmt.Sprintf("audit-%s.jsonl", time.Now().UTC().Format("20060102T150405Z"))
+	target := filepath.Join(archiveDir, name)
+	if err := os.WriteFile(target, content, 0o600); err != nil {
+		return "", err
+	}
+	manifest := map[string]any{
+		"archive":      name,
+		"sha256":       fmt.Sprintf("%x", sum[:]),
+		"archivedAt":   time.Now().UTC(),
+		"sourcePath":   filepath.Base(path),
+		"deleteSource": false,
+	}
+	encoded, err := json.Marshal(manifest)
+	if err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(target+".manifest.json", encoded, 0o600); err != nil {
+		return "", err
+	}
+	return target, nil
+}
+
 func (s *Store) load() error {
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
 		return err
@@ -182,6 +282,35 @@ func (s *Store) load() error {
 	return scanner.Err()
 }
 
+func (s *Store) loadAnchors() error {
+	if s.anchorPath == "" {
+		return nil
+	}
+	file, err := os.Open(s.anchorPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		var anchor Anchor
+		if err := json.Unmarshal(scanner.Bytes(), &anchor); err != nil {
+			return fmt.Errorf("decode audit anchor: %w", err)
+		}
+		if anchor.ChainHash == "" {
+			return errors.New("audit anchor has no chain hash")
+		}
+		if len(s.signingKey) > 0 && !hmac.Equal([]byte(anchor.Signature), []byte(signature(s.signingKey, anchor.ChainHash))) {
+			return errors.New("audit anchor signature does not match")
+		}
+		s.chain.Anchors++
+	}
+	return scanner.Err()
+}
+
 func (s *Store) append(entry persistedRecord) error {
 	encoded, err := json.Marshal(entry)
 	if err != nil {
@@ -205,11 +334,15 @@ func (s *Store) prepareChain(idempotencyKey string, record Record) (Record, erro
 	record.Evidence.ChainSequence = s.chain.Records + 1
 	record.Evidence.PreviousChainHash = s.chain.LatestHash
 	record.Evidence.ChainHash = ""
+	record.Evidence.ChainSignature = ""
 	hash, err := chainHash(idempotencyKey, record)
 	if err != nil {
 		return Record{}, err
 	}
 	record.Evidence.ChainHash = hash
+	if len(s.signingKey) > 0 {
+		record.Evidence.ChainSignature = signature(s.signingKey, hash)
+	}
 	return record, nil
 }
 
@@ -223,6 +356,7 @@ func (s *Store) verifyAndAdvanceChain(entry persistedRecord) error {
 	}
 	expectedHash := evidence.ChainHash
 	entry.Evidence.ChainHash = ""
+	entry.Evidence.ChainSignature = ""
 	actualHash, err := chainHash(entry.IdempotencyKey, entry.Record)
 	if err != nil {
 		return err
@@ -230,9 +364,18 @@ func (s *Store) verifyAndAdvanceChain(entry persistedRecord) error {
 	if actualHash != expectedHash {
 		return s.invalidateChain("audit chain hash does not match")
 	}
+	if len(s.signingKey) > 0 && !hmac.Equal([]byte(evidence.ChainSignature), []byte(signature(s.signingKey, expectedHash))) {
+		return s.invalidateChain("audit chain signature does not match")
+	}
 	s.chain.Records++
 	s.chain.LatestHash = expectedHash
 	return nil
+}
+
+func signature(secret []byte, value string) string {
+	mac := hmac.New(sha256.New, secret)
+	_, _ = mac.Write([]byte(value))
+	return fmt.Sprintf("%x", mac.Sum(nil))
 }
 
 func (s *Store) invalidateChain(message string) error {

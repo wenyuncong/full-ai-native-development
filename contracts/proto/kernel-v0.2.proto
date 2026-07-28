@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package ai.development.kernel.v0_2;
+
+option go_package = "github.com/ai-development-kernel/ai-development-kernel/contracts/proto";
+
+message Actor {
+  string subject = 1;
+  string tenant_id = 2;
+  repeated string roles = 3;
+}
+
+message CommandEnvelope {
+  string command = 1;
+  string idempotency_key = 2;
+  Actor actor = 3;
+  string payload_json = 4;
+  string confirmation_challenge_id = 5;
+  string trace_id = 6;
+}
+
+message ExecutionEvidence {
+  string execution_id = 1;
+  string command = 2;
+  string target_reference = 3;
+  string result_hash = 4;
+  string chain_hash = 5;
+}
+
+message ExecuteCommandResponse {
+  bool replayed = 1;
+  ExecutionEvidence evidence = 2;
+  string result_json = 3;
+}
+
+service KernelGateway {
+  rpc ExecuteCommand(CommandEnvelope) returns (ExecuteCommandResponse);
+}

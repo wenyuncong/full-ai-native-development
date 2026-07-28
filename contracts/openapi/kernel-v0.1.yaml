@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: AI Development Kernel API
-  version: 0.1.0
+  version: 0.2.0
   description: Language-neutral command governance API.
 paths:
   /healthz:
@@ -46,8 +46,8 @@ paths:
           description: Policy or confirmation blocker
   /v1/workflows/execute:
     post:
-      summary: Execute a linear governed workflow
-      description: Each workflow step is routed through the same policy, confirmation, idempotency, audit, and evidence controls as a direct command.
+      summary: Execute a deterministic governed workflow
+      description: Each workflow step is routed through the same policy, confirmation, idempotency, audit, and evidence controls as a direct command. The v0.2 scheduler supports dependencies, a restricted result condition and reverse compensation. It is not a parallel or persisted workflow state machine.
       requestBody:
         required: true
         content:
@@ -96,3 +96,10 @@ paths:
           description: Audit record
         "404":
           description: Record not found
+  /mcp:
+    post:
+      summary: MCP JSON-RPC adapter
+      description: Supports initialize, tools/list, and tools/call. Every command and workflow call is routed through the same governed gateway execution path.
+      responses:
+        "200":
+          description: JSON-RPC response
