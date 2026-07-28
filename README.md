@@ -152,6 +152,7 @@ verifier/       证据完整性验证 / Evidence integrity verification
 bridges/        领域系统集成边界 / Integration boundaries for domain systems
 console/        内嵌执行治理控制台 / Embedded execution governance console
 cmd/            可运行网关程序 / Runnable gateway executable
+examples/       独立接入示例 / Independent adopter examples
 ```
 
 网关启动后访问 `http://127.0.0.1:8088/console/`。控制台直接调用 Kernel 的健康、能力、审计和命令接口，不保存业务配置，也不替代领域系统页面。
@@ -185,6 +186,23 @@ pwsh .\scripts\ps1\verify-contracts.ps1
 ```
 
 Release, branch, and CNB remote rules are documented in `docs/发布与版本治理.md`.
+
+## P1 Host 与工作流 / P1 Host and Workflow
+
+P1 提供独立 Host 能力注册、线性工作流执行器、L0-L3 / 5S 证据评估，以及 `kernel` CLI。
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel init .\my-independent-host
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel validate .\my-independent-host
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel doctor
+```
+
+`examples/standalone-saas/` 是无外部系统依赖的 Host 与 Workflow 示例。
+
+P1 provides independent Host capability registration, a linear workflow executor,
+L0-L3 / 5S evidence assessment, and the `kernel` CLI.
+
+`examples/standalone-saas/` is a Host and Workflow example with no external-system dependency.
 
 ## 下一步 / Next Step
 

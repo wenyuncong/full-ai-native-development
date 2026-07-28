@@ -19,6 +19,10 @@
   ],
   "schemas": [
     "core/command-envelope.schema.json",
+    "core/capability.schema.json",
+    "core/host-manifest.schema.json",
+    "core/workflow.schema.json",
+    "core/verification-assessment.schema.json",
     "core/policy-decision.schema.json",
     "core/audit-record.schema.json",
     "core/execution-evidence.schema.json",

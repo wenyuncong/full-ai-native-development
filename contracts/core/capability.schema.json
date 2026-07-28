@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/capability.schema.json",
+  "title": "Capability",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["command", "version", "riskLevel", "requiredRoles"],
+  "properties": {
+    "command": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Globally unique command name owned by an adapter or host."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "riskLevel": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2", "L3"]
+    },
+    "requiredRoles": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "confirmationRequired": {
+      "type": "boolean",
+      "default": false
+    },
+    "inputSchema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidenceLevel": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2", "L3"]
+    }
+  }
+}

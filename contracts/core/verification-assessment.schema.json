@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/verification-assessment.schema.json",
+  "title": "VerificationAssessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["level", "passed", "fiveS", "checkedAt"],
+  "properties": {
+    "level": { "type": "string", "enum": ["L0", "L1", "L2", "L3"] },
+    "passed": { "type": "boolean" },
+    "fiveS": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "scope", "safety", "state", "seal"],
+      "properties": {
+        "source": { "type": "boolean" },
+        "scope": { "type": "boolean" },
+        "safety": { "type": "boolean" },
+        "state": { "type": "boolean" },
+        "seal": { "type": "boolean" }
+      }
+    },
+    "checkedAt": { "type": "string", "format": "date-time" },
+    "failure": { "type": "string" }
+  }
+}

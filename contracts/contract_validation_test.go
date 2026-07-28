@@ -53,6 +53,23 @@ func TestContractManifestReferencesExistingSchemas(t *testing.T) {
 	}
 }
 
+func TestStandaloneSaaSExampleDeclaresItsWorkflowCapabilities(t *testing.T) {
+	host := loadJSON(t, filepath.Join("..", "examples", "standalone-saas", "host-manifest.json"))
+	workflow := loadJSON(t, filepath.Join("..", "examples", "standalone-saas", "workflow.json"))
+	capabilities := host["capabilities"].([]any)
+	commands := make(map[string]struct{}, len(capabilities))
+	for _, item := range capabilities {
+		command := item.(map[string]any)["command"].(string)
+		commands[command] = struct{}{}
+	}
+	for _, item := range workflow["steps"].([]any) {
+		command := item.(map[string]any)["command"].(string)
+		if _, found := commands[command]; !found {
+			t.Fatalf("workflow command %q is not declared by host", command)
+		}
+	}
+}
+
 func loadJSON(t *testing.T, path string) map[string]any {
 	t.Helper()
 	bytes, err := os.ReadFile(path)

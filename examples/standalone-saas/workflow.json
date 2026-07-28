@@ -1,0 +1,13 @@
+{
+  "workflowId": "example.workspace.preflight",
+  "version": "0.1.0",
+  "steps": [
+    {
+      "stepId": "read-status",
+      "command": "example.workspace.status.read",
+      "payload": {
+        "scope": "current-workspace"
+      }
+    }
+  ]
+}
