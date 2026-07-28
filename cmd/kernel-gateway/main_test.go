@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
@@ -84,6 +85,9 @@ func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	if statusResponse.Code != http.StatusOK || !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"contractVersion":"0.1.0"`)) {
 		t.Fatalf("governance status = %d, body = %s", statusResponse.Code, statusResponse.Body.String())
 	}
+	if !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"bridges"`)) {
+		t.Fatalf("governance status does not include bridge diagnostics: %s", statusResponse.Body.String())
+	}
 }
 
 func TestGERPAccessProfileTargetRequiresBothEnvironmentValues(t *testing.T) {
@@ -129,3 +133,42 @@ func TestGERPAccessProfileTargetIsDisabledByDefault(t *testing.T) {
 }
 
 var _ gateway.Target = (*gerpjava.AccessProfileTarget)(nil)
+
+func TestCommandTimeoutUsesDefaultForInvalidEnvironmentValue(t *testing.T) {
+	t.Setenv("AI_KERNEL_COMMAND_TIMEOUT_SECONDS", "invalid")
+	if got := commandTimeoutFromEnvironment(); got != 15*time.Second {
+		t.Fatalf("timeout = %s", got)
+	}
+}
+
+func TestCommandTimeoutUsesConfiguredValue(t *testing.T) {
+	t.Setenv("AI_KERNEL_COMMAND_TIMEOUT_SECONDS", "7")
+	if got := commandTimeoutFromEnvironment(); got != 7*time.Second {
+		t.Fatalf("timeout = %s", got)
+	}
+}
+
+func TestGatewayMapsUnavailableTargetToRetryableResponse(t *testing.T) {
+	t.Setenv("AI_KERNEL_AIOS_BASE_URL", "http://127.0.0.1:1")
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+	body := []byte(`{
+		"command":"aios.runtime.ready.read",
+		"idempotencyKey":"unavailable-target-0001",
+		"actor":{"subject":"operator@example.com","tenantId":"demo","roles":["aios_reader"]},
+		"payload":{}
+	}`)
+	request := httptest.NewRequest(http.MethodPost, "/v1/commands/execute", bytes.NewReader(body))
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusGatewayTimeout {
+		t.Fatalf("status = %d, body = %s", response.Code, response.Body.String())
+	}
+	if !bytes.Contains(response.Body.Bytes(), []byte(`"code":"TARGET_UNAVAILABLE"`)) ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"retryable":true`)) {
+		t.Fatalf("unexpected error response: %s", response.Body.String())
+	}
+}

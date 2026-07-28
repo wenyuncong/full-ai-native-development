@@ -89,6 +89,8 @@ pwsh .\scripts\ps1\stop-kernel-gateway.ps1
 pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 ```
 
+命令执行默认最多等待 15 秒。可通过 `AI_KERNEL_COMMAND_TIMEOUT_SECONDS` 设置为 1-60 秒；超时和目标不可达会返回可重试的 `TARGET_UNAVAILABLE`。
+
 前台运行用于排查日志：
 
 ```powershell
@@ -100,6 +102,8 @@ One-click startup:
 ```powershell
 pwsh .\scripts\ps1\start-kernel-gateway.ps1
 ```
+
+Commands wait up to 15 seconds by default. Set `AI_KERNEL_COMMAND_TIMEOUT_SECONDS` to 1-60 seconds; timeouts and unreachable targets return retryable `TARGET_UNAVAILABLE`.
 
 You can also double-click `scripts\bat\start-kernel-gateway.bat`. The script builds the gateway, checks port 8088, detects local AI-OS readiness on `:8000`, configures the local audit path, and opens the console after startup. To stop the service:
 

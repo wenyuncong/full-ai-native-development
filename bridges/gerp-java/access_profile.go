@@ -105,7 +105,7 @@ func (t *AccessProfileTarget) Execute(ctx context.Context, envelope gateway.Enve
 
 	response, err := t.httpClient.Do(request)
 	if err != nil {
-		return gateway.TargetResult{}, err
+		return gateway.TargetResult{}, fmt.Errorf("%w: %v", gateway.ErrTargetUnavailable, err)
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
@@ -113,7 +113,12 @@ func (t *AccessProfileTarget) Execute(ctx context.Context, envelope gateway.Enve
 		return gateway.TargetResult{}, err
 	}
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return gateway.TargetResult{}, fmt.Errorf("%w: http=%d", ErrGERPRejectedRequest, response.StatusCode)
+		return gateway.TargetResult{}, fmt.Errorf(
+			"%w: %w http=%d",
+			gateway.ErrUpstreamRejected,
+			ErrGERPRejectedRequest,
+			response.StatusCode,
+		)
 	}
 	var payload accessProfileResponse
 	if err := json.Unmarshal(body, &payload); err != nil {
@@ -121,7 +126,8 @@ func (t *AccessProfileTarget) Execute(ctx context.Context, envelope gateway.Enve
 	}
 	if payload.Code != http.StatusOK {
 		return gateway.TargetResult{}, fmt.Errorf(
-			"%w: code=%d reason=%s message=%s",
+			"%w: %w code=%d reason=%s message=%s",
+			gateway.ErrUpstreamRejected,
 			ErrGERPRejectedRequest,
 			payload.Code,
 			payload.ReasonCode,

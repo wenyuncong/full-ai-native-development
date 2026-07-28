@@ -22,6 +22,13 @@ import (
 
 type echoTarget struct{}
 
+type bridgeStatus struct {
+	ID           string   `json:"id"`
+	Enabled      bool     `json:"enabled"`
+	Reason       string   `json:"reason"`
+	Capabilities []string `json:"capabilities"`
+}
+
 func (echoTarget) Execute(_ context.Context, envelope gateway.Envelope) (gateway.TargetResult, error) {
 	return gateway.TargetResult{
 		Reference: "demo://echo/" + envelope.IdempotencyKey,
@@ -46,8 +53,23 @@ func newServer() (*http.Server, error) {
 	requirements := map[string]policy.Requirement{
 		"demo.echo": {RequiredRoles: []string{"developer"}},
 	}
+	bridges := []bridgeStatus{
+		{
+			ID:           "gerp-java",
+			Enabled:      false,
+			Reason:       "delegated GERP authorization is not configured",
+			Capabilities: []string{gerpjava.AccessProfileReadCommand, gerpjava.DocumentCapabilitiesReadCommand},
+		},
+		{
+			ID:           "ai-os-python",
+			Enabled:      false,
+			Reason:       "AI-OS base URL is not configured",
+			Capabilities: []string{aiospython.RuntimeReadyReadCommand, aiospython.ChatCapabilitiesReadCommand},
+		},
+	}
 	if target, enabled, err := gerpAccessProfileTargetFromEnvironment(); err != nil {
 		log.Printf("GERP access profile bridge disabled: %v", err)
+		bridges[0].Reason = err.Error()
 	} else if enabled {
 		targets[gerpjava.AccessProfileReadCommand] = target
 		documentTarget, err := gerpjava.NewDocumentCapabilitiesTarget(gerpjava.AccessProfileTargetConfig{
@@ -66,10 +88,13 @@ func newServer() (*http.Server, error) {
 		requirements[gerpjava.DocumentCapabilitiesReadCommand] = policy.Requirement{
 			RequiredRoles: []string{"gerp_reader"},
 		}
+		bridges[0].Enabled = true
+		bridges[0].Reason = "delegated GERP authorization is configured"
 		log.Printf("GERP access profile bridge enabled")
 	}
 	if target, enabled, err := aiosRuntimeReadyTargetFromEnvironment(); err != nil {
 		log.Printf("AI-OS runtime readiness bridge disabled: %v", err)
+		bridges[1].Reason = err.Error()
 	} else if enabled {
 		targets[aiospython.RuntimeReadyReadCommand] = target
 		capabilityTarget, err := aiospython.NewChatCapabilitiesTarget(
@@ -85,6 +110,8 @@ func newServer() (*http.Server, error) {
 		requirements[aiospython.ChatCapabilitiesReadCommand] = policy.Requirement{
 			RequiredRoles: []string{"aios_reader"},
 		}
+		bridges[1].Enabled = true
+		bridges[1].Reason = "AI-OS base URL is configured"
 		log.Printf("AI-OS runtime readiness bridge enabled")
 	}
 	store, err := audit.NewPersistentStore(auditPathFromEnvironment())
@@ -106,9 +133,11 @@ func newServer() (*http.Server, error) {
 	})
 	mux.HandleFunc("GET /v1/governance/status", func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{
-			"contractVersion": "0.1.0",
-			"auditStore":      auditPathFromEnvironment(),
-			"capabilities":    service.Capabilities(),
+			"contractVersion":  "0.1.0",
+			"auditStore":       auditPathFromEnvironment(),
+			"capabilities":     service.Capabilities(),
+			"bridges":          bridges,
+			"commandTimeoutMs": commandTimeoutFromEnvironment().Milliseconds(),
 		})
 	})
 	mux.HandleFunc("POST /v1/commands/execute", func(writer http.ResponseWriter, request *http.Request) {
@@ -120,11 +149,14 @@ func newServer() (*http.Server, error) {
 			writeJSON(writer, http.StatusBadRequest, map[string]string{"error": "invalid command envelope"})
 			return
 		}
-		record, replayed, err := service.Execute(request.Context(), envelope)
+		commandContext, cancel := context.WithTimeout(request.Context(), commandTimeoutFromEnvironment())
+		defer cancel()
+		record, replayed, err := service.Execute(commandContext, envelope)
 		if err != nil {
 			status := http.StatusInternalServerError
 			code := "INTERNAL_ERROR"
 			blockerKind := "internal"
+			retryable := false
 			if errors.Is(err, gateway.ErrInvalidEnvelope) ||
 				errors.Is(err, gateway.ErrInvalidIdempotencyKey) {
 				status = http.StatusBadRequest
@@ -137,7 +169,17 @@ func newServer() (*http.Server, error) {
 				code = "COMMAND_BLOCKED"
 				blockerKind = "policy"
 			}
-			writeJSON(writer, status, errorResponse(code, err.Error(), false, blockerKind))
+			if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, gateway.ErrTargetUnavailable) {
+				status = http.StatusGatewayTimeout
+				code = "TARGET_UNAVAILABLE"
+				blockerKind = "target"
+				retryable = true
+			} else if errors.Is(err, gateway.ErrUpstreamRejected) {
+				status = http.StatusBadGateway
+				code = "UPSTREAM_REJECTED"
+				blockerKind = "target"
+			}
+			writeJSON(writer, status, errorResponse(code, err.Error(), retryable, blockerKind))
 			return
 		}
 		writeJSON(writer, http.StatusOK, map[string]any{
@@ -243,6 +285,20 @@ func auditPathFromEnvironment() string {
 		return path
 	}
 	return filepath.Join("data", "audit.jsonl")
+}
+
+func commandTimeoutFromEnvironment() time.Duration {
+	const defaultTimeout = 15 * time.Second
+	const maximumTimeout = 60 * time.Second
+	rawSeconds := strings.TrimSpace(os.Getenv("AI_KERNEL_COMMAND_TIMEOUT_SECONDS"))
+	if rawSeconds == "" {
+		return defaultTimeout
+	}
+	seconds, err := strconv.Atoi(rawSeconds)
+	if err != nil || seconds < 1 || seconds > int(maximumTimeout.Seconds()) {
+		return defaultTimeout
+	}
+	return time.Duration(seconds) * time.Second
 }
 
 func errorResponse(code, message string, retryable bool, blockerKind string) map[string]any {

@@ -35,13 +35,16 @@ function renderAudit(records) {
   `).join("") || `<tr><td class="empty" colspan="5">尚无审计记录</td></tr>`
 }
 
-function renderBridges(capabilities) {
-  const bridges = capabilities.filter((capability) => capability.command.startsWith("aios.") || capability.command.startsWith("gerp."))
-  $("#bridge-caption").textContent = bridges.length ? `已启用 ${bridges.length} 项` : "当前未启用"
+function renderBridges(bridges) {
+  const enabledCount = bridges.filter((bridge) => bridge.enabled).length
+  $("#bridge-caption").textContent = `${enabledCount}/${bridges.length} 已启用`
   $("#bridge-status").innerHTML = bridges.map((bridge) => `
     <div class="bridge">
-      <code>${bridge.command}</code>
-      <span>${bridge.requiredRoles?.join(", ") || "无角色限制"}</span>
+      <div>
+        <code>${bridge.id}</code>
+        <small>${bridge.capabilities.join(" · ")}</small>
+      </div>
+      <span class="${bridge.enabled ? "bridge-enabled" : "bridge-disabled"}">${bridge.enabled ? "已启用" : bridge.reason}</span>
     </div>
   `).join("") || `<p class="empty">尚未检测到可用 Bridge</p>`
 }
@@ -76,7 +79,7 @@ async function refresh() {
     $("#health").innerHTML = "<span></span> 网关正常"
     renderCapabilities(capabilities.items)
     renderAudit(audit.items)
-    renderBridges(governance.capabilities)
+    renderBridges(governance.bridges || [])
     $("#contract-version").textContent = governance.contractVersion || "-"
   } catch (error) {
     $("#health").className = "health error"

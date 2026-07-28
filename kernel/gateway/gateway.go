@@ -19,6 +19,8 @@ var (
 	ErrDenied                = errors.New("command denied by policy")
 	ErrConfirmation          = errors.New("command requires a confirmation reference")
 	ErrNoTarget              = errors.New("command target is not registered")
+	ErrTargetUnavailable     = errors.New("target is unavailable")
+	ErrUpstreamRejected      = errors.New("target rejected the request")
 )
 
 type Envelope struct {

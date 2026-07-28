@@ -43,7 +43,7 @@ func (t *ChatCapabilitiesTarget) Execute(ctx context.Context, envelope gateway.E
 	request.Header.Set("X-AI-Kernel-Idempotency-Key", envelope.IdempotencyKey)
 	response, err := t.httpClient.Do(request)
 	if err != nil {
-		return gateway.TargetResult{}, err
+		return gateway.TargetResult{}, fmt.Errorf("%w: %v", gateway.ErrTargetUnavailable, err)
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, 4<<20))
@@ -51,7 +51,7 @@ func (t *ChatCapabilitiesTarget) Execute(ctx context.Context, envelope gateway.E
 		return gateway.TargetResult{}, err
 	}
 	if response.StatusCode != http.StatusOK {
-		return gateway.TargetResult{}, fmt.Errorf("AI-OS chat capabilities request failed: http=%d", response.StatusCode)
+		return gateway.TargetResult{}, fmt.Errorf("%w: AI-OS chat capabilities request failed: http=%d", gateway.ErrUpstreamRejected, response.StatusCode)
 	}
 
 	var payload struct {
@@ -66,7 +66,7 @@ func (t *ChatCapabilitiesTarget) Execute(ctx context.Context, envelope gateway.E
 		return gateway.TargetResult{}, err
 	}
 	if !payload.Success {
-		return gateway.TargetResult{}, fmt.Errorf("AI-OS chat capabilities response was not successful")
+		return gateway.TargetResult{}, fmt.Errorf("%w: AI-OS chat capabilities response was not successful", gateway.ErrUpstreamRejected)
 	}
 
 	capabilityCount := integerValue(payload.Counts["capabilities"])

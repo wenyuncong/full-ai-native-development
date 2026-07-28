@@ -63,7 +63,7 @@ func (t *DocumentCapabilitiesTarget) Execute(ctx context.Context, envelope gatew
 	request.Header.Set("X-AI-Kernel-Idempotency-Key", envelope.IdempotencyKey)
 	response, err := t.httpClient.Do(request)
 	if err != nil {
-		return gateway.TargetResult{}, err
+		return gateway.TargetResult{}, fmt.Errorf("%w: %v", gateway.ErrTargetUnavailable, err)
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, 2<<20))
@@ -71,7 +71,12 @@ func (t *DocumentCapabilitiesTarget) Execute(ctx context.Context, envelope gatew
 		return gateway.TargetResult{}, err
 	}
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return gateway.TargetResult{}, fmt.Errorf("%w: http=%d", ErrGERPRejectedRequest, response.StatusCode)
+		return gateway.TargetResult{}, fmt.Errorf(
+			"%w: %w http=%d",
+			gateway.ErrUpstreamRejected,
+			ErrGERPRejectedRequest,
+			response.StatusCode,
+		)
 	}
 
 	var payload documentCapabilitiesResponse
@@ -79,7 +84,13 @@ func (t *DocumentCapabilitiesTarget) Execute(ctx context.Context, envelope gatew
 		return gateway.TargetResult{}, fmt.Errorf("%w: %v", ErrUnexpectedResponse, err)
 	}
 	if payload.Code != http.StatusOK {
-		return gateway.TargetResult{}, fmt.Errorf("%w: code=%d message=%s", ErrGERPRejectedRequest, payload.Code, payload.Message)
+		return gateway.TargetResult{}, fmt.Errorf(
+			"%w: %w code=%d message=%s",
+			gateway.ErrUpstreamRejected,
+			ErrGERPRejectedRequest,
+			payload.Code,
+			payload.Message,
+		)
 	}
 	profiles := make([]map[string]any, 0, len(payload.Data))
 	for _, profile := range payload.Data {

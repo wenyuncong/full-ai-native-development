@@ -50,6 +50,9 @@ input { width: 100%; margin-top: 7px; border: 1px solid #b8c5cd; padding: 10px; 
 .bridge { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-right: 1px solid #e6ebee; border-bottom: 1px solid #e6ebee; }
 .bridge code { color: #1f5668; font-size: 13px; }
 .bridge span { color: #6b7982; font-size: 12px; }
+.bridge small { display: block; margin-top: 5px; color: #6b7982; font-size: 11px; }
+.bridge .bridge-enabled { color: #176746; }
+.bridge .bridge-disabled { max-width: 250px; text-align: right; }
 .detail-button { border: 1px solid #b8c5cd; background: #fff; color: #1f5668; padding: 4px 8px; cursor: pointer; }
 .audit-table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }

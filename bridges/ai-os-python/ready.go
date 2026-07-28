@@ -67,7 +67,7 @@ func (t *RuntimeReadyTarget) Execute(ctx context.Context, envelope gateway.Envel
 	request.Header.Set("X-AI-Kernel-Idempotency-Key", envelope.IdempotencyKey)
 	response, err := t.httpClient.Do(request)
 	if err != nil {
-		return gateway.TargetResult{}, err
+		return gateway.TargetResult{}, fmt.Errorf("%w: %v", gateway.ErrTargetUnavailable, err)
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
@@ -75,7 +75,7 @@ func (t *RuntimeReadyTarget) Execute(ctx context.Context, envelope gateway.Envel
 		return gateway.TargetResult{}, err
 	}
 	if response.StatusCode != http.StatusOK {
-		return gateway.TargetResult{}, fmt.Errorf("%w: http=%d", ErrNotReady, response.StatusCode)
+		return gateway.TargetResult{}, fmt.Errorf("%w: %v http=%d", gateway.ErrTargetUnavailable, ErrNotReady, response.StatusCode)
 	}
 	var ready readyResponse
 	if err := json.Unmarshal(body, &ready); err != nil {
@@ -83,7 +83,7 @@ func (t *RuntimeReadyTarget) Execute(ctx context.Context, envelope gateway.Envel
 	}
 	if !strings.EqualFold(ready.Status, "ready") || !ready.Database ||
 		!strings.EqualFold(ready.Registry.Status, "ready") || len(ready.Registry.MissingRequired) > 0 {
-		return gateway.TargetResult{}, ErrNotReady
+		return gateway.TargetResult{}, fmt.Errorf("%w: %v", gateway.ErrTargetUnavailable, ErrNotReady)
 	}
 	return gateway.TargetResult{
 		Reference: fmt.Sprintf(
