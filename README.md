@@ -43,9 +43,9 @@ The gateway is intentionally small:
 5. persists an in-memory audit record and evidence package;
 6. verifies evidence integrity before returning.
 
-示例可执行程序默认只注册 `demo.echo`。真实 GERP 和 AI-OS 适配器必须置于各自 Bridge 之后，并调用各自项目已拥有的领域命令。
+示例可执行程序默认只注册 `demo.echo`。Kernel 可以独立开发、测试、启动和发布，不要求本机存在任何外部项目。
 
-The included executable registers a `demo.echo` command only. Real GERP and AI-OS adapters belong behind their bridges and must call their existing domain-owned commands.
+The included executable registers a `demo.echo` command only. Kernel can be developed, tested, started, and released independently; no external project is required.
 
 已实现的 GERP 只读 Bridge 为 `gerp.access-profile.read` 与 `gerp.document-capabilities.read`。示例程序默认不启用它们，因为生产使用必须由宿主提供 GERP 委托授权。
 
@@ -65,9 +65,9 @@ $env:AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN = "Bearer <delegated-gerp-token>"
 
 Both variables are required. The token is read from the process environment only; it is never accepted in command payloads or written to audit evidence. Use a short-lived, user-delegated credential in production.
 
-AI-OS 在本地 `:8000` 就绪时会自动启用 `aios.runtime.ready.read` 与 `aios.chat-capabilities.read`。后者仅返回 AI-OS 后端聚合的治理摘要和计数，不复制其能力、模型或训练逻辑。
+GERP、AI-OS 或任何客户系统都只是可选接入方。只有宿主显式提供连接配置时，相关 Bridge 才会启用；Kernel 不自动发现、扫描或依赖固定外部路径。
 
-When local AI-OS on `:8000` is ready, `aios.runtime.ready.read` and `aios.chat-capabilities.read` are enabled automatically. The latter returns only backend-aggregated governance summaries and counts; it does not copy AI-OS capability, model, or learning logic.
+GERP, AI-OS, and customer systems are optional adopters. A Bridge is enabled only when its host explicitly supplies connection settings; Kernel never discovers, scans, or depends on fixed external paths.
 
 ## 运行 / Run
 
@@ -77,7 +77,7 @@ When local AI-OS on `:8000` is ready, `aios.runtime.ready.read` and `aios.chat-c
 pwsh .\scripts\ps1\start-kernel-gateway.ps1
 ```
 
-也可以双击 `scripts\bat\start-kernel-gateway.bat`。脚本会构建网关、检查 8088 端口、自动探测 AI-OS `:8000` 就绪状态、写入本地审计路径，并在成功后打开控制台。停止服务：
+也可以双击 `scripts\bat\start-kernel-gateway.bat`。脚本只构建并启动 Kernel、检查 8088 端口、写入本地审计路径，并在成功后打开控制台。停止服务：
 
 ```powershell
 pwsh .\scripts\ps1\stop-kernel-gateway.ps1
@@ -90,6 +90,12 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 ```
 
 命令执行默认最多等待 15 秒。可通过 `AI_KERNEL_COMMAND_TIMEOUT_SECONDS` 设置为 1-60 秒；超时和目标不可达会返回可重试的 `TARGET_UNAVAILABLE`。
+
+显式启用 AI-OS 只读示例 Bridge：
+
+```powershell
+pwsh .\scripts\ps1\start-kernel-gateway.ps1 -AIOSBaseUrl "http://127.0.0.1:8000"
+```
 
 前台运行用于排查日志：
 
@@ -105,7 +111,13 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1
 
 Commands wait up to 15 seconds by default. Set `AI_KERNEL_COMMAND_TIMEOUT_SECONDS` to 1-60 seconds; timeouts and unreachable targets return retryable `TARGET_UNAVAILABLE`.
 
-You can also double-click `scripts\bat\start-kernel-gateway.bat`. The script builds the gateway, checks port 8088, detects local AI-OS readiness on `:8000`, configures the local audit path, and opens the console after startup. To stop the service:
+Explicitly enable the AI-OS read-only example Bridge:
+
+```powershell
+pwsh .\scripts\ps1\start-kernel-gateway.ps1 -AIOSBaseUrl "http://127.0.0.1:8000"
+```
+
+You can also double-click `scripts\bat\start-kernel-gateway.bat`. The script builds and starts Kernel only, checks port 8088, configures the local audit path, and opens the console after startup. To stop the service:
 
 ```powershell
 pwsh .\scripts\ps1\stop-kernel-gateway.ps1
@@ -146,29 +158,15 @@ cmd/            可运行网关程序 / Runnable gateway executable
 
 After starting the gateway, open `http://127.0.0.1:8088/console/`. The console calls the Kernel health, capability, audit, and command APIs directly. It does not store business configuration or replace domain-system pages.
 
-## 项目联邦 / Federation
+## 可选接入 / Optional Adopters
 
-本仓库可以只读检查四个独立项目的状态，不复制源码，也不创建跨项目源码链接：
+GERP、AI-OS、未来 SaaS 与客户项目可以选择实现 Bridge 或 SDK，但它们不是 Kernel 的子项目、依赖或发布前提。
 
-This repository can read the status of its four independent source projects
-without copying code or creating cross-project source links:
+接入方继续拥有自己的源码、运行时、业务真相和发布流程。Kernel 仅提供语言无关的命令、策略、审计和证据契约。
 
-```powershell
-pwsh .\scripts\ps1\sync-federation.ps1 -Verify
-```
+GERP, AI-OS, future SaaS, and customer projects may choose to implement a Bridge or SDK, but they are not Kernel subprojects, dependencies, or release prerequisites.
 
-注册表位于 `config/federation-projects.json`，生成报告写入 `evidence/federation/`。该脚本对方法论、AI-OS 与 GERP 均为只读；每个项目继续拥有自己的源码、运行时、业务真相与发布流程。
-
-每个注册项显式区分 `sourceGitRoot`（提交与版本真相）和 `runtimeRoot`（运行时/标记检查位置），避免嵌套目录被误判为 Git 边界错误。
-
-The registry is `config/federation-projects.json`. Generated reports are
-written to `evidence/federation/`. The script is read-only for the methodology,
-AI-OS, and GERP projects; each project remains the owner of its own code,
-runtime, business truth, and release process.
-
-Each registry entry separates `sourceGitRoot` (source and version truth) from
-`runtimeRoot` (runtime and marker checks), preventing nested directories from
-being misclassified as Git-boundary failures.
+Each adopter retains ownership of its source, runtime, domain truth, and release process. Kernel provides only language-neutral command, policy, audit, and evidence contracts.
 
 ## 契约与发布 / Contracts and Release
 

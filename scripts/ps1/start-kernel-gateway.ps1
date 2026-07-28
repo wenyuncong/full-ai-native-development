@@ -4,24 +4,29 @@ Build and start the AI Development Kernel gateway.
 
 .DESCRIPTION
 Builds the local Go gateway, starts it on port 8088, waits for /healthz,
-and optionally opens the embedded governance console. The AI-OS readiness
-bridge is enabled automatically when the local AI-OS runtime is reachable.
+and optionally opens the embedded governance console. External bridges are
+disabled unless explicitly configured.
 
 .PARAMETER Foreground
 Run the gateway in the current PowerShell window.
 
 .PARAMETER Check
-Validate the Go toolchain, port, and optional AI-OS runtime without starting.
+Validate the Go toolchain and port without starting.
 
 .PARAMETER NoBrowser
 Do not open the embedded governance console after a successful background start.
+
+.PARAMETER AIOSBaseUrl
+Optional explicit AI-OS runtime URL. When supplied, enables AI-OS read-only
+bridges for this process only.
 #>
 
 [CmdletBinding()]
 param(
     [switch]$Foreground,
     [switch]$Check,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [string]$AIOSBaseUrl = ""
 )
 
 Set-StrictMode -Version Latest
@@ -78,18 +83,13 @@ if ($portOwner) {
     throw "Port $port is already used by $($portOwner.ProcessName) (PID $($portOwner.Id)). Stop it or choose another port."
 }
 
-$aiosReadyUrl = "http://127.0.0.1:8000/api/v1/ready"
-$aiosReady = $false
-try {
-    $aiosResponse = Invoke-RestMethod -Uri $aiosReadyUrl -TimeoutSec 3 -ErrorAction Stop
-    $aiosReady = $aiosResponse.status -eq "ready"
-} catch {
-    $aiosReady = $false
-}
-
 & $go version
 Write-Host "Kernel port: $port" -ForegroundColor Cyan
-Write-Host "AI-OS readiness bridge: $(if ($aiosReady) { 'enabled' } else { 'disabled (runtime not ready)' })" -ForegroundColor Cyan
+if ([string]::IsNullOrWhiteSpace($AIOSBaseUrl)) {
+    Write-Host "External bridges: disabled by default" -ForegroundColor Cyan
+} else {
+    Write-Host "AI-OS read-only bridge: explicitly enabled for $AIOSBaseUrl" -ForegroundColor Cyan
+}
 
 if ($Check) {
     Write-Host "Startup checks passed." -ForegroundColor Green
@@ -110,8 +110,8 @@ try {
 $environment = @{
     AI_KERNEL_AUDIT_PATH = (Join-Path $dataDirectory "audit.jsonl")
 }
-if ($aiosReady) {
-    $environment.AI_KERNEL_AIOS_BASE_URL = "http://127.0.0.1:8000"
+if (-not [string]::IsNullOrWhiteSpace($AIOSBaseUrl)) {
+    $environment.AI_KERNEL_AIOS_BASE_URL = $AIOSBaseUrl.Trim()
 }
 
 if ($Foreground) {
