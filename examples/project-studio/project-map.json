@@ -1,15 +1,15 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "projectId": "ai-development-kernel-demo",
   "name": "全 AI 开发架构 Demo",
-  "summary": "用同一份项目地图让需求方、AI 与工程运行时共享目标、真相、能力、任务和证据。",
+  "summary": "用来源注册表和项目地图，让需求方、AI 与工程运行时共享外部权威规则、目标、能力、任务和证据。",
   "repositoryRoot": "../..",
   "updatedAt": "2026-07-28T00:00:00Z",
   "goals": [
     {
       "id": "goal-studio",
-      "title": "提供可理解、可验证的项目开发地图",
-      "acceptance": ["Studio 可展示 5S 项目对象", "AI 可读取同一份 JSON 上下文", "Git 与验证证据可被查看"],
+      "title": "提供可理解、可验证且不复制外部真相的开发上下文",
+      "acceptance": ["Studio 可展示项目地图与外部来源", "AI 可读取带来源指纹的规则和正式 Skill", "Git 与运行态证据可被查看"],
       "status": "completed"
     }
   ],
@@ -20,6 +20,13 @@
       "owner": "Project Model",
       "location": "examples/project-studio/project-map.json",
       "kind": "configuration"
+    },
+    {
+      "id": "truth-assets",
+      "name": "外部正式规则与 Skill",
+      "owner": "Configured Source Projects",
+      "location": "examples/assets/sources.example.json",
+      "kind": "external-read-only"
     },
     {
       "id": "truth-runtime",
@@ -46,6 +53,14 @@
       "status": "active"
     },
     {
+      "id": "cap-assets",
+      "name": "外部来源检查与任务上下文组装",
+      "owner": "Asset Catalog Runtime",
+      "entry": "GET /v1/assets/sources and POST /v1/assets/context",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
       "id": "cap-workspace-status",
       "name": "独立 SaaS 工作区只读状态",
       "owner": "Standalone SaaS Adapter",
@@ -57,12 +72,12 @@
   "tasks": [
     {
       "id": "task-studio",
-      "title": "完成项目地图 Studio Demo",
+      "title": "完成来源感知的 Studio Demo",
       "status": "completed",
-      "scope": ["projectmodel", "console", "cmd/kernel-gateway", "skills"],
-      "truthRefs": ["truth-project-map", "truth-runtime", "truth-git"],
-      "capabilityRefs": ["cap-project-map", "cap-workspace-status"],
-      "acceptance": ["项目地图 API 通过验证", "Studio 可展示 5S 信息", "Go 测试、契约检查、运行态 API 通过"]
+      "scope": ["assets", "projectmodel", "console", "cmd/kernel", "cmd/kernel-gateway"],
+      "truthRefs": ["truth-project-map", "truth-assets", "truth-runtime", "truth-git"],
+      "capabilityRefs": ["cap-project-map", "cap-assets", "cap-workspace-status"],
+      "acceptance": ["项目地图与来源 API 通过验证", "Studio 可展示真实来源和 Git 指纹", "Go 测试、契约检查、运行态 API 通过"]
     }
   ],
   "evidence": [
@@ -72,6 +87,13 @@
       "reference": "go test ./projectmodel",
       "status": "passed",
       "summary": "项目地图结构、引用与路径校验已通过"
+    },
+    {
+      "id": "evidence-assets",
+      "kind": "runtime",
+      "reference": "GET /v1/assets/sources and POST /v1/assets/context",
+      "status": "passed",
+      "summary": "方法论与 AI-OS 来源已只读加载，并返回正式 Skill、规则和 Git 指纹"
     },
     {
       "id": "evidence-runtime",

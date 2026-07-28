@@ -2,25 +2,30 @@
 
 > 中文优先；English follows each section.
 
-AI Development Kernel 是面向全 AI 开发的软件架构底座：它用可执行 Project Map 让人、AI、智能体和既有项目共享目标、真相、原子能力、任务与证据。
+AI Development Kernel 是面向全 AI 开发的软件架构底座：它以只读来源注册、可执行 Project Map、统一命令治理和证据验证，让人、AI、智能体与既有项目共享同一份可追溯上下文。
 
 它提供统一命令契约、策略决策、确认控制、幂等、审计链路和可验证执行证据。它不持有 ERP 业务状态、不复制领域规则，也不替代智能体运行时。
 
 AI Development Kernel is a language-neutral governance kernel for AI-initiated and cross-system commands.
 
-It provides an executable Project Map, AI context, runtime adapters, command governance, and verifiable evidence. It does not own ERP business state, duplicate domain rules, or replace an agent runtime.
+It provides source-aware asset loading, an executable Project Map, AI context, runtime adapters, command governance, and verifiable evidence. It does not own ERP business state, duplicate domain rules, or replace an agent runtime.
+
+## 四个项目的关系 / Four-Project Relationship
+
+| 项目 | 唯一职责 |
+| --- | --- |
+| 企业级梦境系统 | 正式方法论、规则和可移植 Skill 来源 |
+| AI-OS | 智能体运行时、规则/Skill 加载、原子体系、模型与认知循环 |
+| GERP | 受保护的 ERP 领域与产品真相，只作为经验和验证来源 |
+| AI Development Kernel | 跨项目来源加载、上下文组装、命令治理、验证、证据、SDK 与 Studio |
+
+这些项目相互提供经验和验证，但不互相复制真相。Kernel 通过显式只读注册表接入来源；外部来源缺失时仍可独立运行。
+
+The projects exchange experience and verification without copying authority. Kernel uses an explicit read-only registry and remains independently runnable when sources are absent.
 
 ## 项目开发 Studio / Project Development Studio
 
 `examples/project-studio/project-map.json` 是当前 Demo 的项目级唯一真相。它不是说明文档副本，而是由 Runtime、CLI、Studio 和 AI Skill 共同读取的结构化数据：
-
-```text
-Scope   目标与验收
-Source  真相源与归属
-Service 原子能力与入口
-State   任务与 Git 状态
-Signal  测试、运行态与交付证据
-```
 
 启动后打开 `http://127.0.0.1:8088/console/`，Studio 会展示相同的 Project Map。AI/智能体调用 `GET /v1/project-map/context` 可获得同一份执行上下文和约束。
 
@@ -31,7 +36,26 @@ Signal  测试、运行态与交付证据
   .\examples\project-studio\project-map.json
 ```
 
-AI 开发规则位于 `AGENTS.md`，可加载技能位于 `skills/5s-project-system/` 与 `skills/project-map-runtime/`。它们约束 Runtime 的实际输入、范围、验证和 Git 证据，不替代软件功能。
+内核自身规则位于 `AGENTS.md`。正式方法论和 Skill 不在本仓库重复维护，而是从来源注册表读取，并带回来源仓、文件和 Git 提交指纹。正式 5S 由方法论项目定义为 `Scope -> Specify -> Ship -> Safeguard -> Sell`。
+
+## 外部规则与技能 / External Rules and Skills
+
+示例注册表位于 `examples/assets/sources.example.json`，其中只提交环境变量占位，不提交本机绝对路径。复制为本地配置后，可以检查来源并按任务组装上下文：
+
+```powershell
+$env:AI_KERNEL_METHODOLOGY_ROOT = "G:\path\to\methodology"
+$env:AI_KERNEL_AIOS_ROOT = "G:\path\to\ai-os"
+
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel inspect-assets `
+  .\examples\assets\sources.example.json
+
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel resolve-context `
+  .\examples\assets\sources.example.json `
+  --task "验证一个新项目的运行态与交付证据" `
+  --skills "ai-runtime-verify,ai-single-truth-enforcer"
+```
+
+`GET /v1/assets/sources` 返回来源可用性、只读策略、规则/技能数量和 Git 指纹；`POST /v1/assets/context` 返回任务所需规则与最多 5 个正式 Skill，并保留来源路径和提交证据。
 
 ## 边界 / Boundary
 
@@ -55,6 +79,8 @@ POST /mcp
 GET  /v1/audit/{executionId}
 GET  /v1/hosts
 GET  /v1/governance/status
+GET  /v1/assets/sources
+POST /v1/assets/context
 GET  /healthz
 ```
 
@@ -102,6 +128,13 @@ GERP, AI-OS, and customer systems are optional adopters. A Bridge is enabled onl
 
 ```powershell
 pwsh .\scripts\ps1\start-kernel-gateway.ps1
+```
+
+显式加载外部来源：
+
+```powershell
+pwsh .\scripts\ps1\start-kernel-gateway.ps1 `
+  -AssetRegistry .\config\sources.local.json
 ```
 
 也可以双击 `scripts\bat\start-kernel-gateway.bat`。脚本只构建并启动 Kernel、检查 8088 端口、写入本地审计路径，并在成功后打开控制台。停止服务：
@@ -242,6 +275,7 @@ Invoke-RestMethod http://127.0.0.1:8088/v1/commands/execute `
 
 ```text
 contracts/      语言无关 JSON Schema 契约 / Language-neutral JSON Schema contracts
+assets/         外部规则与 Skill 的只读注册、指纹和上下文组装 / Read-only source catalog and context assembly
 kernel/         Go 网关与命令注册 / Go gateway and command registry
 policy/         放行、确认与角色决策 / Allow, confirmation, and role decisions
 audit/          审计存储与不可变执行引用 / Audit storage and immutable execution references

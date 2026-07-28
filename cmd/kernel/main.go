@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/ai-development-kernel/ai-development-kernel/assets"
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
@@ -46,6 +47,10 @@ func main() {
 		err = validateProjectMap(os.Args[2:])
 	case "inspect-project":
 		err = inspectProject(os.Args[2:])
+	case "inspect-assets":
+		err = inspectAssets(os.Args[2:])
+	case "resolve-context":
+		err = resolveContext(os.Args[2:])
 	case "doctor":
 		err = doctor()
 	case "version":
@@ -80,6 +85,10 @@ Usage:
   kernel validate-project-map <file>
                                 Validate one structured Project Map.
   kernel inspect-project <file> Print Project Map plus Git evidence for people or AI.
+  kernel inspect-assets <registry.json>
+                                Inspect read-only external rules and skill sources.
+  kernel resolve-context <registry.json> --task <description> [--skills id,id]
+                                Resolve task context with source provenance.
   kernel doctor                 Check local Kernel CLI prerequisites.
   kernel version                Print the CLI contract version.`)
 }
@@ -106,6 +115,50 @@ func inspectProject(args []string) error {
 		return err
 	}
 	return printJSON(snapshot)
+}
+
+func inspectAssets(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("inspect-assets requires one source registry JSON file")
+	}
+	catalog, err := assets.Inspect(args[0])
+	if err != nil {
+		return err
+	}
+	return printJSON(catalog.Metadata())
+}
+
+func resolveContext(args []string) error {
+	if len(args) < 3 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("resolve-context requires a registry, --task, and task description")
+	}
+	request := assets.ContextRequest{}
+	for index := 1; index < len(args); index++ {
+		switch args[index] {
+		case "--task":
+			if index+1 >= len(args) {
+				return errors.New("--task requires a description")
+			}
+			request.Task = args[index+1]
+			index++
+		case "--skills":
+			if index+1 >= len(args) {
+				return errors.New("--skills requires comma-separated skill IDs")
+			}
+			request.SkillIDs = strings.Split(args[index+1], ",")
+			index++
+		default:
+			return fmt.Errorf("unknown resolve-context argument %q", args[index])
+		}
+	}
+	if strings.TrimSpace(request.Task) == "" {
+		return errors.New("--task requires a description")
+	}
+	context, err := assets.Resolve(args[0], request)
+	if err != nil {
+		return err
+	}
+	return printJSON(context)
 }
 
 func executeCommand(args []string) error {

@@ -204,6 +204,37 @@ func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	}
 }
 
+func TestGatewayLoadsAssetRegistryAndResolvesContext(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	registryPath := filepath.Join(t.TempDir(), "sources.json")
+	if err := os.WriteFile(registryPath, []byte(`{
+  "version":"0.1.0",
+  "sources":[{"id":"missing","kind":"methodology","root":"missing","readOnly":true}]
+}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_ASSET_REGISTRY", registryPath)
+	server, err := newServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources := httptest.NewRecorder()
+	server.Handler.ServeHTTP(sources, httptest.NewRequest(http.MethodGet, "/v1/assets/sources", nil))
+	if sources.Code != http.StatusOK || !bytes.Contains(sources.Body.Bytes(), []byte(`"available":false`)) {
+		t.Fatalf("sources = %d, body = %s", sources.Code, sources.Body.String())
+	}
+	contextResponse := httptest.NewRecorder()
+	server.Handler.ServeHTTP(contextResponse, httptest.NewRequest(
+		http.MethodPost,
+		"/v1/assets/context",
+		bytes.NewBufferString(`{"task":"runtime verification"}`),
+	))
+	if contextResponse.Code != http.StatusOK ||
+		!bytes.Contains(contextResponse.Body.Bytes(), []byte(`"task":"runtime verification"`)) {
+		t.Fatalf("context = %d, body = %s", contextResponse.Code, contextResponse.Body.String())
+	}
+}
+
 func TestGatewayLoadsExplicitHostManifestWithoutActivatingUndeclaredAdapter(t *testing.T) {
 	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
 	manifestPath := filepath.Join(t.TempDir(), "kernel-host.json")

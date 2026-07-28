@@ -80,7 +80,6 @@ function renderAudit(records) {
 
 function renderAuditChain(chain) {
   const status = chain.valid ? "链完整" : "链异常"
-  $("#audit-chain-status").textContent = `${status} · ${chain.records || 0}`
   const legacy = chain.legacyRecords || 0
   $("#audit-caption").textContent = chain.valid
     ? `链完整 · ${chain.records || 0} 条${legacy ? ` · 遗留 ${legacy} 条` : ""}`
@@ -124,6 +123,29 @@ function renderHosts(hosts) {
   `).join("") || `<p class="empty">启动时可通过 Host Manifest 显式加载</p>`
 }
 
+function renderAssetSources(catalog) {
+  const sources = catalog.sources || []
+  const available = sources.filter((source) => source.available).length
+  $("#asset-caption").textContent = `${available}/${sources.length} 可读取`
+  $("#asset-sources").innerHTML = sources.map((source) => {
+    const fingerprint = source.fingerprint?.available
+      ? `${source.fingerprint.branch || "detached"} · ${source.fingerprint.commit}`
+      : (source.failure || source.fingerprint?.failure || "来源不可用")
+    return `<article class="asset-source">
+      <div>
+        <h3>${escapeHtml(source.id)}</h3>
+        <p>${escapeHtml(source.owner || source.kind)} · ${source.readOnly ? "只读" : "非只读"}</p>
+        <small>${escapeHtml(fingerprint)}</small>
+      </div>
+      <div class="asset-metrics">
+        <span>规则 ${source.rules?.length || 0}</span>
+        <span>入口 ${source.skillEntrypoints?.length || 0}</span>
+        <span>技能 ${source.skills?.length || 0}</span>
+      </div>
+    </article>`
+  }).join("") || `<p class="empty">尚未配置外部来源</p>`
+}
+
 async function request(path, options) {
   const token = $("#access-token").value.trim()
   const headers = { ...(options?.headers || {}) }
@@ -154,14 +176,15 @@ $("#audit-rows").addEventListener("click", async (event) => {
 
 async function refresh() {
   try {
-    const [health, projectMap, capabilities, audit, governance, hosts, auditChain] = await Promise.all([
+    const [health, projectMap, capabilities, audit, governance, hosts, auditChain, assets] = await Promise.all([
       request("/healthz"),
       request("/v1/project-map"),
       request("/v1/capabilities"),
       request("/v1/audit?limit=20"),
       request("/v1/governance/status"),
       request("/v1/hosts"),
-      request("/v1/audit/chain")
+      request("/v1/audit/chain"),
+      request("/v1/assets/sources")
     ])
     $("#health").className = health.status === "ok" ? "health ok" : "health error"
     $("#health").innerHTML = "<span></span> 网关正常"
@@ -171,6 +194,7 @@ async function refresh() {
     renderAuditChain(auditChain)
     renderBridges(governance.bridges || [])
     renderHosts(hosts.items || [])
+    renderAssetSources(assets)
     if (!projectMap.project) $("#execution-result").textContent = governance.contractVersion || "-"
   } catch (error) {
     $("#health").className = "health error"

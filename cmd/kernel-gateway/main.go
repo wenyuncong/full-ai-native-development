@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ai-development-kernel/ai-development-kernel/assets"
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
 	"github.com/ai-development-kernel/ai-development-kernel/auth"
 	aiospython "github.com/ai-development-kernel/ai-development-kernel/bridges/ai-os-python"
@@ -182,6 +183,7 @@ func newServer() (*http.Server, error) {
 	workflowExecutor := workflow.NewExecutor(service)
 	hosts := hostStatuses(hostRegistry, targets, requirements)
 	projectMapPath := projectMapPathFromEnvironment()
+	assetRegistryPath := assetRegistryPathFromEnvironment()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
@@ -210,6 +212,7 @@ func newServer() (*http.Server, error) {
 			"commandTimeoutMs": commandTimeoutFromEnvironment().Milliseconds(),
 			"authentication":   authenticator.Status(),
 			"policyFile":       strings.TrimSpace(os.Getenv("AI_KERNEL_POLICY_FILE")),
+			"assetRegistry":    assetRegistryPath,
 			"idempotency": map[string]any{
 				"mode":        "persistent-local-jsonl",
 				"distributed": false,
@@ -247,6 +250,36 @@ func newServer() (*http.Server, error) {
 				},
 			},
 		})
+	}))
+	mux.HandleFunc("GET /v1/assets/sources", protected(func(writer http.ResponseWriter, _ *http.Request) {
+		catalog, err := assetCatalog(assetRegistryPath)
+		if err != nil {
+			writeJSON(writer, http.StatusBadRequest, errorResponse(
+				"ASSET_REGISTRY_UNAVAILABLE", err.Error(), false, "configuration",
+			))
+			return
+		}
+		writeJSON(writer, http.StatusOK, catalog.Metadata())
+	}))
+	mux.HandleFunc("POST /v1/assets/context", protected(func(writer http.ResponseWriter, request *http.Request) {
+		defer request.Body.Close()
+		var input assets.ContextRequest
+		decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, 1<<20))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&input); err != nil {
+			writeJSON(writer, http.StatusBadRequest, errorResponse(
+				"INVALID_ASSET_CONTEXT", "invalid asset context request", false, "validation",
+			))
+			return
+		}
+		catalog, err := assetCatalog(assetRegistryPath)
+		if err != nil {
+			writeJSON(writer, http.StatusBadRequest, errorResponse(
+				"ASSET_REGISTRY_UNAVAILABLE", err.Error(), false, "configuration",
+			))
+			return
+		}
+		writeJSON(writer, http.StatusOK, assets.ResolveCatalog(catalog, input))
 	}))
 	mux.HandleFunc("POST /v1/commands/execute", protected(func(writer http.ResponseWriter, request *http.Request) {
 		defer request.Body.Close()
@@ -590,6 +623,18 @@ func projectMapPathFromEnvironment() string {
 		return path
 	}
 	return filepath.Join("examples", "project-studio", "project-map.json")
+}
+
+func assetRegistryPathFromEnvironment() string {
+	path := strings.TrimSpace(os.Getenv("AI_KERNEL_ASSET_REGISTRY"))
+	if path != "" {
+		return path
+	}
+	return filepath.Join("examples", "assets", "sources.example.json")
+}
+
+func assetCatalog(path string) (assets.Catalog, error) {
+	return assets.Inspect(path)
 }
 
 func commandTimeoutFromEnvironment() time.Duration {

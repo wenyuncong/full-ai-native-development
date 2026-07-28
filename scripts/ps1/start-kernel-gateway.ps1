@@ -45,6 +45,10 @@ Optional execution-evidence Webhook destination. It requires WebhookHmacSecret.
 .PARAMETER ProjectMap
 Optional explicit Project Map JSON. The Studio and AI context endpoint read the
 same map; it is the project-level source of truth.
+
+.PARAMETER AssetRegistry
+Optional explicit source registry. It loads rules and skills from external,
+read-only source projects and never copies their content into this repository.
 #>
 
 [CmdletBinding()]
@@ -65,7 +69,8 @@ param(
     [string]$AuditHmacSecret = "",
     [string]$WebhookUrl = "",
     [string]$WebhookHmacSecret = "",
-    [string]$ProjectMap = ""
+    [string]$ProjectMap = "",
+    [string]$AssetRegistry = ""
 )
 
 Set-StrictMode -Version Latest
@@ -161,6 +166,9 @@ if (([string]::IsNullOrWhiteSpace($WebhookUrl)) -ne ([string]::IsNullOrWhiteSpac
 if (-not [string]::IsNullOrWhiteSpace($ProjectMap) -and -not (Test-Path -LiteralPath $ProjectMap -PathType Leaf)) {
     throw "Project Map was not found: $ProjectMap"
 }
+if (-not [string]::IsNullOrWhiteSpace($AssetRegistry) -and -not (Test-Path -LiteralPath $AssetRegistry -PathType Leaf)) {
+    throw "Asset registry was not found: $AssetRegistry"
+}
 if (-not [string]::IsNullOrWhiteSpace($AuditHmacSecret)) {
     # A signed chain must not silently adopt pre-signature records.
     $auditPath = Join-Path $dataDirectory "audit-signed.jsonl"
@@ -218,6 +226,9 @@ if (-not [string]::IsNullOrWhiteSpace($WebhookUrl)) {
 }
 if (-not [string]::IsNullOrWhiteSpace($ProjectMap)) {
     $environment.AI_KERNEL_PROJECT_MAP = [System.IO.Path]::GetFullPath($ProjectMap)
+}
+if (-not [string]::IsNullOrWhiteSpace($AssetRegistry)) {
+    $environment.AI_KERNEL_ASSET_REGISTRY = [System.IO.Path]::GetFullPath($AssetRegistry)
 }
 
 if ($Foreground) {

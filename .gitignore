@@ -1,6 +1,7 @@
 bin/
 coverage.out
 .env
+config/sources.local.json
 data/
 # Legacy local evidence from the retired federation experiment.
 evidence/federation/
