@@ -470,3 +470,28 @@ func TestGatewayStaticBearerUsesAuthenticatedIdentityAndRateLimit(t *testing.T) 
 		t.Fatalf("rate limit = %d %s", response.Code, response.Body.String())
 	}
 }
+
+func TestGatewayStaticBearerProtectsGovernanceReadEndpoints(t *testing.T) {
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	t.Setenv("AI_KERNEL_AUTH_MODE", "static-bearer")
+	t.Setenv("AI_KERNEL_AUTH_TOKEN", "read-token")
+	t.Setenv("AI_KERNEL_AUTH_SUBJECT", "reader@example.com")
+	t.Setenv("AI_KERNEL_AUTH_TENANT_ID", "tenant-one")
+	t.Setenv("AI_KERNEL_AUTH_ROLES", "developer")
+	server, err := newServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	unauthorized := httptest.NewRecorder()
+	server.Handler.ServeHTTP(unauthorized, httptest.NewRequest(http.MethodGet, "/v1/governance/status", nil))
+	if unauthorized.Code != http.StatusUnauthorized {
+		t.Fatalf("governance without token = %d %s", unauthorized.Code, unauthorized.Body.String())
+	}
+	authorized := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/v1/governance/status", nil)
+	request.Header.Set("Authorization", "Bearer read-token")
+	server.Handler.ServeHTTP(authorized, request)
+	if authorized.Code != http.StatusOK || !bytes.Contains(authorized.Body.Bytes(), []byte(`"identityVerified":true`)) {
+		t.Fatalf("governance with token = %d %s", authorized.Code, authorized.Body.String())
+	}
+}

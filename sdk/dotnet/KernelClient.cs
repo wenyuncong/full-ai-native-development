@@ -8,7 +8,7 @@ public sealed class KernelClient
 {
     private readonly HttpClient _client;
 
-    public KernelClient(string baseUrl, HttpClient? client = null)
+    public KernelClient(string baseUrl, HttpClient? client = null, string? bearerToken = null)
     {
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
@@ -17,6 +17,11 @@ public sealed class KernelClient
         }
         _client = client ?? new HttpClient { BaseAddress = uri };
         if (_client.BaseAddress is null) _client.BaseAddress = uri;
+        if (!string.IsNullOrWhiteSpace(bearerToken))
+        {
+            _client.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearerToken.Trim());
+        }
     }
 
     public Task<JsonDocument> HealthAsync(CancellationToken cancellationToken = default) =>

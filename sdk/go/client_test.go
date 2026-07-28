@@ -12,6 +12,9 @@ import (
 
 func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path != "/healthz" && request.Header.Get("Authorization") != "Bearer sdk-token" {
+			t.Fatalf("authorization = %q", request.Header.Get("Authorization"))
+		}
 		writer.Header().Set("Content-Type", "application/json")
 		switch request.URL.Path {
 		case "/healthz":
@@ -35,7 +38,7 @@ func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := sdk.New(server.URL)
+	client, err := sdk.New(server.URL, sdk.WithBearerToken("sdk-token"))
 	if err != nil {
 		t.Fatal(err)
 	}

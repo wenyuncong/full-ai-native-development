@@ -12,11 +12,12 @@ class KernelApiError(RuntimeError):
 
 
 class KernelClient:
-    def __init__(self, base_url: str, timeout_seconds: int = 15) -> None:
+    def __init__(self, base_url: str, timeout_seconds: int = 15, bearer_token: str = "") -> None:
         if not base_url.startswith(("http://", "https://")):
             raise ValueError("Kernel base URL must use HTTP or HTTPS")
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
+        self.bearer_token = bearer_token.strip()
 
     def health(self) -> dict:
         return self._get("/healthz")
@@ -34,13 +35,13 @@ class KernelClient:
         return self._post("/v1/workflows/execute", request)
 
     def _get(self, path: str) -> dict:
-        return self._send(Request(self.base_url + path, method="GET"))
+        return self._send(Request(self.base_url + path, headers=self._headers(), method="GET"))
 
     def _post(self, path: str, payload: dict) -> dict:
         request = Request(
             self.base_url + path,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers=self._headers({"Content-Type": "application/json"}),
             method="POST",
         )
         return self._send(request)
@@ -52,3 +53,9 @@ class KernelClient:
         except HTTPError as error:
             body = error.read().decode("utf-8")
             raise KernelApiError(f"Kernel API HTTP {error.code}: {body}") from error
+
+    def _headers(self, values: dict | None = None) -> dict:
+        result = dict(values or {})
+        if self.bearer_token:
+            result["Authorization"] = f"Bearer {self.bearer_token}"
+        return result

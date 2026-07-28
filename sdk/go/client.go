@@ -17,8 +17,9 @@ import (
 var ErrInvalidBaseURL = errors.New("kernel base URL must be an absolute HTTP URL")
 
 type Client struct {
-	baseURL    string
-	httpClient *http.Client
+	baseURL     string
+	httpClient  *http.Client
+	bearerToken string
 }
 
 type Option func(*Client)
@@ -28,6 +29,12 @@ func WithHTTPClient(client *http.Client) Option {
 		if client != nil {
 			result.httpClient = client
 		}
+	}
+}
+
+func WithBearerToken(token string) Option {
+	return func(result *Client) {
+		result.bearerToken = strings.TrimSpace(token)
 	}
 }
 
@@ -279,6 +286,9 @@ func (c *Client) post(ctx context.Context, path string, input any, output any) e
 }
 
 func (c *Client) do(request *http.Request, output any) error {
+	if c.bearerToken != "" {
+		request.Header.Set("Authorization", "Bearer "+c.bearerToken)
+	}
 	response, err := c.httpClient.Do(request)
 	if err != nil {
 		return err

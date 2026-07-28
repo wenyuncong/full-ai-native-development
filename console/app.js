@@ -1,4 +1,7 @@
 const $ = (selector) => document.querySelector(selector)
+const tokenStorageKey = "ai-development-kernel.access-token"
+
+$("#access-token").value = sessionStorage.getItem(tokenStorageKey) || ""
 
 function formatTime(value) {
   return value ? new Date(value).toLocaleString("zh-CN", { hour12: false }) : "-"
@@ -81,11 +84,21 @@ function renderHosts(hosts) {
 }
 
 async function request(path, options) {
-  const response = await fetch(path, options)
+  const token = $("#access-token").value.trim()
+  const headers = { ...(options?.headers || {}) }
+  if (token) headers.Authorization = `Bearer ${token}`
+  const response = await fetch(path, { ...options, headers })
   const body = await response.json()
   if (!response.ok) throw new Error(body.message || body.error || "请求失败")
   return body
 }
+
+$("#apply-token").addEventListener("click", () => {
+  const token = $("#access-token").value.trim()
+  if (token) sessionStorage.setItem(tokenStorageKey, token)
+  else sessionStorage.removeItem(tokenStorageKey)
+  refresh()
+})
 
 $("#audit-rows").addEventListener("click", async (event) => {
   const executionId = event.target.dataset.executionId

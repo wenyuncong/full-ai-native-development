@@ -80,7 +80,7 @@ func executeCommand(args []string) error {
 	if len(args) != 2 {
 		return errors.New("execute requires a gateway URL and command JSON file")
 	}
-	client, err := sdk.New(args[0])
+	client, err := kernelClient(args[0])
 	if err != nil {
 		return err
 	}
@@ -103,7 +103,7 @@ func executeWorkflow(args []string) error {
 	if len(args) != 2 {
 		return errors.New("execute-workflow requires a gateway URL and workflow JSON file")
 	}
-	client, err := sdk.New(args[0])
+	client, err := kernelClient(args[0])
 	if err != nil {
 		return err
 	}
@@ -305,7 +305,7 @@ func checkHost(args []string) error {
 	if len(args) != 2 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
 		return errors.New("check-host requires a gateway URL and host id")
 	}
-	client, err := sdk.New(args[0])
+	client, err := kernelClient(args[0])
 	if err != nil {
 		return err
 	}
@@ -346,7 +346,7 @@ func checkAudit(args []string) error {
 	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
 		return errors.New("check-audit requires a gateway URL")
 	}
-	client, err := sdk.New(args[0])
+	client, err := kernelClient(args[0])
 	if err != nil {
 		return err
 	}
@@ -366,6 +366,14 @@ func checkAudit(args []string) error {
 		chain.LegacyRecords,
 	)
 	return nil
+}
+
+func kernelClient(baseURL string) (*sdk.Client, error) {
+	token := strings.TrimSpace(os.Getenv("AI_KERNEL_BEARER_TOKEN"))
+	if token == "" {
+		return sdk.New(baseURL)
+	}
+	return sdk.New(baseURL, sdk.WithBearerToken(token))
 }
 
 func doctor() error {

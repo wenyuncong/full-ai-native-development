@@ -9,13 +9,16 @@ body { margin: 0; }
 button, input { font: inherit; }
 
 .shell { max-width: 1400px; margin: 0 auto; padding: 28px; }
-.topbar, .panel-heading, .health, .summary-grid, .workspace { display: flex; }
+.topbar, .panel-heading, .health, .summary-grid, .workspace, .topbar-actions { display: flex; }
 .topbar { justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5dd; padding-bottom: 20px; }
+.topbar-actions { align-items: end; gap: 10px; }
 .eyebrow { margin: 0 0 6px; color: #55707f; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
 h1, h2, p { margin-top: 0; }
 h1 { margin-bottom: 0; font-size: 26px; }
 h2 { margin: 0; font-size: 16px; }
 .health { align-items: center; gap: 8px; color: #4d5e68; font-weight: 600; }
+.token-field { display: grid; gap: 4px; color: #52636e; font-size: 11px; font-weight: 600; }
+.token-field input { width: 210px; margin: 0; padding: 7px 9px; }
 .health span { width: 10px; height: 10px; background: #d97706; border-radius: 50%; }
 .health.ok span { background: #16865b; }
 .health.error span { background: #c43d34; }
@@ -73,6 +76,8 @@ td { color: #273842; }
 @media (max-width: 780px) {
   .shell { padding: 16px; }
   .topbar, .workspace, .summary-grid { align-items: stretch; flex-direction: column; }
+  .topbar-actions { align-items: stretch; flex-wrap: wrap; }
+  .token-field input { width: 100%; }
   .summary-grid { gap: 8px; }
   .workspace { gap: 12px; }
 }

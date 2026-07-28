@@ -1,0 +1,10 @@
+{
+  "commands": {
+    "demo.echo": {
+      "requiredRoles": ["developer"],
+      "confirmationRequired": false,
+      "rateLimit": 60,
+      "rateWindowSeconds": 60
+    }
+  }
+}

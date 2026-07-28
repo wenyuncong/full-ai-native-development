@@ -7,11 +7,12 @@ export class KernelApiError extends Error {
 }
 
 export class KernelClient {
-  constructor(baseUrl, { fetchImpl = globalThis.fetch } = {}) {
+  constructor(baseUrl, { fetchImpl = globalThis.fetch, bearerToken = "" } = {}) {
     if (!/^https?:\/\//.test(baseUrl)) throw new TypeError("Kernel base URL must use HTTP or HTTPS")
     if (!fetchImpl) throw new TypeError("A fetch implementation is required")
     this.baseUrl = baseUrl.replace(/\/$/, "")
     this.fetch = fetchImpl
+    this.bearerToken = bearerToken.trim()
   }
 
   health() { return this.#get("/healthz") }
@@ -33,6 +34,9 @@ export class KernelClient {
   }
 
   async #send(path, options) {
+    if (this.bearerToken) {
+      options.headers = { ...(options.headers || {}), Authorization: `Bearer ${this.bearerToken}` }
+    }
     const response = await this.fetch(`${this.baseUrl}${path}`, options)
     const body = await response.text()
     if (!response.ok) throw new KernelApiError(response.status, body)

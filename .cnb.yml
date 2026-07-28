@@ -9,9 +9,11 @@ master:
         - name: format-contract-test-vet
           script: |
             set -eu
-            test -z "$(gofmt -l audit bridges cmd contracts kernel policy verifier)"
+            test -z "$(gofmt -l audit auth bridges cmd contracts kernel policy ratelimit sdk verifier webhook)"
             go test ./...
             go vet ./...
             test -f contracts/VERSION
             test -f contracts/compatibility.json
             test -f contracts/openapi/kernel-v0.1.yaml
+            test -f contracts/proto/kernel-v0.2.proto
+            test -f deploy/docker/Dockerfile

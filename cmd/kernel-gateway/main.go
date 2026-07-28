@@ -185,16 +185,19 @@ func newServer() (*http.Server, error) {
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	mux.HandleFunc("GET /v1/capabilities", func(writer http.ResponseWriter, _ *http.Request) {
+	protected := func(handler http.HandlerFunc) http.HandlerFunc {
+		return auth.Require(authenticator, handler, writeAuthenticationError)
+	}
+	mux.HandleFunc("GET /v1/capabilities", protected(func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{"items": service.Capabilities()})
-	})
-	mux.HandleFunc("GET /v1/hosts", func(writer http.ResponseWriter, _ *http.Request) {
+	}))
+	mux.HandleFunc("GET /v1/hosts", protected(func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{"items": hosts})
-	})
-	mux.HandleFunc("GET /v1/audit/chain", func(writer http.ResponseWriter, _ *http.Request) {
+	}))
+	mux.HandleFunc("GET /v1/audit/chain", protected(func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, store.ChainStatus())
-	})
-	mux.HandleFunc("GET /v1/governance/status", func(writer http.ResponseWriter, _ *http.Request) {
+	}))
+	mux.HandleFunc("GET /v1/governance/status", protected(func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{
 			"contractVersion":  "0.2.0",
 			"auditStore":       auditPathFromEnvironment(),
@@ -210,8 +213,8 @@ func newServer() (*http.Server, error) {
 				"distributed": false,
 			},
 		})
-	})
-	mux.HandleFunc("POST /v1/commands/execute", func(writer http.ResponseWriter, request *http.Request) {
+	}))
+	mux.HandleFunc("POST /v1/commands/execute", protected(func(writer http.ResponseWriter, request *http.Request) {
 		defer request.Body.Close()
 		var envelope gateway.Envelope
 		decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, 1<<20))
@@ -236,8 +239,8 @@ func newServer() (*http.Server, error) {
 			"evidence": record.Evidence,
 			"result":   record.Result,
 		})
-	})
-	mux.HandleFunc("POST /v1/workflows/execute", func(writer http.ResponseWriter, request *http.Request) {
+	}))
+	mux.HandleFunc("POST /v1/workflows/execute", protected(func(writer http.ResponseWriter, request *http.Request) {
 		defer request.Body.Close()
 		var workflowRequest workflow.Request
 		decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, 1<<20))
@@ -273,11 +276,11 @@ func newServer() (*http.Server, error) {
 			return
 		}
 		writeJSON(writer, http.StatusOK, result)
-	})
-	mux.HandleFunc("POST /mcp", func(writer http.ResponseWriter, request *http.Request) {
+	}))
+	mux.HandleFunc("POST /mcp", protected(func(writer http.ResponseWriter, request *http.Request) {
 		handleMCP(writer, request, service, workflowExecutor, authenticator)
-	})
-	mux.HandleFunc("GET /v1/audit/", func(writer http.ResponseWriter, request *http.Request) {
+	}))
+	mux.HandleFunc("GET /v1/audit/", protected(func(writer http.ResponseWriter, request *http.Request) {
 		executionID := strings.TrimPrefix(request.URL.Path, "/v1/audit/")
 		record, err := service.FindAudit(executionID)
 		if errors.Is(err, audit.ErrNotFound) {
@@ -299,8 +302,8 @@ func newServer() (*http.Server, error) {
 			return
 		}
 		writeJSON(writer, http.StatusOK, record)
-	})
-	mux.HandleFunc("GET /v1/audit", func(writer http.ResponseWriter, request *http.Request) {
+	}))
+	mux.HandleFunc("GET /v1/audit", protected(func(writer http.ResponseWriter, request *http.Request) {
 		limit := 20
 		if rawLimit := request.URL.Query().Get("limit"); rawLimit != "" {
 			parsedLimit, err := strconv.Atoi(rawLimit)
@@ -316,7 +319,7 @@ func newServer() (*http.Server, error) {
 			limit = parsedLimit
 		}
 		writeJSON(writer, http.StatusOK, map[string]any{"items": service.ListAudit(limit)})
-	})
+	}))
 	mux.Handle("GET /console/", http.StripPrefix("/console/", http.FileServer(http.FS(console.Files()))))
 	mux.HandleFunc("GET /", func(writer http.ResponseWriter, request *http.Request) {
 		if request.URL.Path != "/" {

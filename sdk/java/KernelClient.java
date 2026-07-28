@@ -14,13 +14,19 @@ import java.time.Duration;
 public final class KernelClient {
   private final URI baseUri;
   private final HttpClient client;
+  private final String bearerToken;
 
   public KernelClient(String baseUrl) {
+    this(baseUrl, "");
+  }
+
+  public KernelClient(String baseUrl, String bearerToken) {
     this.baseUri = URI.create(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/");
     if (!"http".equals(baseUri.getScheme()) && !"https".equals(baseUri.getScheme())) {
       throw new IllegalArgumentException("Kernel base URL must use HTTP or HTTPS");
     }
     this.client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    this.bearerToken = bearerToken == null ? "" : bearerToken.trim();
   }
 
   public String health() throws IOException, InterruptedException {
@@ -44,11 +50,11 @@ public final class KernelClient {
   }
 
   private String get(String path) throws IOException, InterruptedException {
-    return send(HttpRequest.newBuilder(baseUri.resolve(path)).GET().build());
+    return send(request(path).GET().build());
   }
 
   private String post(String path, String json) throws IOException, InterruptedException {
-    return send(HttpRequest.newBuilder(baseUri.resolve(path))
+    return send(request(path)
       .header("Content-Type", "application/json")
       .POST(HttpRequest.BodyPublishers.ofString(json))
       .build());
@@ -60,6 +66,12 @@ public final class KernelClient {
       throw new KernelException(response.statusCode(), response.body());
     }
     return response.body();
+  }
+
+  private HttpRequest.Builder request(String path) {
+    HttpRequest.Builder builder = HttpRequest.newBuilder(baseUri.resolve(path));
+    if (!bearerToken.isEmpty()) builder.header("Authorization", "Bearer " + bearerToken);
+    return builder;
   }
 
   public static final class KernelException extends IOException {

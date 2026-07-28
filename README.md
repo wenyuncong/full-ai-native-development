@@ -320,6 +320,9 @@ adapters, domain rules, credentials, or external-project paths.
 - Webhook 默认关闭。只有同时设置 `AI_KERNEL_WEBHOOK_URL` 与 `AI_KERNEL_WEBHOOK_HMAC_SECRET` 才会异步发送已完成的证据事件；调用失败不会改变已经成功的命令结果。
 - 默认 `development` 身份模式仅用于本地示例。生产基线使用 `AI_KERNEL_AUTH_MODE=static-bearer`，由网关写入经验证的 subject、tenant 和 roles，并拒绝请求体冒充身份。JWT/OIDC 应作为部署方的认证器扩展接入，不能以无 JWKS 验证的自制解析替代。
 - `AI_KERNEL_POLICY_FILE` 可将每个活跃命令的角色、确认和限流策略冻结为文件。限流是进程内、按 tenant + subject + command 的窗口计数；当前 JSONL 幂等存储是持久的单节点基线，并非分布式幂等服务。
+- `GET /healthz` 是唯一保持匿名的运行探针；`/v1/*` 和 `/mcp` 在 `static-bearer` 模式下都需要 Bearer Token。Go SDK 使用 `sdk.WithBearerToken(...)`，CLI 使用 `AI_KERNEL_BEARER_TOKEN`，控制台令牌只保存在当前浏览器会话。
+
+单节点容器部署、审计卷与安全配置见 `docs/部署指南.md`，模板位于 `deploy/docker/`。
 
 ## 下一步 / Next Step
 

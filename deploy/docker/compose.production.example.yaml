@@ -1,0 +1,22 @@
+services:
+  kernel-gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    ports:
+      - "8088:8088"
+    environment:
+      AI_KERNEL_AUTH_MODE: static-bearer
+      AI_KERNEL_AUTH_TOKEN: replace-with-a-secret-manager-value
+      AI_KERNEL_AUTH_SUBJECT: kernel-operator
+      AI_KERNEL_AUTH_TENANT_ID: production
+      AI_KERNEL_AUTH_ROLES: developer
+      AI_KERNEL_AUDIT_HMAC_SECRET: replace-with-a-secret-manager-value
+      AI_KERNEL_POLICY_FILE: /app/config/policy.json
+    volumes:
+      - kernel-audit:/app/data
+      - ./policy.production.example.json:/app/config/policy.json:ro
+    restart: unless-stopped
+
+volumes:
+  kernel-audit:

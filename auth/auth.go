@@ -76,6 +76,16 @@ func (StaticBearerAuthenticator) Status() Status {
 	return Status{Mode: "static-bearer", IdentityVerified: true}
 }
 
+func Require(authenticator Authenticator, next http.HandlerFunc, writeError func(http.ResponseWriter, error)) http.HandlerFunc {
+	return func(writer http.ResponseWriter, request *http.Request) {
+		if _, err := authenticator.Authenticate(request); err != nil {
+			writeError(writer, err)
+			return
+		}
+		next(writer, request)
+	}
+}
+
 func splitCSV(value string) []string {
 	raw := strings.Split(value, ",")
 	result := make([]string, 0, len(raw))
