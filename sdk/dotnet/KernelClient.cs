@@ -30,6 +30,8 @@ public sealed class KernelClient
         GetAsync("v1/hosts", cancellationToken);
     public Task<JsonDocument> AuditChainAsync(CancellationToken cancellationToken = default) =>
         GetAsync("v1/audit/chain", cancellationToken);
+    public Task<JsonDocument> AssetSourcesAsync(CancellationToken cancellationToken = default) =>
+        GetAsync("v1/assets/sources", cancellationToken);
     public Task<JsonDocument> ExecuteCommandAsync<T>(T request, CancellationToken cancellationToken = default) =>
         PostAsync("v1/commands/execute", request, cancellationToken);
     public Task<JsonDocument> ExecuteWorkflowAsync<T>(T request, CancellationToken cancellationToken = default) =>

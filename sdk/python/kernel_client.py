@@ -28,6 +28,9 @@ class KernelClient:
     def audit_chain(self) -> dict:
         return self._get("/v1/audit/chain")
 
+    def asset_sources(self) -> dict:
+        return self._get("/v1/assets/sources")
+
     def execute_command(self, request: dict) -> dict:
         return self._post("/v1/commands/execute", request)
 

@@ -18,6 +18,7 @@ export class KernelClient {
   health() { return this.#get("/healthz") }
   hosts() { return this.#get("/v1/hosts") }
   auditChain() { return this.#get("/v1/audit/chain") }
+  assetSources() { return this.#get("/v1/assets/sources") }
   executeCommand(payload) { return this.#post("/v1/commands/execute", payload) }
   executeWorkflow(payload) { return this.#post("/v1/workflows/execute", payload) }
 

@@ -3,5 +3,7 @@ coverage.out
 .env
 config/sources.local.json
 data/
+temp/
+__pycache__/
 # Legacy local evidence from the retired federation experiment.
 evidence/federation/

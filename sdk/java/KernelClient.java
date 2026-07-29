@@ -41,6 +41,10 @@ public final class KernelClient {
     return get("v1/audit/chain");
   }
 
+  public String assetSources() throws IOException, InterruptedException {
+    return get("v1/assets/sources");
+  }
+
   public String executeCommand(String json) throws IOException, InterruptedException {
     return post("v1/commands/execute", json);
   }
