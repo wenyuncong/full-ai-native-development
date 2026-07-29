@@ -69,6 +69,14 @@
       "status": "active"
     },
     {
+      "id": "cap-delivery-board-demo",
+      "name": "独立前后端采用 Demo",
+      "owner": "Delivery Board Demo",
+      "entry": "start-delivery-board-demo.ps1 and http://127.0.0.1:8090/",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
       "id": "cap-workspace-status",
       "name": "独立 SaaS 工作区只读状态",
       "owner": "Standalone SaaS Adapter",
@@ -95,6 +103,15 @@
       "truthRefs": ["truth-project-map", "truth-assets"],
       "capabilityRefs": ["cap-adopter-scaffold"],
       "acceptance": ["生成项目地图、来源配置与 Host 文件", "一条命令验证完整骨架", "不生成领域代码或复制外部规则"]
+    },
+    {
+      "id": "task-delivery-board-demo",
+      "title": "完成独立前后端接入 Demo",
+      "status": "completed",
+      "scope": ["examples/delivery-board", "sdk/go", "scripts/ps1", "scripts/bat"],
+      "truthRefs": ["truth-assets", "truth-runtime"],
+      "capabilityRefs": ["cap-delivery-board-demo"],
+      "acceptance": ["Demo 前端只调用项目后端", "后端使用 Kernel SDK 读取治理与来源", "只读验证返回审计证据"]
     }
   ],
   "evidence": [
@@ -111,6 +128,13 @@
       "reference": "kernel init <directory> then kernel validate <directory>",
       "status": "passed",
       "summary": "独立临时目录已生成 7 个采用基础文件，并通过完整校验"
+    },
+    {
+      "id": "evidence-delivery-board-demo",
+      "kind": "runtime",
+      "reference": "GET /api/status, GET /api/kernel-summary, POST /api/verify",
+      "status": "passed",
+      "summary": "Demo 前后端已启动；页面验证成功并返回受治理只读命令的审计执行证据"
     },
     {
       "id": "evidence-assets",

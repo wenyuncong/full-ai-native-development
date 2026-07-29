@@ -168,6 +168,33 @@ type GovernanceStatus struct {
 	AuditChain       AuditChain   `json:"auditChain"`
 }
 
+type AssetFingerprint struct {
+	Available bool   `json:"available"`
+	Commit    string `json:"commit,omitempty"`
+	Branch    string `json:"branch,omitempty"`
+	Failure   string `json:"failure,omitempty"`
+}
+
+type AssetSkill struct {
+	ID string `json:"id"`
+}
+
+type AssetSource struct {
+	ID          string           `json:"id"`
+	Kind        string           `json:"kind"`
+	Owner       string           `json:"owner,omitempty"`
+	ReadOnly    bool             `json:"readOnly"`
+	Available   bool             `json:"available"`
+	Fingerprint AssetFingerprint `json:"fingerprint"`
+	Failure     string           `json:"failure,omitempty"`
+	Skills      []AssetSkill     `json:"skills"`
+}
+
+type AssetCatalog struct {
+	Version string        `json:"version"`
+	Sources []AssetSource `json:"sources"`
+}
+
 type AuditChain struct {
 	Enabled       bool   `json:"enabled"`
 	Valid         bool   `json:"valid"`
@@ -236,6 +263,14 @@ func (c *Client) AuditChain(ctx context.Context) (AuditChain, error) {
 	var result AuditChain
 	if err := c.get(ctx, "/v1/audit/chain", &result); err != nil {
 		return AuditChain{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) AssetSources(ctx context.Context) (AssetCatalog, error) {
+	var result AssetCatalog
+	if err := c.get(ctx, "/v1/assets/sources", &result); err != nil {
+		return AssetCatalog{}, err
 	}
 	return result, nil
 }

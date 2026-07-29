@@ -317,6 +317,12 @@ sdk/go/         Go HTTP SDK / Go HTTP SDK
 
 `examples/adopter-scaffold/` 说明新项目采用骨架的用途与边界；实际项目使用 `kernel init <directory>` 生成，不需要复制示例目录。
 
+`examples/delivery-board/` 是可直接启动的独立前后端 Demo。它的后端通过 Go SDK 调用 Kernel，前端只调用 Demo 后端，验证动作会返回 Kernel 审计证据：
+
+```powershell
+pwsh .\scripts\ps1\start-delivery-board-demo.ps1
+```
+
 After starting the gateway, open `http://127.0.0.1:8088/console/`. The console calls the Kernel health, capability, audit, and command APIs directly. It does not store business configuration or replace domain-system pages.
 
 ## 可选接入 / Optional Adopters

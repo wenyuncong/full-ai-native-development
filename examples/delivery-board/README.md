@@ -1,0 +1,25 @@
+# 交付看板 Demo
+
+这是一个独立、可启动的前后端 Demo，用来证明新项目如何采用 AI Development Kernel。
+
+## 真相边界
+
+- `kernel-status.json` 是 Demo 项目自有的只读运行态事实。
+- Demo 后端使用 `sdk/go` 调用 Kernel，读取治理、审计链和外部来源摘要。
+- Demo 前端只调用 `/api/*`，不直接调用 Kernel，也不持有外部来源路径或业务规则。
+- 点击“验证项目状态”会执行 `example.workspace.status.read`，并展示 Kernel 生成的审计证据。
+
+## 启动
+
+```powershell
+pwsh .\scripts\ps1\start-delivery-board-demo.ps1
+```
+
+打开 `http://127.0.0.1:8090/`。停止：
+
+```powershell
+pwsh .\scripts\ps1\stop-delivery-board-demo.ps1
+pwsh .\scripts\ps1\stop-kernel-gateway.ps1
+```
+
+一键启动会显式加载本 Demo 的 Host、Project Map 和状态文件，并先校验工作流。若存在被 Git 忽略的 `config/sources.local.json`，会使用其中的只读方法论/AI-OS 来源；否则仍可独立运行，并把外部来源报告为不可用。

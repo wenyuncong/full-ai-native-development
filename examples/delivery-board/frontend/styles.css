@@ -1,0 +1,44 @@
+:root {
+  color: #18212b;
+  background: #eef2f5;
+  font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; }
+.shell { max-width: 1160px; margin: 0 auto; padding: 28px; }
+.topbar, .heading, .summary, .grid { display: flex; }
+.topbar { align-items: center; justify-content: space-between; border-bottom: 1px solid #cbd5dd; padding-bottom: 20px; }
+.topbar p { margin: 0 0 6px; color: #55707f; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+h1, h2 { margin: 0; }
+h1 { font-size: 26px; }
+h2 { font-size: 16px; }
+.health { color: #63737d; font-weight: 600; }
+.health.ok { color: #176746; }
+.health.error { color: #b33a31; }
+.summary { gap: 16px; margin: 20px 0; }
+.summary article { flex: 1; min-width: 0; border-left: 3px solid #1f6f78; background: #fff; padding: 16px; }
+.summary span { display: block; color: #63737d; font-size: 13px; }
+.summary strong { display: block; margin-top: 8px; overflow: hidden; font-size: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.grid { gap: 16px; margin-top: 16px; }
+.grid > .panel { flex: 1; min-width: 0; }
+.panel { border: 1px solid #d8e0e5; background: #fff; }
+.heading { min-height: 54px; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #e4e9ec; }
+.heading span { color: #63737d; font-size: 12px; }
+dl { margin: 0; padding: 0 16px; }
+dl div, .list article { display: grid; gap: 5px; padding: 13px 0; border-bottom: 1px solid #edf0f2; }
+dl div:last-child, .list article:last-child { border-bottom: 0; }
+dt, .list span, .list small { color: #667781; font-size: 12px; }
+dd { margin: 0; color: #24363f; font-weight: 600; }
+.list { padding: 0 16px; }
+.list strong { color: #24363f; font-size: 14px; }
+.verify { padding: 16px; }
+button { width: 100%; border: 1px solid #115861; background: #176c74; color: #fff; padding: 10px; cursor: pointer; font-weight: 700; }
+button:disabled { opacity: .6; cursor: wait; }
+pre { min-height: 150px; max-height: 260px; overflow: auto; margin: 12px 0 0; padding: 12px; background: #15232b; color: #dce9ed; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; }
+@media (max-width: 700px) {
+  .shell { padding: 16px; }
+  .topbar, .summary, .grid { align-items: stretch; flex-direction: column; }
+  .summary { gap: 8px; }
+}

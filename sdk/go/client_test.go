@@ -23,6 +23,8 @@ func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {
 			_, _ = writer.Write([]byte(`{"contractVersion":"0.1.0","commandTimeoutMs":15000,"hosts":[],"auditChain":{"enabled":true,"valid":true,"records":1}}`))
 		case "/v1/audit/chain":
 			_, _ = writer.Write([]byte(`{"enabled":true,"valid":true,"records":1,"latestHash":"abc"}`))
+		case "/v1/assets/sources":
+			_, _ = writer.Write([]byte(`{"version":"0.1.0","sources":[{"id":"methodology","kind":"methodology","readOnly":true,"available":true,"fingerprint":{"available":true,"commit":"abc123"},"skills":[{"id":"ai-runtime-verify"}]}]}`))
 		case "/v1/commands/execute":
 			var command sdk.CommandRequest
 			if err := json.NewDecoder(request.Body).Decode(&command); err != nil {
@@ -55,6 +57,10 @@ func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {
 	chain, err := client.AuditChain(context.Background())
 	if err != nil || !chain.Valid || chain.Records != 1 {
 		t.Fatalf("chain = %#v, err = %v", chain, err)
+	}
+	assets, err := client.AssetSources(context.Background())
+	if err != nil || len(assets.Sources) != 1 || assets.Sources[0].Skills[0].ID != "ai-runtime-verify" {
+		t.Fatalf("assets = %#v, err = %v", assets, err)
 	}
 	response, err := client.ExecuteCommand(context.Background(), sdk.CommandRequest{
 		Command:        "example.status.read",

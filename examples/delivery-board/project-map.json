@@ -1,0 +1,85 @@
+{
+  "version": "0.1.0",
+  "projectId": "delivery-board-demo",
+  "name": "交付看板 Demo",
+  "summary": "独立前后端 Demo：领域状态归项目所有，后端通过 Kernel SDK 读取治理和来源，验证动作产生审计证据。",
+  "repositoryRoot": "../..",
+  "updatedAt": "2026-07-29T00:00:00Z",
+  "goals": [
+    {
+      "id": "goal-safe-adoption",
+      "title": "证明独立项目可在不复制外部真相的前提下接入 Kernel",
+      "acceptance": ["前端只调用项目后端", "后端使用 Kernel SDK", "只读验证返回审计证据"],
+      "status": "completed"
+    }
+  ],
+  "truths": [
+    {
+      "id": "truth-project-status",
+      "name": "项目运行状态",
+      "owner": "Delivery Board backend",
+      "location": "examples/delivery-board/kernel-status.json",
+      "kind": "domain"
+    },
+    {
+      "id": "truth-kernel-governance",
+      "name": "治理和审计状态",
+      "owner": "AI Development Kernel",
+      "location": "GET /v1/governance/status and GET /v1/audit/chain",
+      "kind": "runtime"
+    },
+    {
+      "id": "truth-methodology-assets",
+      "name": "外部规则与正式 Skill",
+      "owner": "Configured source projects",
+      "location": "GET /v1/assets/sources",
+      "kind": "external-read-only"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "cap-demo-status",
+      "name": "读取项目自有状态",
+      "owner": "Delivery Board backend",
+      "entry": "GET /api/status",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-kernel-summary",
+      "name": "读取 Kernel 治理摘要",
+      "owner": "Delivery Board backend via Go SDK",
+      "entry": "GET /api/kernel-summary",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-verify-status",
+      "name": "受治理的状态验证",
+      "owner": "Kernel Host",
+      "entry": "POST /api/verify",
+      "risk": "L0",
+      "status": "active"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-demo",
+      "title": "运行独立前后端接入 Demo",
+      "status": "completed",
+      "scope": ["examples/delivery-board", "sdk/go", "scripts/ps1"],
+      "truthRefs": ["truth-project-status", "truth-kernel-governance", "truth-methodology-assets"],
+      "capabilityRefs": ["cap-demo-status", "cap-kernel-summary", "cap-verify-status"],
+      "acceptance": ["页面展示项目状态、来源与治理摘要", "验证按钮产生 Kernel 审计证据", "不修改 GERP、AI-OS 或方法论项目"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-demo-runtime",
+      "kind": "runtime",
+      "reference": "GET /api/status, GET /api/kernel-summary, POST /api/verify",
+      "status": "passed",
+      "summary": "本地前后端已启动；项目状态、Kernel 来源摘要与只读验证均已通过，并返回审计执行证据。"
+    }
+  ]
+}

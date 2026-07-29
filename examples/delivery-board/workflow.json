@@ -1,0 +1,11 @@
+{
+  "workflowId": "delivery-board.readiness",
+  "version": "0.1.0",
+  "steps": [
+    {
+      "stepId": "read-owned-status",
+      "command": "example.workspace.status.read",
+      "payload": {}
+    }
+  ]
+}

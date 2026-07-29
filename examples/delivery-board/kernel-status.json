@@ -1,0 +1,7 @@
+{
+  "service": "ready",
+  "revision": "demo-v0.1.0",
+  "environment": "local",
+  "release": "development",
+  "updatedAt": "2026-07-29T00:00:00Z"
+}

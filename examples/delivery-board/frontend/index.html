@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>交付看板 Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p>DELIVERY BOARD DEMO</p>
+          <h1>项目交付看板</h1>
+        </div>
+        <div id="health" class="health">读取中</div>
+      </header>
+      <section class="summary" aria-label="项目摘要">
+        <article><span>项目状态</span><strong id="service">-</strong></article>
+        <article><span>运行环境</span><strong id="environment">-</strong></article>
+        <article><span>审计链</span><strong id="audit">-</strong></article>
+        <article><span>外部来源</span><strong id="source-count">-</strong></article>
+      </section>
+      <section class="grid">
+        <section class="panel">
+          <div class="heading"><h2>项目自有状态</h2><span id="revision">-</span></div>
+          <dl id="status-list"></dl>
+        </section>
+        <section class="panel">
+          <div class="heading"><h2>只读外部来源</h2><span>来源指纹</span></div>
+          <div id="sources" class="list"></div>
+        </section>
+      </section>
+      <section class="grid">
+        <section class="panel">
+          <div class="heading"><h2>接入 Host</h2><span id="host-count">-</span></div>
+          <div id="hosts" class="list"></div>
+        </section>
+        <section class="panel">
+          <div class="heading"><h2>受治理验证</h2><span>只读</span></div>
+          <div class="verify">
+            <button id="verify" type="button">验证项目状态</button>
+            <pre id="evidence">尚未执行</pre>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
