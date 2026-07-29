@@ -70,8 +70,8 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `AI Development Kernel CLI
 
 Usage:
-  kernel init <directory>       Create an independent Host and Workflow skeleton.
-  kernel validate <directory>   Validate the generated Host and Workflow JSON.
+  kernel init <directory>       Create an independent Kernel adopter scaffold.
+  kernel validate <directory>   Validate the Project Map, source registry, Host, and Workflow.
   kernel validate-host <file>   Validate one explicit Host manifest.
   kernel check-host <url> <id>  Verify one Host is loaded by a live Kernel.
   kernel check-audit <url>      Verify the live local audit chain state.
@@ -264,6 +264,107 @@ func initProject(args []string) error {
 		return err
 	}
 	files := map[string]string{
+		"AGENTS.md": "# Kernel Adopter Rules\n\n" +
+			"## Start Here\n\n" +
+			"1. Read `project-map.json`.\n" +
+			"2. Run `kernel validate .`.\n" +
+			"3. Configure external methodology and runtime roots in `config/sources.local.json`.\n" +
+			"4. Use `kernel resolve-context config/sources.local.json --task \"<task>\"` before changing code.\n\n" +
+			"## Boundaries\n\n" +
+			"- This project owns its domain facts, data, code, and release decisions.\n" +
+			"- External rules and skills remain read-only source assets.\n" +
+			"- Kernel Host pages, adapters, and prompts do not become a second source of business truth.\n" +
+			"- Every change needs declared scope, verification, and Git evidence.\n",
+		".gitignore": `config/sources.local.json
+data/
+`,
+		"project-map.json": `{
+  "version": "0.1.0",
+  "projectId": "replace-with-project-id",
+  "name": "Replace with project name",
+  "summary": "Describe the product outcome, domain truth, and first governed capability.",
+  "repositoryRoot": ".",
+  "updatedAt": "2026-07-28T00:00:00Z",
+  "goals": [
+    {
+      "id": "goal-first-capability",
+      "title": "Deliver one safe, verifiable capability",
+      "acceptance": ["Project Map validates", "Read-only capability is verifiable", "Git evidence is recorded"],
+      "status": "planned"
+    }
+  ],
+  "truths": [
+    {
+      "id": "truth-project-map",
+      "name": "Project scope and delivery state",
+      "owner": "Project owner",
+      "location": "project-map.json",
+      "kind": "configuration"
+    },
+    {
+      "id": "truth-domain",
+      "name": "Replace with domain source of truth",
+      "owner": "Domain project",
+      "location": "Replace with authoritative service, configuration, or database boundary",
+      "kind": "domain"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "cap-status-read",
+      "name": "Read project status",
+      "owner": "Project adapter",
+      "entry": "replace.status.read",
+      "risk": "L0",
+      "status": "planned"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-adopt-kernel",
+      "title": "Adopt the Kernel scaffold",
+      "status": "planned",
+      "scope": ["project-map.json", "kernel-host.json", "kernel-workflow.json", "config/"],
+      "truthRefs": ["truth-project-map", "truth-domain"],
+      "capabilityRefs": ["cap-status-read"],
+      "acceptance": ["Validate scaffold", "Configure read-only sources", "Implement the project's own adapter"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-scaffold",
+      "kind": "validation",
+      "reference": "kernel validate .",
+      "status": "planned",
+      "summary": "Replace with real validation and runtime evidence."
+    }
+  ]
+}
+`,
+		"config/sources.example.json": `{
+  "version": "0.1.0",
+  "sources": [
+    {
+      "id": "enterprise-methodology",
+      "kind": "methodology",
+      "root": "${AI_KERNEL_METHODOLOGY_ROOT}",
+      "manifest": "skills/SKILL_MANIFEST.json",
+      "rules": ["AGENTS.md", "rules/AGENTS.md"],
+      "readOnly": true,
+      "owner": "Enterprise Dream System"
+    },
+    {
+      "id": "ai-os-runtime",
+      "kind": "runtime",
+      "root": "${AI_KERNEL_AIOS_ROOT}",
+      "rules": ["AGENTS.md"],
+      "skillEntrypoints": ["agent-studio/SKILL.md"],
+      "readOnly": true,
+      "owner": "AI-OS"
+    }
+  ]
+}
+`,
 		"kernel-host.json": `{
   "hostId": "replace.with.your.host",
   "version": "0.1.0",
@@ -291,18 +392,23 @@ func initProject(args []string) error {
   ]
 }
 `,
-		"README.md": `# Kernel Host
-
-This project is an independent AI Development Kernel adopter.
-
-Run:
-
-` + "```powershell\nkernel validate .\n```\n",
+		"README.md": "# Kernel Adopter\n\n" +
+			"这是一个独立项目的 AI Development Kernel 基础骨架。\n\n" +
+			"它不复制外部方法论、AI-OS 或任何领域项目的业务真相。请先在本项目实现自己的领域服务或适配器，再将已验证能力声明到 `kernel-host.json`。\n\n" +
+			"## First Steps\n\n" +
+			"1. 将 `config/sources.example.json` 复制为 `config/sources.local.json`，填入本机只读来源路径。\n" +
+			"2. 修改 `project-map.json`，填写项目目标、领域真相与第一项能力。\n" +
+			"3. 修改 `kernel-host.json` 和 `kernel-workflow.json`，只声明已经存在且可验证的能力。\n" +
+			"4. 执行：\n\n" +
+			"```powershell\nkernel validate .\nkernel inspect-assets .\\config\\sources.local.json\nkernel resolve-context .\\config\\sources.local.json --task \"Describe the next project task\"\n```\n",
 	}
 	if err := os.MkdirAll(target, 0o755); err != nil {
 		return err
 	}
 	for name, content := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(target, name)), 0o755); err != nil {
+			return err
+		}
 		if err := os.WriteFile(filepath.Join(target, name), []byte(content), 0o644); err != nil {
 			return err
 		}
@@ -317,6 +423,22 @@ func validateProject(args []string) error {
 	}
 	target, err := filepath.Abs(args[0])
 	if err != nil {
+		return err
+	}
+	projectMapPath := filepath.Join(target, "project-map.json")
+	if _, err := os.Stat(projectMapPath); err == nil {
+		if _, err := projectmodel.Load(projectMapPath); err != nil {
+			return fmt.Errorf("project-map.json: %w", err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	sourceRegistryPath := filepath.Join(target, "config", "sources.example.json")
+	if _, err := os.Stat(sourceRegistryPath); err == nil {
+		if _, err := assets.LoadRegistry(sourceRegistryPath); err != nil {
+			return fmt.Errorf("config/sources.example.json: %w", err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	hostManifestPath, err := projectFile(target, "kernel-host.json", "host-manifest.json")
@@ -358,7 +480,7 @@ func validateProject(args []string) error {
 			return fmt.Errorf("kernel-workflow.json: command %q is not declared by kernel-host.json", step["command"])
 		}
 	}
-	fmt.Printf("Kernel project validation passed: %s\n", target)
+	fmt.Printf("Kernel adopter validation passed: %s\n", target)
 	return nil
 }
 

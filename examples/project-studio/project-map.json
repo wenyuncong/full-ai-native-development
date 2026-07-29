@@ -61,6 +61,14 @@
       "status": "active"
     },
     {
+      "id": "cap-adopter-scaffold",
+      "name": "独立项目采用脚手架",
+      "owner": "Kernel CLI",
+      "entry": "kernel init <directory> and kernel validate <directory>",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
       "id": "cap-workspace-status",
       "name": "独立 SaaS 工作区只读状态",
       "owner": "Standalone SaaS Adapter",
@@ -78,6 +86,15 @@
       "truthRefs": ["truth-project-map", "truth-assets", "truth-runtime", "truth-git"],
       "capabilityRefs": ["cap-project-map", "cap-assets", "cap-workspace-status"],
       "acceptance": ["项目地图与来源 API 通过验证", "Studio 可展示真实来源和 Git 指纹", "Go 测试、契约检查、运行态 API 通过"]
+    },
+    {
+      "id": "task-adopter-scaffold",
+      "title": "完成独立项目采用脚手架",
+      "status": "completed",
+      "scope": ["cmd/kernel", "examples/adopter-scaffold", "README.md"],
+      "truthRefs": ["truth-project-map", "truth-assets"],
+      "capabilityRefs": ["cap-adopter-scaffold"],
+      "acceptance": ["生成项目地图、来源配置与 Host 文件", "一条命令验证完整骨架", "不生成领域代码或复制外部规则"]
     }
   ],
   "evidence": [
@@ -87,6 +104,13 @@
       "reference": "go test ./projectmodel",
       "status": "passed",
       "summary": "项目地图结构、引用与路径校验已通过"
+    },
+    {
+      "id": "evidence-adopter-scaffold",
+      "kind": "runtime",
+      "reference": "kernel init <directory> then kernel validate <directory>",
+      "status": "passed",
+      "summary": "独立临时目录已生成 7 个采用基础文件，并通过完整校验"
     },
     {
       "id": "evidence-assets",

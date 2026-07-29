@@ -151,6 +151,32 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 
 命令执行默认最多等待 15 秒。可通过 `AI_KERNEL_COMMAND_TIMEOUT_SECONDS` 设置为 1-60 秒；超时和目标不可达会返回可重试的 `TARGET_UNAVAILABLE`。
 
+## 新项目采用 / Adopt in a New Project
+
+任何新项目先使用其成熟技术栈实现自己的领域能力，再用 Kernel 统一接入、验证和交付证据。不要把这个仓库误当成要求所有项目改用 Go、统一数据库或重写前后端的模板。
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel init .\my-new-project
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel validate .\my-new-project
+```
+
+`kernel init` 生成的是语言无关的采用骨架：
+
+- `project-map.json`：目标、领域真相引用、能力、任务与证据。
+- `config/sources.example.json`：外部方法论/AI-OS 的只读来源占位。
+- `kernel-host.json`、`kernel-workflow.json`：项目已经实现且可验证的能力声明。
+- `AGENTS.md`：项目级边界，防止 AI、页面或适配器复制业务真相。
+
+先把 `config/sources.example.json` 复制为被 Git 忽略的 `config/sources.local.json`，再填入本机来源路径。随后以项目自己的任务解析上下文：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel resolve-context `
+  .\config\sources.local.json `
+  --task "Describe the first safe project capability"
+```
+
+`kernel validate .` 会一并校验 Project Map、来源注册表、Host 清单和工作流引用；它不要求来源项目存在，因此新项目可离线初始化、按需接入。
+
 显式启用 AI-OS 只读示例 Bridge：
 
 ```powershell
@@ -288,6 +314,8 @@ sdk/go/         Go HTTP SDK / Go HTTP SDK
 ```
 
 网关启动后访问 `http://127.0.0.1:8088/console/`。控制台直接调用 Kernel 的健康、能力、审计和命令接口，不保存业务配置，也不替代领域系统页面。
+
+`examples/adopter-scaffold/` 说明新项目采用骨架的用途与边界；实际项目使用 `kernel init <directory>` 生成，不需要复制示例目录。
 
 After starting the gateway, open `http://127.0.0.1:8088/console/`. The console calls the Kernel health, capability, audit, and command APIs directly. It does not store business configuration or replace domain-system pages.
 

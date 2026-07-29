@@ -19,6 +19,16 @@ func TestInitThenValidateIndependentProject(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(target, "kernel-host.json")); err != nil {
 		t.Fatalf("host manifest: %v", err)
 	}
+	for _, path := range []string{
+		"AGENTS.md",
+		"project-map.json",
+		filepath.Join("config", "sources.example.json"),
+		".gitignore",
+	} {
+		if _, err := os.Stat(filepath.Join(target, path)); err != nil {
+			t.Fatalf("scaffold file %s: %v", path, err)
+		}
+	}
 }
 
 func TestValidateRejectsUndeclaredWorkflowCommand(t *testing.T) {
@@ -74,6 +84,19 @@ func TestValidateAcceptsIndependentExampleFileNames(t *testing.T) {
 	}
 	if err := validateProject([]string{target}); err != nil {
 		t.Fatalf("validate independent example names: %v", err)
+	}
+}
+
+func TestValidateRejectsInvalidGeneratedProjectMap(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(target, "project-map.json"), []byte(`{"version":"0.1.0"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateProject([]string{target}); err == nil {
+		t.Fatal("expected invalid Project Map failure")
 	}
 }
 
