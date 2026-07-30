@@ -200,7 +200,7 @@ AI 或智能体开始某个已声明任务前，使用任务包命令读取该�
   --output .\evidence\runtime\task-adopt-kernel.json
 ```
 
-来源未配置时仍会返回 Project Map 中的任务范围；来源配置后，正式规则与 Skill 会附带来源和 Git 指纹。追加 `--gateway` 后，任务包还会提供只读运行态快照：Host 是否加载、各声明能力是否激活/策略对齐、审计链是否健康；任何异常都会写入 `runtime.blockers`。任务包是 AI 的受控输入，不等于执行授权；命令执行仍必须通过 Host、策略、确认和审计。
+来源未配置时仍会返回 Project Map 中的任务范围；来源配置后，正式规则与 Skill 会附带来源和 Git 指纹。任务包只保留项目摘要与当前 `task-id` 的真相、能力和验收条件，不携带其他任务。需要把项目能力关联到受治理命令时，在该能力上声明可选 `hostCommand`，它必须存在于项目 Host 清单。追加 `--gateway` 后，任务包只检查当前任务引用的 `hostCommand`：Host 是否加载、命令是否激活/策略对齐、审计链是否健康；任何异常都会写入 `runtime.blockers`。任务包是 AI 的受控输入，不等于执行授权；命令执行仍必须通过 Host、策略、确认和审计。
 
 显式启用 AI-OS 只读示例 Bridge：
 

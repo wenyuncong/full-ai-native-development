@@ -1,5 +1,5 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "projectId": "ai-development-kernel-demo",
   "name": "全 AI 开发架构 Demo",
   "summary": "用来源注册表和项目地图，让需求方、AI 与工程运行时共享外部权威规则、目标、能力、任务和证据。",
@@ -162,7 +162,7 @@
       "scope": ["cmd/kernel", "assets", "projectmodel", "examples/adopter-scaffold"],
       "truthRefs": ["truth-project-map", "truth-assets", "truth-git"],
       "capabilityRefs": ["cap-project-map", "cap-assets", "cap-task-package"],
-      "acceptance": ["按 task-id 精确读取任务范围", "只返回该任务声明的真相与能力", "可按需加载带来源证据的正式规则与 Skill", "可选运行态快照明确 Host、策略、审计链与阻塞项"]
+      "acceptance": ["按 task-id 精确读取任务范围", "只返回项目摘要和该任务声明的真相与能力", "可按需加载带来源证据的正式规则与 Skill", "可选运行态快照只检查任务关联的 Host 命令、策略、审计链与阻塞项"]
     }
   ],
   "evidence": [
@@ -220,7 +220,7 @@
       "kind": "test",
       "reference": "go test ./cmd/kernel and kernel prepare-task <adopter> --task <task-id>",
       "status": "passed",
-      "summary": "任务包已覆盖已声明任务、真相、能力、只读来源规则/Skill 与可选运行态阻塞快照"
+      "summary": "任务包已覆盖任务范围隔离、hostCommand 映射、只读来源规则/Skill 与按任务命令过滤的运行态阻塞快照"
     }
   ]
 }

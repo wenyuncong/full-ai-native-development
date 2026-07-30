@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -98,6 +99,30 @@ func TestValidateRejectsInvalidGeneratedProjectMap(t *testing.T) {
 	}
 	if err := validateProject([]string{target}); err == nil {
 		t.Fatal("expected invalid Project Map failure")
+	}
+}
+
+func TestValidateRejectsCapabilityHostCommandOutsideHostManifest(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(target, "project-map.json")
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid := strings.Replace(
+		string(content),
+		`"hostCommand": "replace.status.read"`,
+		`"hostCommand": "missing.command"`,
+		1,
+	)
+	if err := os.WriteFile(path, []byte(invalid), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateProject([]string{target}); err == nil {
+		t.Fatal("expected undeclared host command failure")
 	}
 }
 
@@ -233,6 +258,18 @@ func TestBuildTaskPackageUsesDeclaredTaskAndReadOnlySourceContext(t *testing.T) 
 	if result.Task.ID != "task-adopt-kernel" || len(result.Truths) != 2 || len(result.Capabilities) != 1 {
 		t.Fatalf("task package scope = %#v", result)
 	}
+	if result.Project.ProjectID != "replace-with-project-id" {
+		t.Fatalf("project summary = %#v", result.Project)
+	}
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encoded), `"goals"`) ||
+		strings.Contains(string(encoded), `"evidence"`) ||
+		strings.Contains(string(encoded), `"tasks"`) {
+		t.Fatalf("task package leaked unrelated Project Map sections: %s", encoded)
+	}
 	if !result.Sources.Configured || result.Sources.Available != 1 ||
 		len(result.Context.SelectedSkills) != 1 ||
 		result.Context.SelectedSkills[0].Content != "# Task skill" {
@@ -282,6 +319,104 @@ func TestBuildTaskPackageAddsReadyRuntimeSnapshot(t *testing.T) {
 		!result.Runtime.Host.Capabilities[0].Active ||
 		!result.Runtime.Host.Capabilities[0].PolicyAligned {
 		t.Fatalf("runtime capabilities = %#v", result.Runtime.Host.Capabilities)
+	}
+}
+
+func TestBuildTaskPackageRuntimeOnlyIncludesMappedHostCommand(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	hostPath := filepath.Join(target, "kernel-host.json")
+	hostContent, err := os.ReadFile(hostPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expandedHost := strings.Replace(
+		string(hostContent),
+		`    }
+  ]
+}`,
+		`    },
+    {
+      "command": "replace.other.read",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["developer"],
+      "confirmationRequired": false,
+      "evidenceLevel": "L1"
+    }
+  ]
+}`,
+		1,
+	)
+	if err := os.WriteFile(hostPath, []byte(expandedHost), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/hosts":
+			_, _ = writer.Write([]byte(`{"items":[{"hostId":"replace.with.your.host","version":"0.1.0","capabilities":[{"command":"replace.status.read","active":true,"owner":"replace.with.your.host","riskLevel":"L0","policyAligned":true},{"command":"replace.other.read","active":true,"owner":"replace.with.your.host","riskLevel":"L0","policyAligned":true}]}]}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":true,"records":3}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	result, err := buildTaskPackage(target, "task-adopt-kernel", nil, server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Runtime == nil || len(result.Runtime.Host.Capabilities) != 1 ||
+		result.Runtime.Host.Capabilities[0].Command != "replace.status.read" {
+		t.Fatalf("runtime capabilities = %#v", result.Runtime)
+	}
+}
+
+func TestBuildTaskPackageWithoutHostCommandStillChecksAudit(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(target, "project-map.json")
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	withoutHostCommand := strings.Replace(
+		string(content),
+		`      "hostCommand": "replace.status.read",`+"\n",
+		"",
+		1,
+	)
+	if err := os.WriteFile(path, []byte(withoutHostCommand), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":false,"failure":"hash mismatch"}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	result, err := buildTaskPackage(target, "task-adopt-kernel", nil, server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Runtime == nil || result.Runtime.Host.Required || result.Runtime.Ready ||
+		len(result.Runtime.Blockers) != 1 || result.Runtime.AuditChain == nil {
+		t.Fatalf("runtime = %#v", result.Runtime)
 	}
 }
 

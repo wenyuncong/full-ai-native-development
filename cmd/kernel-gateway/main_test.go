@@ -181,7 +181,7 @@ func TestGatewayServesConsoleAndCapabilities(t *testing.T) {
 	statusRequest := httptest.NewRequest(http.MethodGet, "/v1/governance/status", nil)
 	statusResponse := httptest.NewRecorder()
 	server.Handler.ServeHTTP(statusResponse, statusRequest)
-	if statusResponse.Code != http.StatusOK || !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"contractVersion":"0.2.0"`)) {
+	if statusResponse.Code != http.StatusOK || !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"contractVersion":"0.3.0"`)) {
 		t.Fatalf("governance status = %d, body = %s", statusResponse.Code, statusResponse.Body.String())
 	}
 	if !bytes.Contains(statusResponse.Body.Bytes(), []byte(`"bridges"`)) {

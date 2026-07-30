@@ -1,7 +1,7 @@
 {
-  "contractVersion": "0.2.0",
+  "contractVersion": "0.3.0",
   "compatibility": {
-    "minimumKernelVersion": "0.2.0",
+    "minimumKernelVersion": "0.3.0",
     "rules": [
       "Patch versions may add optional fields.",
       "Minor versions may add optional schemas or optional fields.",

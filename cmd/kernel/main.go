@@ -17,7 +17,7 @@ import (
 	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
 )
 
-const version = "0.2.0"
+const version = "0.3.0"
 
 type adoptionCheck struct {
 	ID       string `json:"id"`
@@ -50,7 +50,7 @@ type taskPackage struct {
 	Version          string                    `json:"version"`
 	ProjectDirectory string                    `json:"projectDirectory"`
 	PreparedAt       time.Time                 `json:"preparedAt"`
-	Project          projectmodel.Map          `json:"project"`
+	Project          taskProjectSummary        `json:"project"`
 	Task             projectmodel.Task         `json:"task"`
 	Truths           []projectmodel.Truth      `json:"truths"`
 	Capabilities     []projectmodel.Capability `json:"capabilities"`
@@ -58,6 +58,14 @@ type taskPackage struct {
 	Sources          adoptionSourceSummary     `json:"sources"`
 	Context          assets.Context            `json:"context"`
 	Runtime          *taskRuntime              `json:"runtime,omitempty"`
+}
+
+type taskProjectSummary struct {
+	Version   string    `json:"version"`
+	ProjectID string    `json:"projectId"`
+	Name      string    `json:"name"`
+	Summary   string    `json:"summary"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type taskRuntime struct {
@@ -72,6 +80,7 @@ type taskRuntime struct {
 
 type taskRuntimeHost struct {
 	HostID       string                  `json:"hostId"`
+	Required     bool                    `json:"required"`
 	Loaded       bool                    `json:"loaded"`
 	Capabilities []taskRuntimeCapability `json:"capabilities"`
 }
@@ -390,6 +399,7 @@ data/
       "name": "Read project status",
       "owner": "Project adapter",
       "entry": "replace.status.read",
+      "hostCommand": "replace.status.read",
       "risk": "L0",
       "status": "planned"
     }
@@ -509,10 +519,14 @@ func validateProject(args []string) error {
 
 func validateProjectDirectory(target string) error {
 	projectMapPath := filepath.Join(target, "project-map.json")
+	var projectMap projectmodel.Map
+	hasProjectMap := false
 	if _, err := os.Stat(projectMapPath); err == nil {
-		if _, err := projectmodel.Load(projectMapPath); err != nil {
+		projectMap, err = projectmodel.Load(projectMapPath)
+		if err != nil {
 			return fmt.Errorf("project-map.json: %w", err)
 		}
+		hasProjectMap = true
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -531,6 +545,11 @@ func validateProjectDirectory(target string) error {
 	hostManifest, err := host.LoadFile(hostManifestPath)
 	if err != nil {
 		return err
+	}
+	if hasProjectMap {
+		if err := validateProjectHostCommands(projectMap, hostManifest); err != nil {
+			return err
+		}
 	}
 	workflowPath, err := projectFile(target, "kernel-workflow.json", "workflow.json")
 	if err != nil {
@@ -561,6 +580,26 @@ func validateProjectDirectory(target string) error {
 		}
 		if _, found := commands[step["command"].(string)]; !found {
 			return fmt.Errorf("kernel-workflow.json: command %q is not declared by kernel-host.json", step["command"])
+		}
+	}
+	return nil
+}
+
+func validateProjectHostCommands(project projectmodel.Map, manifest host.Manifest) error {
+	declared := make(map[string]struct{}, len(manifest.Capabilities))
+	for _, capability := range manifest.Capabilities {
+		declared[capability.Command] = struct{}{}
+	}
+	for _, capability := range project.Capabilities {
+		if capability.HostCommand == "" {
+			continue
+		}
+		if _, found := declared[capability.HostCommand]; !found {
+			return fmt.Errorf(
+				"project-map.json: capability %q hostCommand %q is not declared by the Host manifest",
+				capability.ID,
+				capability.HostCommand,
+			)
 		}
 	}
 	return nil
@@ -684,10 +723,10 @@ func buildTaskPackage(directory string, taskID string, skillIDs []string, gatewa
 		return taskPackage{}, err
 	}
 	result := taskPackage{
-		Version:          "0.1.0",
+		Version:          "0.3.0",
 		ProjectDirectory: target,
 		PreparedAt:       time.Now().UTC(),
-		Project:          project,
+		Project:          summarizeProject(project),
 		Task:             task,
 		Truths:           taskTruths(project.Truths, task.TruthRefs),
 		Capabilities:     taskCapabilities(project.Capabilities, task.CapabilityRefs),
@@ -727,17 +766,44 @@ func addTaskRuntime(result taskPackage, manifest host.Manifest, gatewayURL strin
 	if strings.TrimSpace(gatewayURL) == "" {
 		return result, nil
 	}
-	result.Runtime = inspectTaskRuntime(gatewayURL, manifest)
+	result.Runtime = inspectTaskRuntime(gatewayURL, manifest, taskHostCommands(result.Capabilities))
 	return result, nil
 }
 
-func inspectTaskRuntime(gatewayURL string, manifest host.Manifest) *taskRuntime {
+func summarizeProject(project projectmodel.Map) taskProjectSummary {
+	return taskProjectSummary{
+		Version:   project.Version,
+		ProjectID: project.ProjectID,
+		Name:      project.Name,
+		Summary:   project.Summary,
+		UpdatedAt: project.UpdatedAt,
+	}
+}
+
+func taskHostCommands(capabilities []projectmodel.Capability) []string {
+	seen := make(map[string]struct{}, len(capabilities))
+	result := make([]string, 0, len(capabilities))
+	for _, capability := range capabilities {
+		if capability.HostCommand == "" {
+			continue
+		}
+		if _, found := seen[capability.HostCommand]; found {
+			continue
+		}
+		seen[capability.HostCommand] = struct{}{}
+		result = append(result, capability.HostCommand)
+	}
+	return result
+}
+
+func inspectTaskRuntime(gatewayURL string, manifest host.Manifest, commands []string) *taskRuntime {
 	runtime := &taskRuntime{
 		Gateway:   strings.TrimSpace(gatewayURL),
 		CheckedAt: time.Now().UTC(),
 		Host: taskRuntimeHost{
 			HostID:       manifest.HostID,
-			Capabilities: declaredRuntimeCapabilities(manifest),
+			Required:     len(commands) > 0,
+			Capabilities: declaredRuntimeCapabilities(manifest, commands),
 		},
 		Blockers: []string{},
 	}
@@ -751,19 +817,21 @@ func inspectTaskRuntime(gatewayURL string, manifest host.Manifest) *taskRuntime 
 		return runtime
 	}
 	runtime.Healthy = true
-	hosts, err := client.Hosts(context.Background())
-	if err != nil {
-		runtime.Blockers = append(runtime.Blockers, "Kernel Host directory is unavailable: "+err.Error())
-	} else if loaded, found := findHost(hosts, manifest.HostID); !found {
-		runtime.Blockers = append(runtime.Blockers, fmt.Sprintf("Host %q is not loaded by the Kernel.", manifest.HostID))
-	} else {
-		runtime.Host.Loaded = true
-		runtime.Host.Capabilities = taskRuntimeCapabilities(manifest, loaded)
-		for _, capability := range runtime.Host.Capabilities {
-			if !capability.Active || !capability.PolicyAligned {
-				runtime.Blockers = append(runtime.Blockers,
-					fmt.Sprintf("Host capability %q is inactive or policy-misaligned.", capability.Command),
-				)
+	if runtime.Host.Required {
+		hosts, err := client.Hosts(context.Background())
+		if err != nil {
+			runtime.Blockers = append(runtime.Blockers, "Kernel Host directory is unavailable: "+err.Error())
+		} else if loaded, found := findHost(hosts, manifest.HostID); !found {
+			runtime.Blockers = append(runtime.Blockers, fmt.Sprintf("Host %q is not loaded by the Kernel.", manifest.HostID))
+		} else {
+			runtime.Host.Loaded = true
+			runtime.Host.Capabilities = taskRuntimeCapabilities(manifest, loaded, commands)
+			for _, capability := range runtime.Host.Capabilities {
+				if !capability.Active || !capability.PolicyAligned {
+					runtime.Blockers = append(runtime.Blockers,
+						fmt.Sprintf("Host capability %q is inactive or policy-misaligned.", capability.Command),
+					)
+				}
 			}
 		}
 	}
@@ -778,13 +846,22 @@ func inspectTaskRuntime(gatewayURL string, manifest host.Manifest) *taskRuntime 
 			runtime.Blockers = append(runtime.Blockers, "Kernel audit chain is invalid: "+chain.Failure)
 		}
 	}
-	runtime.Ready = runtime.Healthy && runtime.Host.Loaded && len(runtime.Blockers) == 0
+	runtime.Ready = runtime.Healthy &&
+		(!runtime.Host.Required || runtime.Host.Loaded) &&
+		len(runtime.Blockers) == 0
 	return runtime
 }
 
-func declaredRuntimeCapabilities(manifest host.Manifest) []taskRuntimeCapability {
-	result := make([]taskRuntimeCapability, 0, len(manifest.Capabilities))
+func declaredRuntimeCapabilities(manifest host.Manifest, commands []string) []taskRuntimeCapability {
+	selected := make(map[string]struct{}, len(commands))
+	for _, command := range commands {
+		selected[command] = struct{}{}
+	}
+	result := make([]taskRuntimeCapability, 0, len(commands))
 	for _, capability := range manifest.Capabilities {
+		if _, found := selected[capability.Command]; !found {
+			continue
+		}
 		result = append(result, taskRuntimeCapability{
 			Command:       capability.Command,
 			RiskLevel:     capability.RiskLevel,
@@ -794,12 +871,12 @@ func declaredRuntimeCapabilities(manifest host.Manifest) []taskRuntimeCapability
 	return result
 }
 
-func taskRuntimeCapabilities(manifest host.Manifest, runtimeHost sdk.Host) []taskRuntimeCapability {
+func taskRuntimeCapabilities(manifest host.Manifest, runtimeHost sdk.Host, commands []string) []taskRuntimeCapability {
 	statuses := make(map[string]sdk.HostCapability, len(runtimeHost.Capabilities))
 	for _, capability := range runtimeHost.Capabilities {
 		statuses[capability.Command] = capability
 	}
-	result := declaredRuntimeCapabilities(manifest)
+	result := declaredRuntimeCapabilities(manifest, commands)
 	for index := range result {
 		status, found := statuses[result[index].Command]
 		if !found {

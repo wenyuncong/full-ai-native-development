@@ -203,7 +203,7 @@ func newServer() (*http.Server, error) {
 	}))
 	mux.HandleFunc("GET /v1/governance/status", protected(func(writer http.ResponseWriter, _ *http.Request) {
 		writeJSON(writer, http.StatusOK, map[string]any{
-			"contractVersion":  "0.2.0",
+			"contractVersion":  "0.3.0",
 			"auditStore":       auditPathFromEnvironment(),
 			"auditChain":       store.ChainStatus(),
 			"capabilities":     service.Capabilities(),

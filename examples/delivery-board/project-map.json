@@ -58,6 +58,7 @@
       "name": "受治理的状态验证",
       "owner": "Kernel Host",
       "entry": "POST /api/verify",
+      "hostCommand": "example.workspace.status.read",
       "risk": "L0",
       "status": "active"
     }

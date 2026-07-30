@@ -42,12 +42,13 @@ type Truth struct {
 }
 
 type Capability struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Owner  string `json:"owner"`
-	Entry  string `json:"entry"`
-	Risk   string `json:"risk"`
-	Status string `json:"status"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Owner       string `json:"owner"`
+	Entry       string `json:"entry"`
+	HostCommand string `json:"hostCommand,omitempty"`
+	Risk        string `json:"risk"`
+	Status      string `json:"status"`
 }
 
 type Task struct {
