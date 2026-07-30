@@ -148,8 +148,8 @@
       "id": "evidence-aios-live-bridge",
       "kind": "runtime",
       "reference": "POST /v1/commands/execute for aios.agent.run.safe",
-      "status": "pending",
-      "summary": "Run after the source AI-OS engine and explicitly configured Kernel gateway are started with the same bridge token."
+      "status": "passed",
+      "summary": "Validated against the source AI-OS runtime and explicitly configured Kernel gateway: Kernel persisted the aios:// target reference and replayed the second command from its own idempotency record."
     }
   ]
 }
