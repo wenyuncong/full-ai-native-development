@@ -26,7 +26,8 @@ AI 或智能体处理某项已声明任务前，可生成任务包：
 ```powershell
 & "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel prepare-task .\my-new-project `
   --task task-adopt-kernel `
+  --gateway http://127.0.0.1:8088 `
   --output .\my-new-project\evidence\runtime\task-adopt-kernel.json
 ```
 
-它只返回任务声明的范围、真相、能力、Git 状态和已配置的只读规则/Skill；不生成领域代码，也不赋予执行权限。
+它只返回任务声明的范围、真相、能力、Git 状态和已配置的只读规则/Skill；追加 `--gateway` 时还会返回 Host、策略和审计链的只读快照及阻塞项。它不生成领域代码，也不赋予执行权限。

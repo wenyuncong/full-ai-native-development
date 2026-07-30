@@ -57,6 +57,32 @@ type taskPackage struct {
 	Git              projectmodel.GitStatus    `json:"git"`
 	Sources          adoptionSourceSummary     `json:"sources"`
 	Context          assets.Context            `json:"context"`
+	Runtime          *taskRuntime              `json:"runtime,omitempty"`
+}
+
+type taskRuntime struct {
+	Gateway    string          `json:"gateway"`
+	CheckedAt  time.Time       `json:"checkedAt"`
+	Healthy    bool            `json:"healthy"`
+	Ready      bool            `json:"ready"`
+	Host       taskRuntimeHost `json:"host"`
+	AuditChain *sdk.AuditChain `json:"auditChain,omitempty"`
+	Blockers   []string        `json:"blockers"`
+}
+
+type taskRuntimeHost struct {
+	HostID       string                  `json:"hostId"`
+	Loaded       bool                    `json:"loaded"`
+	Capabilities []taskRuntimeCapability `json:"capabilities"`
+}
+
+type taskRuntimeCapability struct {
+	Command       string   `json:"command"`
+	RiskLevel     string   `json:"riskLevel"`
+	RequiredRoles []string `json:"requiredRoles"`
+	Active        bool     `json:"active"`
+	PolicyAligned bool     `json:"policyAligned"`
+	Owner         string   `json:"owner,omitempty"`
 }
 
 func main() {
@@ -119,7 +145,7 @@ Usage:
   kernel validate <directory>   Validate the Project Map, source registry, Host, and Workflow.
   kernel verify-adoption <directory> [--gateway <url>] [--output <report.json>]
                                 Generate local or runtime adoption evidence as JSON.
-  kernel prepare-task <directory> --task <task-id> [--skills id,id] [--output <package.json>]
+  kernel prepare-task <directory> --task <task-id> [--skills id,id] [--gateway <url>] [--output <package.json>]
                                 Build one AI-ready task package from Project Map and read-only sources.
   kernel validate-host <file>   Validate one explicit Host manifest.
   kernel check-host <url> <id>  Verify one Host is loaded by a live Kernel.
@@ -590,6 +616,7 @@ func prepareTask(args []string) error {
 	directory := args[0]
 	taskID := ""
 	skillIDs := []string(nil)
+	gatewayURL := ""
 	outputPath := ""
 	for index := 1; index < len(args); index++ {
 		switch args[index] {
@@ -605,6 +632,12 @@ func prepareTask(args []string) error {
 			}
 			skillIDs = strings.Split(args[index+1], ",")
 			index++
+		case "--gateway":
+			if index+1 >= len(args) || strings.TrimSpace(args[index+1]) == "" {
+				return errors.New("--gateway requires a Kernel URL")
+			}
+			gatewayURL = args[index+1]
+			index++
 		case "--output":
 			if index+1 >= len(args) || strings.TrimSpace(args[index+1]) == "" {
 				return errors.New("--output requires a package path")
@@ -618,7 +651,7 @@ func prepareTask(args []string) error {
 	if taskID == "" {
 		return errors.New("--task requires a Project Map task id")
 	}
-	result, err := buildTaskPackage(directory, taskID, skillIDs)
+	result, err := buildTaskPackage(directory, taskID, skillIDs, gatewayURL)
 	if err != nil {
 		return err
 	}
@@ -630,7 +663,7 @@ func prepareTask(args []string) error {
 	return printJSON(result)
 }
 
-func buildTaskPackage(directory string, taskID string, skillIDs []string) (taskPackage, error) {
+func buildTaskPackage(directory string, taskID string, skillIDs []string, gatewayURL string) (taskPackage, error) {
 	target, err := filepath.Abs(directory)
 	if err != nil {
 		return taskPackage{}, err
@@ -645,6 +678,10 @@ func buildTaskPackage(directory string, taskID string, skillIDs []string) (taskP
 	task, found := projectTask(project.Tasks, taskID)
 	if !found {
 		return taskPackage{}, fmt.Errorf("Project Map task %q was not found", taskID)
+	}
+	manifest, err := manifestForProject(target)
+	if err != nil {
+		return taskPackage{}, err
 	}
 	result := taskPackage{
 		Version:          "0.1.0",
@@ -664,7 +701,7 @@ func buildTaskPackage(directory string, taskID string, skillIDs []string) (taskP
 	}
 	registryPath := sourceRegistryPath(target)
 	if registryPath == "" {
-		return result, nil
+		return addTaskRuntime(result, manifest, gatewayURL)
 	}
 	result.Sources = inspectAdoptionSources(target)
 	context, err := assets.Resolve(registryPath, assets.ContextRequest{
@@ -675,7 +712,104 @@ func buildTaskPackage(directory string, taskID string, skillIDs []string) (taskP
 		return taskPackage{}, err
 	}
 	result.Context = context
+	return addTaskRuntime(result, manifest, gatewayURL)
+}
+
+func manifestForProject(directory string) (host.Manifest, error) {
+	path, err := projectFile(directory, "kernel-host.json", "host-manifest.json")
+	if err != nil {
+		return host.Manifest{}, err
+	}
+	return host.LoadFile(path)
+}
+
+func addTaskRuntime(result taskPackage, manifest host.Manifest, gatewayURL string) (taskPackage, error) {
+	if strings.TrimSpace(gatewayURL) == "" {
+		return result, nil
+	}
+	result.Runtime = inspectTaskRuntime(gatewayURL, manifest)
 	return result, nil
+}
+
+func inspectTaskRuntime(gatewayURL string, manifest host.Manifest) *taskRuntime {
+	runtime := &taskRuntime{
+		Gateway:   strings.TrimSpace(gatewayURL),
+		CheckedAt: time.Now().UTC(),
+		Host: taskRuntimeHost{
+			HostID:       manifest.HostID,
+			Capabilities: declaredRuntimeCapabilities(manifest),
+		},
+		Blockers: []string{},
+	}
+	client, err := kernelClient(runtime.Gateway)
+	if err != nil {
+		runtime.Blockers = append(runtime.Blockers, err.Error())
+		return runtime
+	}
+	if err := client.Health(context.Background()); err != nil {
+		runtime.Blockers = append(runtime.Blockers, "Kernel health check failed: "+err.Error())
+		return runtime
+	}
+	runtime.Healthy = true
+	hosts, err := client.Hosts(context.Background())
+	if err != nil {
+		runtime.Blockers = append(runtime.Blockers, "Kernel Host directory is unavailable: "+err.Error())
+	} else if loaded, found := findHost(hosts, manifest.HostID); !found {
+		runtime.Blockers = append(runtime.Blockers, fmt.Sprintf("Host %q is not loaded by the Kernel.", manifest.HostID))
+	} else {
+		runtime.Host.Loaded = true
+		runtime.Host.Capabilities = taskRuntimeCapabilities(manifest, loaded)
+		for _, capability := range runtime.Host.Capabilities {
+			if !capability.Active || !capability.PolicyAligned {
+				runtime.Blockers = append(runtime.Blockers,
+					fmt.Sprintf("Host capability %q is inactive or policy-misaligned.", capability.Command),
+				)
+			}
+		}
+	}
+	chain, err := client.AuditChain(context.Background())
+	if err != nil {
+		runtime.Blockers = append(runtime.Blockers, "Kernel audit chain is unavailable: "+err.Error())
+	} else {
+		runtime.AuditChain = &chain
+		if !chain.Enabled {
+			runtime.Blockers = append(runtime.Blockers, "Kernel audit chain is disabled.")
+		} else if !chain.Valid {
+			runtime.Blockers = append(runtime.Blockers, "Kernel audit chain is invalid: "+chain.Failure)
+		}
+	}
+	runtime.Ready = runtime.Healthy && runtime.Host.Loaded && len(runtime.Blockers) == 0
+	return runtime
+}
+
+func declaredRuntimeCapabilities(manifest host.Manifest) []taskRuntimeCapability {
+	result := make([]taskRuntimeCapability, 0, len(manifest.Capabilities))
+	for _, capability := range manifest.Capabilities {
+		result = append(result, taskRuntimeCapability{
+			Command:       capability.Command,
+			RiskLevel:     capability.RiskLevel,
+			RequiredRoles: append([]string(nil), capability.RequiredRoles...),
+		})
+	}
+	return result
+}
+
+func taskRuntimeCapabilities(manifest host.Manifest, runtimeHost sdk.Host) []taskRuntimeCapability {
+	statuses := make(map[string]sdk.HostCapability, len(runtimeHost.Capabilities))
+	for _, capability := range runtimeHost.Capabilities {
+		statuses[capability.Command] = capability
+	}
+	result := declaredRuntimeCapabilities(manifest)
+	for index := range result {
+		status, found := statuses[result[index].Command]
+		if !found {
+			continue
+		}
+		result[index].Active = status.Active
+		result[index].PolicyAligned = status.PolicyAligned
+		result[index].Owner = status.Owner
+	}
+	return result
 }
 
 func projectTask(tasks []projectmodel.Task, taskID string) (projectmodel.Task, bool) {

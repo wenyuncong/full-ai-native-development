@@ -226,7 +226,7 @@ func TestBuildTaskPackageUsesDeclaredTaskAndReadOnlySourceContext(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	result, err := buildTaskPackage(target, "task-adopt-kernel", []string{"ai-task-decomposer"})
+	result, err := buildTaskPackage(target, "task-adopt-kernel", []string{"ai-task-decomposer"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,8 +245,72 @@ func TestBuildTaskPackageRejectsUnknownTask(t *testing.T) {
 	if err := initProject([]string{target}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := buildTaskPackage(target, "missing-task", nil); err == nil {
+	if _, err := buildTaskPackage(target, "missing-task", nil, ""); err == nil {
 		t.Fatal("expected missing task failure")
+	}
+}
+
+func TestBuildTaskPackageAddsReadyRuntimeSnapshot(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/hosts":
+			_, _ = writer.Write([]byte(`{"items":[{"hostId":"replace.with.your.host","version":"0.1.0","capabilities":[{"command":"replace.status.read","active":true,"owner":"replace.with.your.host","riskLevel":"L0","policyAligned":true}]}]}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":true,"records":3}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	result, err := buildTaskPackage(target, "task-adopt-kernel", nil, server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Runtime == nil || !result.Runtime.Ready || !result.Runtime.Healthy ||
+		!result.Runtime.Host.Loaded || len(result.Runtime.Blockers) != 0 {
+		t.Fatalf("runtime = %#v", result.Runtime)
+	}
+	if len(result.Runtime.Host.Capabilities) != 1 ||
+		!result.Runtime.Host.Capabilities[0].Active ||
+		!result.Runtime.Host.Capabilities[0].PolicyAligned {
+		t.Fatalf("runtime capabilities = %#v", result.Runtime.Host.Capabilities)
+	}
+}
+
+func TestBuildTaskPackageReportsRuntimeBlockers(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/hosts":
+			_, _ = writer.Write([]byte(`{"items":[]}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":false,"failure":"hash mismatch"}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	result, err := buildTaskPackage(target, "task-adopt-kernel", nil, server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Runtime == nil || result.Runtime.Ready || len(result.Runtime.Blockers) != 2 {
+		t.Fatalf("runtime = %#v", result.Runtime)
 	}
 }
 
