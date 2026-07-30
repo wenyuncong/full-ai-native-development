@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "projectId": "ai-development-kernel-demo",
   "name": "全 AI 开发架构 Demo",
   "summary": "用来源注册表和项目地图，让需求方、AI 与工程运行时共享外部权威规则、目标、能力、任务和证据。",
@@ -93,6 +93,14 @@
       "status": "active"
     },
     {
+      "id": "cap-task-package",
+      "name": "AI 任务上下文包",
+      "owner": "Kernel CLI",
+      "entry": "kernel prepare-task <directory> --task <task-id> [--skills id,id]",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
       "id": "cap-workspace-status",
       "name": "独立 SaaS 工作区只读状态",
       "owner": "Standalone SaaS Adapter",
@@ -146,6 +154,15 @@
       "truthRefs": ["truth-project-map", "truth-runtime", "truth-git"],
       "capabilityRefs": ["cap-adopter-scaffold", "cap-adoption-verification"],
       "acceptance": ["离线验收结构化项目骨架", "在线验收 Host 激活、策略对齐和审计链", "生成可留存 JSON 交付证据"]
+    },
+    {
+      "id": "task-ai-task-package",
+      "title": "完成 AI 任务上下文包",
+      "status": "completed",
+      "scope": ["cmd/kernel", "assets", "projectmodel", "examples/adopter-scaffold"],
+      "truthRefs": ["truth-project-map", "truth-assets", "truth-git"],
+      "capabilityRefs": ["cap-project-map", "cap-assets", "cap-task-package"],
+      "acceptance": ["按 task-id 精确读取任务范围", "只返回该任务声明的真相与能力", "可按需加载带来源证据的正式规则与 Skill"]
     }
   ],
   "evidence": [
@@ -197,6 +214,13 @@
       "reference": "go test ./cmd/kernel and kernel verify-adoption examples/delivery-board --gateway http://127.0.0.1:8088",
       "status": "passed",
       "summary": "离线与在线采用验收均已覆盖；在线报告核验 Demo Host 激活、策略对齐与审计链"
+    },
+    {
+      "id": "evidence-task-package",
+      "kind": "test",
+      "reference": "go test ./cmd/kernel and kernel prepare-task <adopter> --task <task-id>",
+      "status": "passed",
+      "summary": "任务包已覆盖已声明任务、真相、能力和只读来源规则/Skill 的精确装配"
     }
   ]
 }

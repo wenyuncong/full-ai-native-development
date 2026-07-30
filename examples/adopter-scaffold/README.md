@@ -20,3 +20,13 @@
 它不会生成 Java 实体、数据库表、Python Agent、前端页面或业务规则。新项目应该继续使用其最适合的成熟技术栈；Kernel 只负责让接入、验证和交付证据一致可控。
 
 项目已经启动 Kernel 并加载自己的 Host 后，可追加 `--gateway http://127.0.0.1:8088`，验证 Host 激活、策略对齐和审计链状态。
+
+AI 或智能体处理某项已声明任务前，可生成任务包：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel prepare-task .\my-new-project `
+  --task task-adopt-kernel `
+  --output .\my-new-project\evidence\runtime\task-adopt-kernel.json
+```
+
+它只返回任务声明的范围、真相、能力、Git 状态和已配置的只读规则/Skill；不生成领域代码，也不赋予执行权限。

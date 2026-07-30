@@ -190,6 +190,17 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 
 这份报告是接入项目自己的交付证据，不会替代领域测试、发布审批或业务验收。
 
+AI 或智能体开始某个已声明任务前，使用任务包命令读取该任务的范围、真相引用、能力入口、Git 状态，以及按需选择的正式规则和 Skill。它不会猜测项目范围，也不会复制来源内容到 Kernel：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel prepare-task . `
+  --task task-adopt-kernel `
+  --skills ai-task-decomposer,ai-runtime-verify `
+  --output .\evidence\runtime\task-adopt-kernel.json
+```
+
+来源未配置时仍会返回 Project Map 中的任务范围；来源配置后，正式规则与 Skill 会附带来源和 Git 指纹。任务包是 AI 的受控输入，不等于执行授权；命令执行仍必须通过 Host、策略、确认和审计。
+
 显式启用 AI-OS 只读示例 Bridge：
 
 ```powershell

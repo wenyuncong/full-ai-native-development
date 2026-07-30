@@ -46,6 +46,19 @@ type adoptionSourceSummary struct {
 	Unavailable  int    `json:"unavailable"`
 }
 
+type taskPackage struct {
+	Version          string                    `json:"version"`
+	ProjectDirectory string                    `json:"projectDirectory"`
+	PreparedAt       time.Time                 `json:"preparedAt"`
+	Project          projectmodel.Map          `json:"project"`
+	Task             projectmodel.Task         `json:"task"`
+	Truths           []projectmodel.Truth      `json:"truths"`
+	Capabilities     []projectmodel.Capability `json:"capabilities"`
+	Git              projectmodel.GitStatus    `json:"git"`
+	Sources          adoptionSourceSummary     `json:"sources"`
+	Context          assets.Context            `json:"context"`
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		usage()
@@ -59,6 +72,8 @@ func main() {
 		err = validateProject(os.Args[2:])
 	case "verify-adoption":
 		err = verifyAdoption(os.Args[2:])
+	case "prepare-task":
+		err = prepareTask(os.Args[2:])
 	case "validate-host":
 		err = validateHost(os.Args[2:])
 	case "check-host":
@@ -104,6 +119,8 @@ Usage:
   kernel validate <directory>   Validate the Project Map, source registry, Host, and Workflow.
   kernel verify-adoption <directory> [--gateway <url>] [--output <report.json>]
                                 Generate local or runtime adoption evidence as JSON.
+  kernel prepare-task <directory> --task <task-id> [--skills id,id] [--output <package.json>]
+                                Build one AI-ready task package from Project Map and read-only sources.
   kernel validate-host <file>   Validate one explicit Host manifest.
   kernel check-host <url> <id>  Verify one Host is loaded by a live Kernel.
   kernel check-audit <url>      Verify the live local audit chain state.
@@ -566,6 +583,136 @@ func verifyAdoption(args []string) error {
 	return nil
 }
 
+func prepareTask(args []string) error {
+	if len(args) < 3 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("prepare-task requires a project directory and --task <task-id>")
+	}
+	directory := args[0]
+	taskID := ""
+	skillIDs := []string(nil)
+	outputPath := ""
+	for index := 1; index < len(args); index++ {
+		switch args[index] {
+		case "--task":
+			if index+1 >= len(args) || strings.TrimSpace(args[index+1]) == "" {
+				return errors.New("--task requires a Project Map task id")
+			}
+			taskID = args[index+1]
+			index++
+		case "--skills":
+			if index+1 >= len(args) {
+				return errors.New("--skills requires comma-separated skill IDs")
+			}
+			skillIDs = strings.Split(args[index+1], ",")
+			index++
+		case "--output":
+			if index+1 >= len(args) || strings.TrimSpace(args[index+1]) == "" {
+				return errors.New("--output requires a package path")
+			}
+			outputPath = args[index+1]
+			index++
+		default:
+			return fmt.Errorf("unknown prepare-task argument %q", args[index])
+		}
+	}
+	if taskID == "" {
+		return errors.New("--task requires a Project Map task id")
+	}
+	result, err := buildTaskPackage(directory, taskID, skillIDs)
+	if err != nil {
+		return err
+	}
+	if outputPath != "" {
+		if err := writeJSONFile(outputPath, result); err != nil {
+			return err
+		}
+	}
+	return printJSON(result)
+}
+
+func buildTaskPackage(directory string, taskID string, skillIDs []string) (taskPackage, error) {
+	target, err := filepath.Abs(directory)
+	if err != nil {
+		return taskPackage{}, err
+	}
+	if err := validateProjectDirectory(target); err != nil {
+		return taskPackage{}, err
+	}
+	project, err := projectmodel.Load(filepath.Join(target, "project-map.json"))
+	if err != nil {
+		return taskPackage{}, err
+	}
+	task, found := projectTask(project.Tasks, taskID)
+	if !found {
+		return taskPackage{}, fmt.Errorf("Project Map task %q was not found", taskID)
+	}
+	result := taskPackage{
+		Version:          "0.1.0",
+		ProjectDirectory: target,
+		PreparedAt:       time.Now().UTC(),
+		Project:          project,
+		Task:             task,
+		Truths:           taskTruths(project.Truths, task.TruthRefs),
+		Capabilities:     taskCapabilities(project.Capabilities, task.CapabilityRefs),
+		Git:              projectmodel.InspectGit(project.RepositoryRoot),
+		Context: assets.Context{
+			Task:           task.Title,
+			Sources:        []assets.SourceStatus{},
+			SelectedSkills: []assets.Skill{},
+			Rules:          []assets.File{},
+		},
+	}
+	registryPath := sourceRegistryPath(target)
+	if registryPath == "" {
+		return result, nil
+	}
+	result.Sources = inspectAdoptionSources(target)
+	context, err := assets.Resolve(registryPath, assets.ContextRequest{
+		Task:     task.Title,
+		SkillIDs: skillIDs,
+	})
+	if err != nil {
+		return taskPackage{}, err
+	}
+	result.Context = context
+	return result, nil
+}
+
+func projectTask(tasks []projectmodel.Task, taskID string) (projectmodel.Task, bool) {
+	for _, task := range tasks {
+		if task.ID == taskID {
+			return task, true
+		}
+	}
+	return projectmodel.Task{}, false
+}
+
+func taskTruths(all []projectmodel.Truth, references []string) []projectmodel.Truth {
+	result := make([]projectmodel.Truth, 0, len(references))
+	for _, reference := range references {
+		for _, truth := range all {
+			if truth.ID == reference {
+				result = append(result, truth)
+				break
+			}
+		}
+	}
+	return result
+}
+
+func taskCapabilities(all []projectmodel.Capability, references []string) []projectmodel.Capability {
+	result := make([]projectmodel.Capability, 0, len(references))
+	for _, reference := range references {
+		for _, capability := range all {
+			if capability.ID == reference {
+				result = append(result, capability)
+				break
+			}
+		}
+	}
+	return result
+}
+
 func inspectAdoption(directory string, gatewayURL string) (adoptionReport, error) {
 	target, err := filepath.Abs(directory)
 	if err != nil {
@@ -679,28 +826,35 @@ func finalizeAdoptionReport(report adoptionReport) adoptionReport {
 }
 
 func inspectAdoptionSources(directory string) adoptionSourceSummary {
+	path := sourceRegistryPath(directory)
+	if path == "" {
+		return adoptionSourceSummary{}
+	}
+	catalog, err := assets.Inspect(path)
+	if err != nil {
+		return adoptionSourceSummary{RegistryPath: path}
+	}
+	summary := adoptionSourceSummary{RegistryPath: path, Configured: true}
+	for _, source := range catalog.Sources {
+		if source.Available {
+			summary.Available++
+		} else {
+			summary.Unavailable++
+		}
+	}
+	return summary
+}
+
+func sourceRegistryPath(directory string) string {
 	for _, path := range []string{
 		filepath.Join(directory, "config", "sources.local.json"),
 		filepath.Join(directory, "config", "sources.example.json"),
 	} {
-		if _, err := os.Stat(path); err != nil {
-			continue
+		if _, err := os.Stat(path); err == nil {
+			return path
 		}
-		catalog, err := assets.Inspect(path)
-		if err != nil {
-			return adoptionSourceSummary{RegistryPath: path}
-		}
-		summary := adoptionSourceSummary{RegistryPath: path, Configured: true}
-		for _, source := range catalog.Sources {
-			if source.Available {
-				summary.Available++
-			} else {
-				summary.Unavailable++
-			}
-		}
-		return summary
 	}
-	return adoptionSourceSummary{}
+	return ""
 }
 
 func findHost(hosts []sdk.Host, hostID string) (sdk.Host, bool) {

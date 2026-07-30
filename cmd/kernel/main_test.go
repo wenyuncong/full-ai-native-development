@@ -191,6 +191,65 @@ func TestVerifyAdoptionRejectsInactiveRuntimeHost(t *testing.T) {
 	}
 }
 
+func TestBuildTaskPackageUsesDeclaredTaskAndReadOnlySourceContext(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	sourceRoot := filepath.Join(t.TempDir(), "methodology")
+	if err := os.MkdirAll(filepath.Join(sourceRoot, "skills", "core", "ai-task-decomposer"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sourceRoot, "AGENTS.md"), []byte("# Methodology rules"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	manifest := `{"officialSkills":[{"name":"ai-task-decomposer","layer":"core","path":"skills/core/ai-task-decomposer/SKILL.md","maturity":"verified","description":"task planning"}]}`
+	if err := os.WriteFile(filepath.Join(sourceRoot, "skills", "SKILL_MANIFEST.json"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sourceRoot, "skills", "core", "ai-task-decomposer", "SKILL.md"), []byte("# Task skill"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	registry := `{
+  "version":"0.1.0",
+  "sources":[{
+    "id":"methodology",
+    "kind":"methodology",
+    "root":"` + filepath.ToSlash(sourceRoot) + `",
+    "manifest":"skills/SKILL_MANIFEST.json",
+    "rules":["AGENTS.md"],
+    "readOnly":true
+  }]
+}`
+	configDirectory := filepath.Join(target, "config")
+	if err := os.WriteFile(filepath.Join(configDirectory, "sources.local.json"), []byte(registry), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := buildTaskPackage(target, "task-adopt-kernel", []string{"ai-task-decomposer"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Task.ID != "task-adopt-kernel" || len(result.Truths) != 2 || len(result.Capabilities) != 1 {
+		t.Fatalf("task package scope = %#v", result)
+	}
+	if !result.Sources.Configured || result.Sources.Available != 1 ||
+		len(result.Context.SelectedSkills) != 1 ||
+		result.Context.SelectedSkills[0].Content != "# Task skill" {
+		t.Fatalf("task package context = %#v", result)
+	}
+}
+
+func TestBuildTaskPackageRejectsUnknownTask(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := buildTaskPackage(target, "missing-task", nil); err == nil {
+		t.Fatal("expected missing task failure")
+	}
+}
+
 func TestCheckHostConfirmsLoadedHost(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("Content-Type", "application/json")
