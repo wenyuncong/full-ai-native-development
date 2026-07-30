@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -97,6 +98,96 @@ func TestValidateRejectsInvalidGeneratedProjectMap(t *testing.T) {
 	}
 	if err := validateProject([]string{target}); err == nil {
 		t.Fatal("expected invalid Project Map failure")
+	}
+}
+
+func TestVerifyAdoptionAcceptsInitializedProjectOffline(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	report, err := inspectAdoption(target, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !report.Passed {
+		t.Fatalf("report = %#v", report)
+	}
+	if len(report.Checks) != 3 {
+		t.Fatalf("checks = %#v", report.Checks)
+	}
+}
+
+func TestVerifyAdoptionRequiresActivePolicyAlignedRuntimeHost(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/hosts":
+			_, _ = writer.Write([]byte(`{"items":[{"hostId":"replace.with.your.host","version":"0.1.0","capabilities":[{"command":"replace.status.read","active":true,"owner":"replace.with.your.host","riskLevel":"L0","policyAligned":true}]}]}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":true,"records":2}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	report, err := inspectAdoption(target, server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !report.Passed || len(report.Checks) != 6 {
+		t.Fatalf("report = %#v", report)
+	}
+	output := filepath.Join(target, "evidence", "adoption.json")
+	if err := writeJSONFile(output, report); err != nil {
+		t.Fatal(err)
+	}
+	content, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored adoptionReport
+	if err := json.Unmarshal(content, &stored); err != nil {
+		t.Fatal(err)
+	}
+	if !stored.Passed || stored.Gateway != server.URL {
+		t.Fatalf("stored = %#v", stored)
+	}
+}
+
+func TestVerifyAdoptionRejectsInactiveRuntimeHost(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/healthz":
+			_, _ = writer.Write([]byte(`{"status":"ok"}`))
+		case "/v1/hosts":
+			_, _ = writer.Write([]byte(`{"items":[{"hostId":"replace.with.your.host","version":"0.1.0","capabilities":[{"command":"replace.status.read","active":false,"owner":"replace.with.your.host","riskLevel":"L0","policyAligned":false}]}]}`))
+		case "/v1/audit/chain":
+			_, _ = writer.Write([]byte(`{"enabled":true,"valid":true,"records":0}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	report, err := inspectAdoption(target, server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Passed {
+		t.Fatalf("expected failed report: %#v", report)
 	}
 }
 

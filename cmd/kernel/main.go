@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/ai-development-kernel/ai-development-kernel/assets"
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
@@ -17,6 +18,33 @@ import (
 )
 
 const version = "0.2.0"
+
+type adoptionCheck struct {
+	ID       string `json:"id"`
+	Required bool   `json:"required"`
+	Passed   bool   `json:"passed"`
+	Summary  string `json:"summary"`
+}
+
+type adoptionReport struct {
+	Version          string                 `json:"version"`
+	ProjectDirectory string                 `json:"projectDirectory"`
+	CheckedAt        time.Time              `json:"checkedAt"`
+	Passed           bool                   `json:"passed"`
+	Gateway          string                 `json:"gateway,omitempty"`
+	Project          projectmodel.Map       `json:"project"`
+	Host             host.Manifest          `json:"host"`
+	Sources          adoptionSourceSummary  `json:"sources"`
+	Git              projectmodel.GitStatus `json:"git"`
+	Checks           []adoptionCheck        `json:"checks"`
+}
+
+type adoptionSourceSummary struct {
+	RegistryPath string `json:"registryPath,omitempty"`
+	Configured   bool   `json:"configured"`
+	Available    int    `json:"available"`
+	Unavailable  int    `json:"unavailable"`
+}
 
 func main() {
 	if len(os.Args) < 2 {
@@ -29,6 +57,8 @@ func main() {
 		err = initProject(os.Args[2:])
 	case "validate":
 		err = validateProject(os.Args[2:])
+	case "verify-adoption":
+		err = verifyAdoption(os.Args[2:])
 	case "validate-host":
 		err = validateHost(os.Args[2:])
 	case "check-host":
@@ -72,6 +102,8 @@ func usage() {
 Usage:
   kernel init <directory>       Create an independent Kernel adopter scaffold.
   kernel validate <directory>   Validate the Project Map, source registry, Host, and Workflow.
+  kernel verify-adoption <directory> [--gateway <url>] [--output <report.json>]
+                                Generate local or runtime adoption evidence as JSON.
   kernel validate-host <file>   Validate one explicit Host manifest.
   kernel check-host <url> <id>  Verify one Host is loaded by a live Kernel.
   kernel check-audit <url>      Verify the live local audit chain state.
@@ -425,6 +457,14 @@ func validateProject(args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := validateProjectDirectory(target); err != nil {
+		return err
+	}
+	fmt.Printf("Kernel adopter validation passed: %s\n", target)
+	return nil
+}
+
+func validateProjectDirectory(target string) error {
 	projectMapPath := filepath.Join(target, "project-map.json")
 	if _, err := os.Stat(projectMapPath); err == nil {
 		if _, err := projectmodel.Load(projectMapPath); err != nil {
@@ -480,8 +520,266 @@ func validateProject(args []string) error {
 			return fmt.Errorf("kernel-workflow.json: command %q is not declared by kernel-host.json", step["command"])
 		}
 	}
-	fmt.Printf("Kernel adopter validation passed: %s\n", target)
 	return nil
+}
+
+func verifyAdoption(args []string) error {
+	if len(args) < 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("verify-adoption requires a project directory")
+	}
+	projectDirectory := args[0]
+	gatewayURL := ""
+	outputPath := ""
+	for index := 1; index < len(args); index++ {
+		switch args[index] {
+		case "--gateway":
+			if index+1 >= len(args) || strings.TrimSpace(args[index+1]) == "" {
+				return errors.New("--gateway requires a Kernel URL")
+			}
+			gatewayURL = args[index+1]
+			index++
+		case "--output":
+			if index+1 >= len(args) || strings.TrimSpace(args[index+1]) == "" {
+				return errors.New("--output requires a report path")
+			}
+			outputPath = args[index+1]
+			index++
+		default:
+			return fmt.Errorf("unknown verify-adoption argument %q", args[index])
+		}
+	}
+	report, err := inspectAdoption(projectDirectory, gatewayURL)
+	if err != nil {
+		return err
+	}
+	if outputPath != "" {
+		if err := writeJSONFile(outputPath, report); err != nil {
+			return err
+		}
+	}
+	if err := printJSON(report); err != nil {
+		return err
+	}
+	if !report.Passed {
+		return errors.New("adoption verification failed")
+	}
+	return nil
+}
+
+func inspectAdoption(directory string, gatewayURL string) (adoptionReport, error) {
+	target, err := filepath.Abs(directory)
+	if err != nil {
+		return adoptionReport{}, err
+	}
+	report := adoptionReport{
+		Version:          "0.1.0",
+		ProjectDirectory: target,
+		CheckedAt:        time.Now().UTC(),
+		Gateway:          strings.TrimSpace(gatewayURL),
+		Checks:           []adoptionCheck{},
+	}
+	if err := validateProjectDirectory(target); err != nil {
+		report.Checks = append(report.Checks, adoptionCheck{
+			ID: "project-structure", Required: true, Passed: false, Summary: err.Error(),
+		})
+		return finalizeAdoptionReport(report), nil
+	}
+	projectMap, err := projectmodel.Load(filepath.Join(target, "project-map.json"))
+	if err != nil {
+		return adoptionReport{}, err
+	}
+	hostPath, err := projectFile(target, "kernel-host.json", "host-manifest.json")
+	if err != nil {
+		return adoptionReport{}, err
+	}
+	manifest, err := host.LoadFile(hostPath)
+	if err != nil {
+		return adoptionReport{}, err
+	}
+	report.Project = projectMap
+	report.Host = manifest
+	report.Git = projectmodel.InspectGit(projectMap.RepositoryRoot)
+	report.Checks = append(report.Checks,
+		adoptionCheck{
+			ID: "project-structure", Required: true, Passed: true,
+			Summary: "Project Map, Host manifest, Workflow, and source registry structure are valid.",
+		},
+		adoptionCheck{
+			ID: "project-git", Required: false, Passed: report.Git.Available,
+			Summary: gitSummary(report.Git),
+		},
+	)
+
+	report.Sources = inspectAdoptionSources(target)
+	report.Checks = append(report.Checks, adoptionCheck{
+		ID:       "external-sources",
+		Required: false,
+		Passed:   report.Sources.RegistryPath != "",
+		Summary:  sourceSummary(report.Sources),
+	})
+	if report.Gateway == "" {
+		return finalizeAdoptionReport(report), nil
+	}
+	client, err := kernelClient(report.Gateway)
+	if err != nil {
+		return adoptionReport{}, err
+	}
+	if err := client.Health(context.Background()); err != nil {
+		report.Checks = append(report.Checks, adoptionCheck{
+			ID: "gateway-health", Required: true, Passed: false, Summary: err.Error(),
+		})
+		return finalizeAdoptionReport(report), nil
+	}
+	report.Checks = append(report.Checks, adoptionCheck{
+		ID: "gateway-health", Required: true, Passed: true, Summary: "Kernel gateway health check passed.",
+	})
+	hosts, err := client.Hosts(context.Background())
+	if err != nil {
+		report.Checks = append(report.Checks, adoptionCheck{
+			ID: "host-runtime", Required: true, Passed: false, Summary: err.Error(),
+		})
+		return finalizeAdoptionReport(report), nil
+	}
+	runtimeHost, found := findHost(hosts, manifest.HostID)
+	if !found {
+		report.Checks = append(report.Checks, adoptionCheck{
+			ID: "host-runtime", Required: true, Passed: false,
+			Summary: fmt.Sprintf("Host %q is not loaded by the Kernel.", manifest.HostID),
+		})
+	} else {
+		inactive := inactiveCapabilities(runtimeHost, manifest)
+		report.Checks = append(report.Checks, adoptionCheck{
+			ID: "host-runtime", Required: true, Passed: len(inactive) == 0,
+			Summary: hostRuntimeSummary(manifest.HostID, inactive),
+		})
+	}
+	chain, err := client.AuditChain(context.Background())
+	if err != nil {
+		report.Checks = append(report.Checks, adoptionCheck{
+			ID: "audit-chain", Required: true, Passed: false, Summary: err.Error(),
+		})
+	} else {
+		report.Checks = append(report.Checks, adoptionCheck{
+			ID: "audit-chain", Required: true, Passed: chain.Enabled && chain.Valid,
+			Summary: auditSummary(chain),
+		})
+	}
+	return finalizeAdoptionReport(report), nil
+}
+
+func finalizeAdoptionReport(report adoptionReport) adoptionReport {
+	report.Passed = true
+	for _, check := range report.Checks {
+		if check.Required && !check.Passed {
+			report.Passed = false
+			break
+		}
+	}
+	return report
+}
+
+func inspectAdoptionSources(directory string) adoptionSourceSummary {
+	for _, path := range []string{
+		filepath.Join(directory, "config", "sources.local.json"),
+		filepath.Join(directory, "config", "sources.example.json"),
+	} {
+		if _, err := os.Stat(path); err != nil {
+			continue
+		}
+		catalog, err := assets.Inspect(path)
+		if err != nil {
+			return adoptionSourceSummary{RegistryPath: path}
+		}
+		summary := adoptionSourceSummary{RegistryPath: path, Configured: true}
+		for _, source := range catalog.Sources {
+			if source.Available {
+				summary.Available++
+			} else {
+				summary.Unavailable++
+			}
+		}
+		return summary
+	}
+	return adoptionSourceSummary{}
+}
+
+func findHost(hosts []sdk.Host, hostID string) (sdk.Host, bool) {
+	for _, item := range hosts {
+		if item.HostID == hostID {
+			return item, true
+		}
+	}
+	return sdk.Host{}, false
+}
+
+func inactiveCapabilities(runtimeHost sdk.Host, manifest host.Manifest) []string {
+	runtime := make(map[string]sdk.HostCapability, len(runtimeHost.Capabilities))
+	for _, capability := range runtimeHost.Capabilities {
+		runtime[capability.Command] = capability
+	}
+	var result []string
+	for _, capability := range manifest.Capabilities {
+		status, found := runtime[capability.Command]
+		if !found || !status.Active || !status.PolicyAligned {
+			result = append(result, capability.Command)
+		}
+	}
+	return result
+}
+
+func gitSummary(status projectmodel.GitStatus) string {
+	if !status.Available {
+		return "Git status is unavailable: " + status.Failure
+	}
+	if status.Dirty {
+		return fmt.Sprintf("Git is available at %s with %d uncommitted change(s).", status.Commit, len(status.Changes))
+	}
+	return fmt.Sprintf("Git is available at %s on %s with a clean worktree.", status.Commit, status.Branch)
+}
+
+func sourceSummary(summary adoptionSourceSummary) string {
+	if summary.RegistryPath == "" {
+		return "No source registry is configured; external sources remain optional."
+	}
+	return fmt.Sprintf(
+		"Source registry: %s (%d available, %d unavailable).",
+		summary.RegistryPath, summary.Available, summary.Unavailable,
+	)
+}
+
+func hostRuntimeSummary(hostID string, inactive []string) string {
+	if len(inactive) == 0 {
+		return fmt.Sprintf("Host %q is loaded and every declared capability is active and policy-aligned.", hostID)
+	}
+	return fmt.Sprintf(
+		"Host %q has inactive or policy-misaligned capabilities: %s.",
+		hostID, strings.Join(inactive, ", "),
+	)
+}
+
+func auditSummary(chain sdk.AuditChain) string {
+	if !chain.Enabled {
+		return "Kernel audit chain is disabled."
+	}
+	if !chain.Valid {
+		return "Kernel audit chain is invalid: " + chain.Failure
+	}
+	return fmt.Sprintf("Kernel audit chain is valid with %d record(s).", chain.Records)
+}
+
+func writeJSONFile(path string, value any) error {
+	resolved, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	encoded, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(resolved), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(resolved, append(encoded, '\n'), 0o644)
 }
 
 func projectFile(directory string, preferred string, alternate string) (string, error) {

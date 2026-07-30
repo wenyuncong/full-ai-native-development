@@ -7,3 +7,5 @@ temp/
 __pycache__/
 # Legacy local evidence from the retired federation experiment.
 evidence/federation/
+# Runtime adoption reports contain local paths, timestamps, and worktree state.
+evidence/runtime/

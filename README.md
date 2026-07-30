@@ -177,6 +177,19 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 
 `kernel validate .` 会一并校验 Project Map、来源注册表、Host 清单和工作流引用；它不要求来源项目存在，因此新项目可离线初始化、按需接入。
 
+当项目完成第一项能力后，使用采用验收命令生成项目自己的 JSON 证据。离线模式验证骨架、Project Map、Host、工作流、来源配置和 Git 状态；提供网关地址时，还会核验运行中的 Host 是否已激活并与策略一致，以及审计链是否有效：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel verify-adoption . `
+  --output .\evidence\runtime\kernel-adoption.json
+
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel verify-adoption . `
+  --gateway http://127.0.0.1:8088 `
+  --output .\evidence\runtime\kernel-adoption-runtime.json
+```
+
+这份报告是接入项目自己的交付证据，不会替代领域测试、发布审批或业务验收。
+
 显式启用 AI-OS 只读示例 Bridge：
 
 ```powershell

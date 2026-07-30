@@ -1,10 +1,10 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "projectId": "ai-development-kernel-demo",
   "name": "全 AI 开发架构 Demo",
   "summary": "用来源注册表和项目地图，让需求方、AI 与工程运行时共享外部权威规则、目标、能力、任务和证据。",
   "repositoryRoot": "../..",
-  "updatedAt": "2026-07-29T00:00:00Z",
+  "updatedAt": "2026-07-30T00:00:00Z",
   "goals": [
     {
       "id": "goal-studio",
@@ -85,6 +85,14 @@
       "status": "active"
     },
     {
+      "id": "cap-adoption-verification",
+      "name": "独立项目采用验收报告",
+      "owner": "Kernel CLI",
+      "entry": "kernel verify-adoption <directory> [--gateway <url>] [--output <report.json>]",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
       "id": "cap-workspace-status",
       "name": "独立 SaaS 工作区只读状态",
       "owner": "Standalone SaaS Adapter",
@@ -129,6 +137,15 @@
       "truthRefs": ["truth-assets", "truth-runtime"],
       "capabilityRefs": ["cap-sdk-asset-sources"],
       "acceptance": ["五种 SDK 对齐 GET /v1/assets/sources", "Node、Python、Java 已连接真实 Kernel 验证", ".NET 源码接口已对齐，待具备 .NET SDK 的接入项目编译验证"]
+    },
+    {
+      "id": "task-adoption-verification",
+      "title": "完成独立项目采用验收报告",
+      "status": "completed",
+      "scope": ["cmd/kernel", "examples/adopter-scaffold", "README.md"],
+      "truthRefs": ["truth-project-map", "truth-runtime", "truth-git"],
+      "capabilityRefs": ["cap-adopter-scaffold", "cap-adoption-verification"],
+      "acceptance": ["离线验收结构化项目骨架", "在线验收 Host 激活、策略对齐和审计链", "生成可留存 JSON 交付证据"]
     }
   ],
   "evidence": [
@@ -173,6 +190,13 @@
       "reference": "Node, Python, and Java examples call GET /v1/assets/sources",
       "status": "passed",
       "summary": "Node、Python、Java 已读取方法论与 AI-OS 的真实来源及 Git 指纹；.NET 接口完成源码对齐，因本机未安装 .NET SDK 暂未编译验证"
+    },
+    {
+      "id": "evidence-adoption-verification",
+      "kind": "test",
+      "reference": "go test ./cmd/kernel and kernel verify-adoption examples/delivery-board --gateway http://127.0.0.1:8088",
+      "status": "passed",
+      "summary": "离线与在线采用验收均已覆盖；在线报告核验 Demo Host 激活、策略对齐与审计链"
     }
   ]
 }
