@@ -45,6 +45,10 @@ public final class KernelClient {
     return get("v1/assets/sources");
   }
 
+  public String taskContext(String json) throws IOException, InterruptedException {
+    return post("v1/tasks/context", json);
+  }
+
   public String executeCommand(String json) throws IOException, InterruptedException {
     return post("v1/commands/execute", json);
   }

@@ -31,6 +31,9 @@ class KernelClient:
     def asset_sources(self) -> dict:
         return self._get("/v1/assets/sources")
 
+    def task_context(self, request: dict) -> dict:
+        return self._post("/v1/tasks/context", request)
+
     def execute_command(self, request: dict) -> dict:
         return self._post("/v1/commands/execute", request)
 

@@ -235,6 +235,85 @@ func TestGatewayLoadsAssetRegistryAndResolvesContext(t *testing.T) {
 	}
 }
 
+func TestGatewayBuildsAuthenticatedBoundedTaskContext(t *testing.T) {
+	root := t.TempDir()
+	projectMapPath := filepath.Join(root, "project-map.json")
+	projectMap := `{
+  "version":"0.1.0","projectId":"task-context-demo","name":"Task Context Demo","summary":"Bounded gateway context.",
+  "repositoryRoot":".",
+  "goals":[{"id":"goal","title":"goal","acceptance":["works"],"status":"active"}],
+  "truths":[
+    {"id":"truth-current","name":"Current truth","owner":"Demo","location":"current","kind":"domain"},
+    {"id":"truth-hidden","name":"Hidden truth","owner":"Demo","location":"hidden","kind":"domain"}
+  ],
+  "capabilities":[
+    {"id":"cap-current","name":"Current command","owner":"Demo Host","entry":"demo.echo","hostCommand":"demo.echo","risk":"L0","status":"active"},
+    {"id":"cap-hidden","name":"Hidden command","owner":"Demo Host","entry":"hidden.command","risk":"L0","status":"active"}
+  ],
+  "tasks":[
+    {"id":"task-current","title":"Current task","status":"active","scope":["current"],"truthRefs":["truth-current"],"capabilityRefs":["cap-current"],"acceptance":["works"]},
+    {"id":"task-hidden","title":"Hidden task","status":"active","scope":["hidden"],"truthRefs":["truth-hidden"],"capabilityRefs":["cap-hidden"],"acceptance":["hidden"]}
+  ],
+  "evidence":[{"id":"evidence","kind":"test","reference":"test","status":"passed","summary":"passed"}]
+}`
+	if err := os.WriteFile(projectMapPath, []byte(projectMap), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	manifestPath := filepath.Join(root, "host-manifest.json")
+	manifest := `{
+  "hostId":"task-context.demo","version":"0.1.0",
+  "capabilities":[{"command":"demo.echo","version":"0.1.0","riskLevel":"L0","requiredRoles":["developer"]}]
+}`
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	registryPath := filepath.Join(root, "sources.json")
+	if err := os.WriteFile(registryPath, []byte(`{
+  "version":"0.1.0","sources":[{"id":"missing","kind":"methodology","root":"missing","readOnly":true}]
+}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(root, "audit.jsonl"))
+	t.Setenv("AI_KERNEL_PROJECT_MAP", projectMapPath)
+	t.Setenv("AI_KERNEL_HOST_MANIFESTS", manifestPath)
+	t.Setenv("AI_KERNEL_ASSET_REGISTRY", registryPath)
+	t.Setenv("AI_KERNEL_AUTH_MODE", "static-bearer")
+	t.Setenv("AI_KERNEL_AUTH_TOKEN", "task-context-token")
+	t.Setenv("AI_KERNEL_AUTH_SUBJECT", "developer@example.com")
+	t.Setenv("AI_KERNEL_AUTH_TENANT_ID", "demo")
+	t.Setenv("AI_KERNEL_AUTH_ROLES", "developer")
+	server, err := newServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/v1/tasks/context", bytes.NewBufferString(`{"taskId":"task-current"}`))
+	request.Header.Set("Authorization", "Bearer task-context-token")
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, request)
+	if response.Code != http.StatusOK {
+		t.Fatalf("task context = %d, body = %s", response.Code, response.Body.String())
+	}
+	for _, expected := range [][]byte{[]byte(`"task-current"`), []byte(`"truth-current"`), []byte(`"demo.echo"`), []byte(`"ready":true`)} {
+		if !bytes.Contains(response.Body.Bytes(), expected) {
+			t.Fatalf("task context does not include %s: %s", expected, response.Body.String())
+		}
+	}
+	for _, hidden := range [][]byte{[]byte(`task-hidden`), []byte(`truth-hidden`), []byte(`cap-hidden`)} {
+		if bytes.Contains(response.Body.Bytes(), hidden) {
+			t.Fatalf("task context leaked %s: %s", hidden, response.Body.String())
+		}
+	}
+
+	invalid := httptest.NewRecorder()
+	invalidRequest := httptest.NewRequest(http.MethodPost, "/v1/tasks/context", bytes.NewBufferString(`{"taskId":"missing"}`))
+	invalidRequest.Header.Set("Authorization", "Bearer task-context-token")
+	server.Handler.ServeHTTP(invalid, invalidRequest)
+	if invalid.Code != http.StatusBadRequest || !bytes.Contains(invalid.Body.Bytes(), []byte(`"code":"INVALID_TASK_CONTEXT"`)) {
+		t.Fatalf("invalid task context = %d, body = %s", invalid.Code, invalid.Body.String())
+	}
+}
+
 func TestGatewayLoadsExplicitHostManifestWithoutActivatingUndeclaredAdapter(t *testing.T) {
 	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
 	manifestPath := filepath.Join(t.TempDir(), "kernel-host.json")
@@ -437,6 +516,66 @@ func TestGatewayMapsUnavailableTargetToRetryableResponse(t *testing.T) {
 	if !bytes.Contains(response.Body.Bytes(), []byte(`"code":"TARGET_UNAVAILABLE"`)) ||
 		!bytes.Contains(response.Body.Bytes(), []byte(`"retryable":true`)) {
 		t.Fatalf("unexpected error response: %s", response.Body.String())
+	}
+}
+
+func TestAIOSSafeActionTargetRequiresBaseURLAndBridgeToken(t *testing.T) {
+	t.Setenv("AI_KERNEL_AIOS_BASE_URL", "https://aios.example.test")
+	t.Setenv("AI_KERNEL_AIOS_BRIDGE_TOKEN", "")
+	_, enabled, err := aiosSafeActionTargetFromEnvironment()
+	if err == nil || enabled {
+		t.Fatalf("expected incomplete safe-action configuration error, enabled=%t err=%v", enabled, err)
+	}
+}
+
+func TestGatewayExecutesAIOSSafeActionWithConfiguredBridge(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path != "/api/v1/kernel/agent-safe-actions" {
+			t.Fatalf("path = %s", request.URL.Path)
+		}
+		if request.Header.Get("X-AI-Kernel-Bridge-Token") != "bridge-secret" {
+			t.Fatalf("bridge token header missing")
+		}
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = writer.Write([]byte(`{
+		  "success":true,
+		  "operation_id":"aios_safe_gateway",
+		  "action":"runtime.summary",
+		  "replayed":false,
+		  "result":{"runtime_registry":{"status":"ready"}},
+		  "evidence":{
+		    "evidence_id":"aios_safe_ev_gateway",
+		    "reference":"aios://kernel-safe-action/aios_safe_gateway",
+		    "request_hash":"request-hash",
+		    "result_hash":"result-hash",
+		    "recorded_at":"2026-07-30T00:00:00Z"
+		  },
+		  "truth_source":"aios.kernel_safe_action"
+		}`))
+	}))
+	defer upstream.Close()
+	t.Setenv("AI_KERNEL_AIOS_BASE_URL", upstream.URL)
+	t.Setenv("AI_KERNEL_AIOS_BRIDGE_TOKEN", "bridge-secret")
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(t.TempDir(), "audit.jsonl"))
+	server, err := newServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`{
+		"command":"aios.agent.run.safe",
+		"idempotencyKey":"aios-safe-gateway-0001",
+		"actor":{"subject":"operator@example.com","tenantId":"tenant-a","roles":["aios_operator"]},
+		"payload":{"action":"runtime.summary"}
+	}`)
+	response := httptest.NewRecorder()
+	server.Handler.ServeHTTP(response, httptest.NewRequest(
+		http.MethodPost,
+		"/v1/commands/execute",
+		bytes.NewReader(body),
+	))
+	if response.Code != http.StatusOK ||
+		!bytes.Contains(response.Body.Bytes(), []byte(`"targetReference":"aios://kernel-safe-action/aios_safe_gateway"`)) {
+		t.Fatalf("safe action status = %d body = %s", response.Code, response.Body.String())
 	}
 }
 

@@ -1,0 +1,155 @@
+{
+  "version": "0.1.0",
+  "projectId": "ai-os-governed-kernel-adoption",
+  "name": "AI-OS Governed Kernel Adoption",
+  "summary": "AI-OS keeps agent, cognition, model, learning, and digital-life truth. The Go Kernel provides optional cross-system command governance, external context, audit, and evidence without duplicating runtime semantics.",
+  "repositoryRoot": "../..",
+  "updatedAt": "2026-07-30T00:00:00Z",
+  "goals": [
+    {
+      "id": "goal-governed-aios-bridge",
+      "title": "Connect AI-OS to the language-neutral Kernel without creating a second agent runtime",
+      "acceptance": [
+        "Kernel command policy, idempotency, audit, and evidence wrap only explicit AI-OS aggregate actions",
+        "AI-OS remains the authority for agent routing, cognition, models, training, and digital-life state",
+        "The first action catalog is bounded, authenticated, and tested end to end"
+      ],
+      "status": "completed"
+    }
+  ],
+  "truths": [
+    {
+      "id": "truth-aios-runtime",
+      "name": "AI-OS runtime and aggregate actions",
+      "owner": "AI-OS Python runtime",
+      "location": "POST /api/v1/kernel/agent-safe-actions",
+      "kind": "runtime"
+    },
+    {
+      "id": "truth-kernel-governance",
+      "name": "Kernel command policy, audit chain, and evidence",
+      "owner": "AI Development Kernel",
+      "location": "POST /v1/commands/execute and GET /v1/audit/{executionId}",
+      "kind": "runtime"
+    },
+    {
+      "id": "truth-language-boundary",
+      "name": "Protocol-first language migration boundary",
+      "owner": "AI-OS architecture",
+      "location": "G:/ai-os/ai-os/agent-studio/docs/ai-os-language-boundary.md",
+      "kind": "architecture"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "cap-aios-runtime-ready",
+      "name": "Read AI-OS runtime readiness",
+      "owner": "AI-OS Python runtime",
+      "entry": "aios.runtime.ready.read",
+      "hostCommand": "aios.runtime.ready.read",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-aios-chat-capabilities",
+      "name": "Read AI-OS backend capability catalog",
+      "owner": "AI-OS Python runtime",
+      "entry": "aios.chat-capabilities.read",
+      "hostCommand": "aios.chat-capabilities.read",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-aios-agent-safe-action",
+      "name": "Run an allowlisted AI-OS aggregate action",
+      "owner": "AI-OS Python runtime",
+      "entry": "aios.agent.run.safe",
+      "hostCommand": "aios.agent.run.safe",
+      "risk": "L1",
+      "status": "active"
+    },
+    {
+      "id": "cap-protocol-first-language-migration",
+      "name": "Use protocol fixtures before Go, Rust, or C/C++ migration",
+      "owner": "AI-OS architecture",
+      "entry": "AI-OS language boundary and Kernel contracts",
+      "risk": "L1",
+      "status": "active"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-aios-governed-safe-action",
+      "title": "Connect the bounded AI-OS safe-action command through the Kernel",
+      "status": "completed",
+      "scope": [
+        "bridges/ai-os-python",
+        "contracts/extensions",
+        "examples/ai-os",
+        "AI-OS kernel bridge API and atom"
+      ],
+      "truthRefs": [
+        "truth-aios-runtime",
+        "truth-kernel-governance"
+      ],
+      "capabilityRefs": [
+        "cap-aios-runtime-ready",
+        "cap-aios-chat-capabilities",
+        "cap-aios-agent-safe-action"
+      ],
+      "acceptance": [
+        "Only runtime.summary, chat.capabilities.read, and task.plan are accepted",
+        "Kernel role, idempotency, trace, and audit are preserved",
+        "AI-OS returns a durable operation and evidence reference",
+        "Raw tools, file mutation, training, package installation, and arbitrary prompts are rejected"
+      ]
+    },
+    {
+      "id": "task-aios-language-migration-readiness",
+      "title": "Establish protocol-first migration readiness without a runtime rewrite",
+      "status": "completed",
+      "scope": [
+        "AI-OS language boundary",
+        "Kernel contracts",
+        "AI-OS governed safe-action protocol"
+      ],
+      "truthRefs": [
+        "truth-aios-runtime",
+        "truth-language-boundary"
+      ],
+      "capabilityRefs": [
+        "cap-protocol-first-language-migration",
+        "cap-aios-agent-safe-action"
+      ],
+      "acceptance": [
+        "Python remains the tested reference for cognition, model adapters, training, and local aggregate APIs",
+        "Go owns the optional cloud-control and external governance boundary only after protocol evidence exists",
+        "Rust and C/C++ remain scoped to local reliability and native acceleration triggers",
+        "Any future implementation runs in shadow mode and keeps rollback to the Python reference"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-kernel-aios-bridge-tests",
+      "kind": "test",
+      "reference": "go test ./bridges/ai-os-python ./cmd/kernel-gateway ./contracts",
+      "status": "passed",
+      "summary": "Kernel bridge validates the bounded payload, forwards governance context, and persists the AI-OS evidence reference in its own command audit."
+    },
+    {
+      "id": "evidence-aios-safe-action-tests",
+      "kind": "test",
+      "reference": "pytest tests/test_kernel_safe_action.py",
+      "status": "passed",
+      "summary": "AI-OS allowlist, bridge token, idempotency replay, and evidence record behavior are covered."
+    },
+    {
+      "id": "evidence-aios-live-bridge",
+      "kind": "runtime",
+      "reference": "POST /v1/commands/execute for aios.agent.run.safe",
+      "status": "pending",
+      "summary": "Run after the source AI-OS engine and explicitly configured Kernel gateway are started with the same bridge token."
+    }
+  ]
+}

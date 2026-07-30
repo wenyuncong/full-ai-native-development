@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/extensions/aios-agent-run-safe.schema.json",
+  "title": "AIOSAgentRunSafePayload",
+  "description": "Allowlisted low-risk AI-OS aggregate actions. This contract never accepts raw tools, shell commands, package operations, training controls, or arbitrary agent prompts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action"],
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "runtime.summary",
+        "chat.capabilities.read",
+        "task.plan"
+      ]
+    },
+    "input": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "lifeId": {
+      "type": "string",
+      "maxLength": 128
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "task.plan"
+          }
+        }
+      },
+      "then": {
+        "required": ["input"],
+        "properties": {
+          "input": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      }
+    }
+  ]
+}

@@ -57,6 +57,16 @@ $env:AI_KERNEL_AIOS_ROOT = "G:\path\to\ai-os"
 
 `GET /v1/assets/sources` 返回来源可用性、只读策略、规则/技能数量和 Git 指纹；`POST /v1/assets/context` 返回任务所需规则与最多 5 个正式 Skill，并保留来源路径和提交证据。
 
+`POST /v1/tasks/context` 是给项目后端或智能体运行时的受认证入口。它只按 `taskId` 返回当前任务声明的范围、真相、能力、按需来源上下文和相关运行态证据，不会返回其他任务、目标或历史证据。网关启动时会读取一次显式来源注册表并复用该只读快照；来源更新后重启网关即可刷新。规则和 Skill 正文可能在响应中，因此浏览器前端不得直接调用此接口：
+
+```powershell
+$body = @{ taskId = "task-demo" } | ConvertTo-Json
+Invoke-RestMethod http://127.0.0.1:8088/v1/tasks/context `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body $body
+```
+
 ## 边界 / Boundary
 
 | 组件 / Component | 职责 / Responsibility |
@@ -81,6 +91,7 @@ GET  /v1/hosts
 GET  /v1/governance/status
 GET  /v1/assets/sources
 POST /v1/assets/context
+POST /v1/tasks/context
 GET  /healthz
 ```
 
@@ -201,6 +212,8 @@ AI 或智能体开始某个已声明任务前，使用任务包命令读取该�
 ```
 
 来源未配置时仍会返回 Project Map 中的任务范围；来源配置后，正式规则与 Skill 会附带来源和 Git 指纹。任务包只保留项目摘要与当前 `task-id` 的真相、能力和验收条件，不携带其他任务。需要把项目能力关联到受治理命令时，在该能力上声明可选 `hostCommand`，它必须存在于项目 Host 清单。追加 `--gateway` 后，任务包只检查当前任务引用的 `hostCommand`：Host 是否加载、命令是否激活/策略对齐、审计链是否健康；任何异常都会写入 `runtime.blockers`。任务包是 AI 的受控输入，不等于执行授权；命令执行仍必须通过 Host、策略、确认和审计。
+
+相同能力也通过受认证的 `POST /v1/tasks/context` 提供给 Go、Node、Python、Java 和 .NET SDK。HTTP 接口执行同一份按任务边界过滤；当任务映射了 Host 命令时，也只回传该命令的激活、策略和审计状态。
 
 显式启用 AI-OS 只读示例 Bridge：
 

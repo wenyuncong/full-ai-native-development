@@ -20,6 +20,10 @@ Do not open the embedded governance console after a successful background start.
 Optional explicit AI-OS runtime URL. When supplied, enables AI-OS read-only
 bridges for this process only.
 
+.PARAMETER AIOSBridgeToken
+Optional explicit token for the bounded AI-OS safe-action bridge. It is only
+used when AIOSBaseUrl is also supplied and is never written to audit evidence.
+
 .PARAMETER HostManifest
 One or more explicit independent Host manifest files. A manifest declares
 capabilities for governance visibility; it does not create adapters or bypass
@@ -57,6 +61,7 @@ param(
     [switch]$Check,
     [switch]$NoBrowser,
     [string]$AIOSBaseUrl = "",
+    [string]$AIOSBridgeToken = "",
     [string[]]$HostManifest = @(),
     [string]$StandaloneSaaSRoot = "",
     [ValidateSet("development", "static-bearer")]
@@ -135,6 +140,14 @@ if ([string]::IsNullOrWhiteSpace($AIOSBaseUrl)) {
     Write-Host "External bridges: disabled by default" -ForegroundColor Cyan
 } else {
     Write-Host "AI-OS read-only bridge: explicitly enabled for $AIOSBaseUrl" -ForegroundColor Cyan
+    if (-not [string]::IsNullOrWhiteSpace($AIOSBridgeToken)) {
+        Write-Host "AI-OS safe-action bridge: explicitly enabled" -ForegroundColor Cyan
+    } else {
+        Write-Host "AI-OS safe-action bridge: disabled without bridge token" -ForegroundColor DarkYellow
+    }
+}
+if (-not [string]::IsNullOrWhiteSpace($AIOSBridgeToken) -and [string]::IsNullOrWhiteSpace($AIOSBaseUrl)) {
+    throw "AIOSBridgeToken requires AIOSBaseUrl."
 }
 if ($HostManifest.Count -gt 0) {
     foreach ($manifestPath in $HostManifest) {
@@ -199,6 +212,9 @@ $environment = @{
 }
 if (-not [string]::IsNullOrWhiteSpace($AIOSBaseUrl)) {
     $environment.AI_KERNEL_AIOS_BASE_URL = $AIOSBaseUrl.Trim()
+}
+if (-not [string]::IsNullOrWhiteSpace($AIOSBridgeToken)) {
+    $environment.AI_KERNEL_AIOS_BRIDGE_TOKEN = $AIOSBridgeToken
 }
 if ($HostManifest.Count -gt 0) {
     $environment.AI_KERNEL_HOST_MANIFESTS = (($HostManifest | ForEach-Object {

@@ -1,0 +1,22 @@
+{
+  "workflowId": "aios.runtime.safe-preflight",
+  "version": "0.1.0",
+  "steps": [
+    {
+      "stepId": "runtime-summary",
+      "command": "aios.agent.run.safe",
+      "payload": {
+        "action": "runtime.summary"
+      }
+    },
+    {
+      "stepId": "task-plan",
+      "command": "aios.agent.run.safe",
+      "payload": {
+        "action": "task.plan",
+        "input": "Prepare a governed AI-OS runtime review."
+      },
+      "dependsOn": ["runtime-summary"]
+    }
+  ]
+}

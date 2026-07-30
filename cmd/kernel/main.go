@@ -15,6 +15,7 @@ import (
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
+	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
 )
 
 const version = "0.3.0"
@@ -46,53 +47,8 @@ type adoptionSourceSummary struct {
 	Unavailable  int    `json:"unavailable"`
 }
 
-type taskPackage struct {
-	Version          string                    `json:"version"`
-	ProjectDirectory string                    `json:"projectDirectory"`
-	PreparedAt       time.Time                 `json:"preparedAt"`
-	Project          taskProjectSummary        `json:"project"`
-	Task             projectmodel.Task         `json:"task"`
-	Truths           []projectmodel.Truth      `json:"truths"`
-	Capabilities     []projectmodel.Capability `json:"capabilities"`
-	Git              projectmodel.GitStatus    `json:"git"`
-	Sources          adoptionSourceSummary     `json:"sources"`
-	Context          assets.Context            `json:"context"`
-	Runtime          *taskRuntime              `json:"runtime,omitempty"`
-}
-
-type taskProjectSummary struct {
-	Version   string    `json:"version"`
-	ProjectID string    `json:"projectId"`
-	Name      string    `json:"name"`
-	Summary   string    `json:"summary"`
-	UpdatedAt time.Time `json:"updatedAt"`
-}
-
-type taskRuntime struct {
-	Gateway    string          `json:"gateway"`
-	CheckedAt  time.Time       `json:"checkedAt"`
-	Healthy    bool            `json:"healthy"`
-	Ready      bool            `json:"ready"`
-	Host       taskRuntimeHost `json:"host"`
-	AuditChain *sdk.AuditChain `json:"auditChain,omitempty"`
-	Blockers   []string        `json:"blockers"`
-}
-
-type taskRuntimeHost struct {
-	HostID       string                  `json:"hostId"`
-	Required     bool                    `json:"required"`
-	Loaded       bool                    `json:"loaded"`
-	Capabilities []taskRuntimeCapability `json:"capabilities"`
-}
-
-type taskRuntimeCapability struct {
-	Command       string   `json:"command"`
-	RiskLevel     string   `json:"riskLevel"`
-	RequiredRoles []string `json:"requiredRoles"`
-	Active        bool     `json:"active"`
-	PolicyAligned bool     `json:"policyAligned"`
-	Owner         string   `json:"owner,omitempty"`
-}
+type taskPackage = taskcontext.Package
+type taskRuntime = taskcontext.Runtime
 
 func main() {
 	if len(os.Args) < 2 {
@@ -710,47 +666,18 @@ func buildTaskPackage(directory string, taskID string, skillIDs []string, gatewa
 	if err := validateProjectDirectory(target); err != nil {
 		return taskPackage{}, err
 	}
-	project, err := projectmodel.Load(filepath.Join(target, "project-map.json"))
-	if err != nil {
-		return taskPackage{}, err
-	}
-	task, found := projectTask(project.Tasks, taskID)
-	if !found {
-		return taskPackage{}, fmt.Errorf("Project Map task %q was not found", taskID)
-	}
-	manifest, err := manifestForProject(target)
-	if err != nil {
-		return taskPackage{}, err
-	}
-	result := taskPackage{
-		Version:          "0.3.0",
-		ProjectDirectory: target,
-		PreparedAt:       time.Now().UTC(),
-		Project:          summarizeProject(project),
-		Task:             task,
-		Truths:           taskTruths(project.Truths, task.TruthRefs),
-		Capabilities:     taskCapabilities(project.Capabilities, task.CapabilityRefs),
-		Git:              projectmodel.InspectGit(project.RepositoryRoot),
-		Context: assets.Context{
-			Task:           task.Title,
-			Sources:        []assets.SourceStatus{},
-			SelectedSkills: []assets.Skill{},
-			Rules:          []assets.File{},
-		},
-	}
-	registryPath := sourceRegistryPath(target)
-	if registryPath == "" {
-		return addTaskRuntime(result, manifest, gatewayURL)
-	}
-	result.Sources = inspectAdoptionSources(target)
-	context, err := assets.Resolve(registryPath, assets.ContextRequest{
-		Task:     task.Title,
+	projectMapPath := filepath.Join(target, "project-map.json")
+	result, err := taskcontext.Build(projectMapPath, sourceRegistryPath(target), taskcontext.Request{
+		TaskID:   taskID,
 		SkillIDs: skillIDs,
 	})
 	if err != nil {
 		return taskPackage{}, err
 	}
-	result.Context = context
+	manifest, err := manifestForProject(target)
+	if err != nil {
+		return taskPackage{}, err
+	}
 	return addTaskRuntime(result, manifest, gatewayURL)
 }
 
@@ -766,160 +693,59 @@ func addTaskRuntime(result taskPackage, manifest host.Manifest, gatewayURL strin
 	if strings.TrimSpace(gatewayURL) == "" {
 		return result, nil
 	}
-	result.Runtime = inspectTaskRuntime(gatewayURL, manifest, taskHostCommands(result.Capabilities))
+	result.Runtime = inspectTaskRuntime(gatewayURL, manifest, taskcontext.HostCommands(result.Capabilities))
 	return result, nil
 }
 
-func summarizeProject(project projectmodel.Map) taskProjectSummary {
-	return taskProjectSummary{
-		Version:   project.Version,
-		ProjectID: project.ProjectID,
-		Name:      project.Name,
-		Summary:   project.Summary,
-		UpdatedAt: project.UpdatedAt,
-	}
-}
-
-func taskHostCommands(capabilities []projectmodel.Capability) []string {
-	seen := make(map[string]struct{}, len(capabilities))
-	result := make([]string, 0, len(capabilities))
-	for _, capability := range capabilities {
-		if capability.HostCommand == "" {
-			continue
-		}
-		if _, found := seen[capability.HostCommand]; found {
-			continue
-		}
-		seen[capability.HostCommand] = struct{}{}
-		result = append(result, capability.HostCommand)
-	}
-	return result
-}
-
 func inspectTaskRuntime(gatewayURL string, manifest host.Manifest, commands []string) *taskRuntime {
-	runtime := &taskRuntime{
+	input := taskcontext.RuntimeInput{
 		Gateway:   strings.TrimSpace(gatewayURL),
 		CheckedAt: time.Now().UTC(),
-		Host: taskRuntimeHost{
-			HostID:       manifest.HostID,
-			Required:     len(commands) > 0,
-			Capabilities: declaredRuntimeCapabilities(manifest, commands),
-		},
-		Blockers: []string{},
 	}
-	client, err := kernelClient(runtime.Gateway)
+	client, err := kernelClient(input.Gateway)
 	if err != nil {
-		runtime.Blockers = append(runtime.Blockers, err.Error())
-		return runtime
+		input.HealthFailure = err.Error()
+		return runtimeFromInput(manifest, commands, input)
 	}
 	if err := client.Health(context.Background()); err != nil {
-		runtime.Blockers = append(runtime.Blockers, "Kernel health check failed: "+err.Error())
-		return runtime
+		input.HealthFailure = "Kernel health check failed: " + err.Error()
+		return runtimeFromInput(manifest, commands, input)
 	}
-	runtime.Healthy = true
-	if runtime.Host.Required {
-		hosts, err := client.Hosts(context.Background())
-		if err != nil {
-			runtime.Blockers = append(runtime.Blockers, "Kernel Host directory is unavailable: "+err.Error())
-		} else if loaded, found := findHost(hosts, manifest.HostID); !found {
-			runtime.Blockers = append(runtime.Blockers, fmt.Sprintf("Host %q is not loaded by the Kernel.", manifest.HostID))
-		} else {
-			runtime.Host.Loaded = true
-			runtime.Host.Capabilities = taskRuntimeCapabilities(manifest, loaded, commands)
-			for _, capability := range runtime.Host.Capabilities {
-				if !capability.Active || !capability.PolicyAligned {
-					runtime.Blockers = append(runtime.Blockers,
-						fmt.Sprintf("Host capability %q is inactive or policy-misaligned.", capability.Command),
-					)
-				}
-			}
-		}
+	input.Healthy = true
+	hosts, err := client.Hosts(context.Background())
+	if err != nil {
+		input.HostsFailure = "Kernel Host directory is unavailable: " + err.Error()
+	} else {
+		input.Hosts = hostStatusesForTaskContext(hosts)
 	}
 	chain, err := client.AuditChain(context.Background())
 	if err != nil {
-		runtime.Blockers = append(runtime.Blockers, "Kernel audit chain is unavailable: "+err.Error())
+		input.AuditFailure = "Kernel audit chain is unavailable: " + err.Error()
 	} else {
-		runtime.AuditChain = &chain
-		if !chain.Enabled {
-			runtime.Blockers = append(runtime.Blockers, "Kernel audit chain is disabled.")
-		} else if !chain.Valid {
-			runtime.Blockers = append(runtime.Blockers, "Kernel audit chain is invalid: "+chain.Failure)
+		input.AuditChain = &taskcontext.AuditChain{
+			Enabled: chain.Enabled, Valid: chain.Valid, Records: chain.Records,
+			LegacyRecords: chain.LegacyRecords, LatestHash: chain.LatestHash, Failure: chain.Failure,
 		}
 	}
-	runtime.Ready = runtime.Healthy &&
-		(!runtime.Host.Required || runtime.Host.Loaded) &&
-		len(runtime.Blockers) == 0
-	return runtime
+	return runtimeFromInput(manifest, commands, input)
 }
 
-func declaredRuntimeCapabilities(manifest host.Manifest, commands []string) []taskRuntimeCapability {
-	selected := make(map[string]struct{}, len(commands))
-	for _, command := range commands {
-		selected[command] = struct{}{}
-	}
-	result := make([]taskRuntimeCapability, 0, len(commands))
-	for _, capability := range manifest.Capabilities {
-		if _, found := selected[capability.Command]; !found {
-			continue
-		}
-		result = append(result, taskRuntimeCapability{
-			Command:       capability.Command,
-			RiskLevel:     capability.RiskLevel,
-			RequiredRoles: append([]string(nil), capability.RequiredRoles...),
-		})
-	}
-	return result
+func runtimeFromInput(manifest host.Manifest, commands []string, input taskcontext.RuntimeInput) *taskRuntime {
+	result := taskcontext.BuildRuntime(manifest, commands, input)
+	return &result
 }
 
-func taskRuntimeCapabilities(manifest host.Manifest, runtimeHost sdk.Host, commands []string) []taskRuntimeCapability {
-	statuses := make(map[string]sdk.HostCapability, len(runtimeHost.Capabilities))
-	for _, capability := range runtimeHost.Capabilities {
-		statuses[capability.Command] = capability
-	}
-	result := declaredRuntimeCapabilities(manifest, commands)
-	for index := range result {
-		status, found := statuses[result[index].Command]
-		if !found {
-			continue
+func hostStatusesForTaskContext(hosts []sdk.Host) []taskcontext.HostStatus {
+	result := make([]taskcontext.HostStatus, 0, len(hosts))
+	for _, item := range hosts {
+		status := taskcontext.HostStatus{HostID: item.HostID}
+		for _, capability := range item.Capabilities {
+			status.Capabilities = append(status.Capabilities, taskcontext.HostCapabilityStatus{
+				Command: capability.Command, Active: capability.Active, Owner: capability.Owner,
+				RiskLevel: capability.RiskLevel, PolicyAligned: capability.PolicyAligned,
+			})
 		}
-		result[index].Active = status.Active
-		result[index].PolicyAligned = status.PolicyAligned
-		result[index].Owner = status.Owner
-	}
-	return result
-}
-
-func projectTask(tasks []projectmodel.Task, taskID string) (projectmodel.Task, bool) {
-	for _, task := range tasks {
-		if task.ID == taskID {
-			return task, true
-		}
-	}
-	return projectmodel.Task{}, false
-}
-
-func taskTruths(all []projectmodel.Truth, references []string) []projectmodel.Truth {
-	result := make([]projectmodel.Truth, 0, len(references))
-	for _, reference := range references {
-		for _, truth := range all {
-			if truth.ID == reference {
-				result = append(result, truth)
-				break
-			}
-		}
-	}
-	return result
-}
-
-func taskCapabilities(all []projectmodel.Capability, references []string) []projectmodel.Capability {
-	result := make([]projectmodel.Capability, 0, len(references))
-	for _, reference := range references {
-		for _, capability := range all {
-			if capability.ID == reference {
-				result = append(result, capability)
-				break
-			}
-		}
+		result = append(result, status)
 	}
 	return result
 }

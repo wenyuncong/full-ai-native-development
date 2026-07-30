@@ -1,0 +1,33 @@
+{
+  "hostId": "ai-os.runtime",
+  "version": "0.1.0",
+  "capabilities": [
+    {
+      "command": "aios.runtime.ready.read",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["aios_reader"],
+      "confirmationRequired": false,
+      "inputSchema": "contracts/extensions/aios-runtime-ready-read.schema.json",
+      "evidenceLevel": "L1"
+    },
+    {
+      "command": "aios.chat-capabilities.read",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["aios_reader"],
+      "confirmationRequired": false,
+      "inputSchema": "contracts/extensions/aios-chat-capabilities-read.schema.json",
+      "evidenceLevel": "L1"
+    },
+    {
+      "command": "aios.agent.run.safe",
+      "version": "0.1.0",
+      "riskLevel": "L1",
+      "requiredRoles": ["aios_operator"],
+      "confirmationRequired": false,
+      "inputSchema": "contracts/extensions/aios-agent-run-safe.schema.json",
+      "evidenceLevel": "L2"
+    }
+  ]
+}

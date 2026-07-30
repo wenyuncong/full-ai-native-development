@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
 )
 
 var ErrInvalidBaseURL = errors.New("kernel base URL must be an absolute HTTP URL")
@@ -195,6 +197,11 @@ type AssetCatalog struct {
 	Sources []AssetSource `json:"sources"`
 }
 
+type TaskContextRequest struct {
+	TaskID   string   `json:"taskId"`
+	SkillIDs []string `json:"skillIds,omitempty"`
+}
+
 type AuditChain struct {
 	Enabled       bool   `json:"enabled"`
 	Valid         bool   `json:"valid"`
@@ -271,6 +278,14 @@ func (c *Client) AssetSources(ctx context.Context) (AssetCatalog, error) {
 	var result AssetCatalog
 	if err := c.get(ctx, "/v1/assets/sources", &result); err != nil {
 		return AssetCatalog{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) TaskContext(ctx context.Context, request TaskContextRequest) (taskcontext.Package, error) {
+	var result taskcontext.Package
+	if err := c.post(ctx, "/v1/tasks/context", request, &result); err != nil {
+		return taskcontext.Package{}, err
 	}
 	return result, nil
 }

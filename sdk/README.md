@@ -12,7 +12,8 @@ Bridge credentials, fixed project paths, or business state.
 | .NET | `sdk/dotnet/KernelClient.cs` | Standard HttpClient source |
 
 All clients expose health, Host directory, audit-chain status, external
-rule/Skill source summaries, direct command execution, and workflow execution.
+rule/Skill source summaries, bounded task context, direct command execution,
+and workflow execution.
 
 ## 来源摘要 / Asset Source Summary
 
@@ -27,3 +28,17 @@ rule/Skill source summaries, direct command execution, and workflow execution.
 | .NET | `AssetSourcesAsync()` |
 
 它读取 `GET /v1/assets/sources`，返回外部来源的可用性、只读属性、Git 指纹和正式 Skill 数量。SDK 只读取来源清单；任务上下文和 Skill 正文仍应由后端或智能体运行时按需请求，不能直接放入浏览器前端。
+
+## 任务上下文 / Task Context
+
+每种 SDK 都提供 `POST /v1/tasks/context` 的对应方法：
+
+| Language | Method |
+| --- | --- |
+| Go | `TaskContext(ctx, sdk.TaskContextRequest{TaskID: "..."})` |
+| Node | `taskContext({ taskId: "..." })` |
+| Python | `task_context({"taskId": "..."})` |
+| Java | `taskContext("{\"taskId\":\"...\"}")` |
+| .NET | `TaskContextAsync(new { taskId = "..." })` |
+
+接口要求认证，且只返回请求任务自身的范围、真相、能力、按需来源上下文与关联运行态证据。网关使用启动时的只读来源快照，重启后才刷新来源内容。它不返回其他任务、目标或历史证据；SDK 也不应把返回的规则或 Skill 正文直接发送到浏览器。

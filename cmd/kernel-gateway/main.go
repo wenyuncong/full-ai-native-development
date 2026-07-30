@@ -27,6 +27,7 @@ import (
 	"github.com/ai-development-kernel/ai-development-kernel/policy"
 	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 	"github.com/ai-development-kernel/ai-development-kernel/ratelimit"
+	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
 	"github.com/ai-development-kernel/ai-development-kernel/webhook"
 )
 
@@ -94,6 +95,12 @@ func newServer() (*http.Server, error) {
 			Reason:       "AI-OS base URL is not configured",
 			Capabilities: []string{aiospython.RuntimeReadyReadCommand, aiospython.ChatCapabilitiesReadCommand},
 		},
+		{
+			ID:           "ai-os-safe-action",
+			Enabled:      false,
+			Reason:       "AI-OS base URL or bridge token is not configured",
+			Capabilities: []string{aiospython.AgentRunSafeCommand},
+		},
 	}
 	if target, enabled, err := gerpAccessProfileTargetFromEnvironment(); err != nil {
 		log.Printf("GERP access profile bridge disabled: %v", err)
@@ -142,6 +149,18 @@ func newServer() (*http.Server, error) {
 		bridges[1].Reason = "AI-OS base URL is configured"
 		log.Printf("AI-OS runtime readiness bridge enabled")
 	}
+	if target, enabled, err := aiosSafeActionTargetFromEnvironment(); err != nil {
+		log.Printf("AI-OS safe-action bridge disabled: %v", err)
+		bridges[2].Reason = err.Error()
+	} else if enabled {
+		targets[aiospython.AgentRunSafeCommand] = target
+		requirements[aiospython.AgentRunSafeCommand] = policy.Requirement{
+			RequiredRoles: []string{"aios_operator"},
+		}
+		bridges[2].Enabled = true
+		bridges[2].Reason = "AI-OS base URL and bridge token are configured"
+		log.Printf("AI-OS safe-action bridge enabled")
+	}
 	if target, enabled, err := standaloneSaaSTargetFromEnvironment(); err != nil {
 		return nil, err
 	} else if enabled {
@@ -184,6 +203,7 @@ func newServer() (*http.Server, error) {
 	hosts := hostStatuses(hostRegistry, targets, requirements)
 	projectMapPath := projectMapPathFromEnvironment()
 	assetRegistryPath := assetRegistryPathFromEnvironment()
+	taskContextCatalog, taskContextCatalogErr := assetCatalog(assetRegistryPath)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
@@ -280,6 +300,62 @@ func newServer() (*http.Server, error) {
 			return
 		}
 		writeJSON(writer, http.StatusOK, assets.ResolveCatalog(catalog, input))
+	}))
+	mux.HandleFunc("POST /v1/tasks/context", protected(func(writer http.ResponseWriter, request *http.Request) {
+		defer request.Body.Close()
+		var input taskcontext.Request
+		decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, 1<<20))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&input); err != nil || strings.TrimSpace(input.TaskID) == "" {
+			writeJSON(writer, http.StatusBadRequest, errorResponse(
+				"INVALID_TASK_CONTEXT", "taskId is required and request fields must be valid", false, "validation",
+			))
+			return
+		}
+		if taskContextCatalogErr != nil {
+			writeJSON(writer, http.StatusBadRequest, errorResponse(
+				"ASSET_REGISTRY_UNAVAILABLE", taskContextCatalogErr.Error(), false, "configuration",
+			))
+			return
+		}
+		result, err := taskcontext.BuildWithCatalog(projectMapPath, assetRegistryPath, taskContextCatalog, input)
+		if errors.Is(err, taskcontext.ErrTaskNotFound) {
+			writeJSON(writer, http.StatusBadRequest, errorResponse(
+				"INVALID_TASK_CONTEXT", err.Error(), false, "validation",
+			))
+			return
+		}
+		if err != nil {
+			writeJSON(writer, http.StatusInternalServerError, errorResponse(
+				"TASK_CONTEXT_UNAVAILABLE", err.Error(), false, "configuration",
+			))
+			return
+		}
+		commands := taskcontext.HostCommands(result.Capabilities)
+		manifest, err := taskContextManifest(hostRegistry, commands)
+		if err != nil {
+			writeJSON(writer, http.StatusBadRequest, errorResponse(
+				"INVALID_TASK_CONTEXT", err.Error(), false, "validation",
+			))
+			return
+		}
+		chain := store.ChainStatus()
+		runtime := taskcontext.BuildRuntime(manifest, commands, taskcontext.RuntimeInput{
+			Gateway:   gatewayURLFor(request),
+			CheckedAt: time.Now().UTC(),
+			Healthy:   true,
+			Hosts:     taskContextHostStatuses(hosts),
+			AuditChain: &taskcontext.AuditChain{
+				Enabled:       chain.Enabled,
+				Valid:         chain.Valid,
+				Records:       chain.Records,
+				LegacyRecords: chain.LegacyRecords,
+				LatestHash:    chain.LatestHash,
+				Failure:       chain.Failure,
+			},
+		})
+		result.Runtime = &runtime
+		writeJSON(writer, http.StatusOK, result)
 	}))
 	mux.HandleFunc("POST /v1/commands/execute", protected(func(writer http.ResponseWriter, request *http.Request) {
 		defer request.Body.Close()
@@ -511,6 +587,27 @@ func aiosRuntimeReadyTargetFromEnvironment() (gateway.Target, bool, error) {
 	return target, true, nil
 }
 
+func aiosSafeActionTargetFromEnvironment() (gateway.Target, bool, error) {
+	baseURL := strings.TrimSpace(os.Getenv("AI_KERNEL_AIOS_BASE_URL"))
+	bridgeToken := strings.TrimSpace(os.Getenv("AI_KERNEL_AIOS_BRIDGE_TOKEN"))
+	if baseURL == "" && bridgeToken == "" {
+		return nil, false, nil
+	}
+	if baseURL == "" || bridgeToken == "" {
+		return nil, false, errors.New(
+			"AI_KERNEL_AIOS_BASE_URL and AI_KERNEL_AIOS_BRIDGE_TOKEN must both be set for aios.agent.run.safe",
+		)
+	}
+	target, err := aiospython.NewAgentSafeActionTarget(aiospython.AgentSafeActionTargetConfig{
+		BaseURL:     baseURL,
+		BridgeToken: bridgeToken,
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	return target, true, nil
+}
+
 func standaloneSaaSTargetFromEnvironment() (gateway.Target, bool, error) {
 	root := strings.TrimSpace(os.Getenv("AI_KERNEL_STANDALONE_SAAS_ROOT"))
 	if root == "" {
@@ -635,6 +732,58 @@ func assetRegistryPathFromEnvironment() string {
 
 func assetCatalog(path string) (assets.Catalog, error) {
 	return assets.Inspect(path)
+}
+
+func taskContextManifest(registry *host.Registry, commands []string) (host.Manifest, error) {
+	if len(commands) == 0 {
+		return host.Manifest{}, nil
+	}
+	var hostID string
+	for _, command := range commands {
+		owner, found := registry.CapabilityOwner(command)
+		if !found {
+			return host.Manifest{}, fmt.Errorf("task command %q is not declared by an active Host manifest", command)
+		}
+		if hostID != "" && hostID != owner {
+			return host.Manifest{}, errors.New("task commands belong to multiple Hosts; split the task before requesting a runtime context")
+		}
+		hostID = owner
+	}
+	for _, manifest := range registry.Manifests() {
+		if manifest.HostID == hostID {
+			return manifest, nil
+		}
+	}
+	return host.Manifest{}, fmt.Errorf("Host %q is not available", hostID)
+}
+
+func taskContextHostStatuses(hosts []hostStatus) []taskcontext.HostStatus {
+	result := make([]taskcontext.HostStatus, 0, len(hosts))
+	for _, item := range hosts {
+		status := taskcontext.HostStatus{HostID: item.HostID}
+		for _, capability := range item.Capabilities {
+			status.Capabilities = append(status.Capabilities, taskcontext.HostCapabilityStatus{
+				Command:       capability.Command,
+				Active:        capability.Active,
+				Owner:         capability.Owner,
+				RiskLevel:     capability.RiskLevel,
+				PolicyAligned: capability.PolicyAligned,
+			})
+		}
+		result = append(result, status)
+	}
+	return result
+}
+
+func gatewayURLFor(request *http.Request) string {
+	scheme := "http"
+	if forwarded := strings.TrimSpace(request.Header.Get("X-Forwarded-Proto")); forwarded != "" {
+		scheme = strings.Split(forwarded, ",")[0]
+	}
+	if request.TLS != nil {
+		scheme = "https"
+	}
+	return scheme + "://" + request.Host
 }
 
 func commandTimeoutFromEnvironment() time.Duration {

@@ -42,6 +42,33 @@ paths:
       responses:
         "200":
           description: Project Map and execution constraints
+  /v1/tasks/context:
+    post:
+      summary: Build a bounded AI task context from one declared Project Map task
+      description: Returns only the selected task, its declared truths and capabilities, optional source-backed rules and Skills, and the related runtime evidence. It does not return other tasks, goals, or evidence.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [taskId]
+              properties:
+                taskId:
+                  type: string
+                  minLength: 1
+                skillIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Bounded task context and runtime evidence
+        "400":
+          description: Invalid or undeclared task context
+        "401":
+          description: Authentication required
   /v1/commands/execute:
     post:
       summary: Execute a governed command

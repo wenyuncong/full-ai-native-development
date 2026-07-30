@@ -25,6 +25,15 @@ func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {
 			_, _ = writer.Write([]byte(`{"enabled":true,"valid":true,"records":1,"latestHash":"abc"}`))
 		case "/v1/assets/sources":
 			_, _ = writer.Write([]byte(`{"version":"0.1.0","sources":[{"id":"methodology","kind":"methodology","readOnly":true,"available":true,"fingerprint":{"available":true,"commit":"abc123"},"skills":[{"id":"ai-runtime-verify"}]}]}`))
+		case "/v1/tasks/context":
+			var task sdk.TaskContextRequest
+			if err := json.NewDecoder(request.Body).Decode(&task); err != nil {
+				t.Fatal(err)
+			}
+			if task.TaskID != "task-sdk" {
+				t.Fatalf("task id = %q", task.TaskID)
+			}
+			_, _ = writer.Write([]byte(`{"version":"0.3.0","projectDirectory":"C:/demo","project":{"version":"0.1.0","projectId":"demo","name":"Demo","summary":"Demo"},"task":{"id":"task-sdk","title":"SDK task","scope":["sdk"],"acceptance":["works"]},"truths":[],"capabilities":[],"git":{"available":true},"sources":{"configured":false},"context":{"task":"SDK task","sources":[],"selectedSkills":[],"rules":[]}}`))
 		case "/v1/commands/execute":
 			var command sdk.CommandRequest
 			if err := json.NewDecoder(request.Body).Decode(&command); err != nil {
@@ -61,6 +70,10 @@ func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {
 	assets, err := client.AssetSources(context.Background())
 	if err != nil || len(assets.Sources) != 1 || assets.Sources[0].Skills[0].ID != "ai-runtime-verify" {
 		t.Fatalf("assets = %#v, err = %v", assets, err)
+	}
+	task, err := client.TaskContext(context.Background(), sdk.TaskContextRequest{TaskID: "task-sdk"})
+	if err != nil || task.Task.ID != "task-sdk" {
+		t.Fatalf("task = %#v, err = %v", task, err)
 	}
 	response, err := client.ExecuteCommand(context.Background(), sdk.CommandRequest{
 		Command:        "example.status.read",
