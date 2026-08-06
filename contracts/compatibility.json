@@ -36,6 +36,7 @@
     "core/execution-evidence.schema.json",
     "core/error-response.schema.json",
     "core/task-context-request.schema.json",
-    "core/task-context-response.schema.json"
+    "core/task-context-response.schema.json",
+    "core/delivery-5s-record.schema.json"
   ]
 }

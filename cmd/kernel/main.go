@@ -12,6 +12,7 @@ import (
 
 	"github.com/ai-development-kernel/ai-development-kernel/assets"
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
+	"github.com/ai-development-kernel/ai-development-kernel/delivery"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
@@ -47,6 +48,21 @@ type adoptionSourceSummary struct {
 	Unavailable  int    `json:"unavailable"`
 }
 
+type deliveryCheck struct {
+	ID      string `json:"id"`
+	Passed  bool   `json:"passed"`
+	Summary string `json:"summary"`
+}
+
+type deliveryReport struct {
+	ProjectDirectory string                 `json:"projectDirectory"`
+	CheckedAt        time.Time              `json:"checkedAt"`
+	Passed           bool                   `json:"passed"`
+	Record           delivery.Record        `json:"record"`
+	Git              projectmodel.GitStatus `json:"git"`
+	Checks           []deliveryCheck        `json:"checks"`
+}
+
 type taskPackage = taskcontext.Package
 type taskRuntime = taskcontext.Runtime
 
@@ -63,6 +79,8 @@ func main() {
 		err = validateProject(os.Args[2:])
 	case "verify-adoption":
 		err = verifyAdoption(os.Args[2:])
+	case "verify-delivery":
+		err = verifyDelivery(os.Args[2:])
 	case "prepare-task":
 		err = prepareTask(os.Args[2:])
 	case "validate-host":
@@ -110,6 +128,8 @@ Usage:
   kernel validate <directory>   Validate the Project Map, source registry, Host, and Workflow.
   kernel verify-adoption <directory> [--gateway <url>] [--output <report.json>]
                                 Generate local or runtime adoption evidence as JSON.
+  kernel verify-delivery <directory> [--output <report.json>]
+                                Verify the project's 5S delivery record and Git baseline.
   kernel prepare-task <directory> --task <task-id> [--skills id,id] [--gateway <url>] [--output <package.json>]
                                 Build one AI-ready task package from Project Map and read-only sources.
   kernel validate-host <file>   Validate one explicit Host manifest.
@@ -538,7 +558,138 @@ func validateProjectDirectory(target string) error {
 			return fmt.Errorf("kernel-workflow.json: command %q is not declared by kernel-host.json", step["command"])
 		}
 	}
+	deliveryPath := filepath.Join(target, "delivery", "5s-record.json")
+	if _, err := os.Stat(deliveryPath); err == nil {
+		if _, err := delivery.Load(deliveryPath); err != nil {
+			return fmt.Errorf("delivery/5s-record.json: %w", err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	return nil
+}
+
+func verifyDelivery(args []string) error {
+	if len(args) < 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("verify-delivery requires a project directory")
+	}
+	outputPath := ""
+	for index := 1; index < len(args); index++ {
+		if args[index] != "--output" || index+1 >= len(args) || strings.TrimSpace(args[index+1]) == "" {
+			return fmt.Errorf("unknown verify-delivery argument %q", args[index])
+		}
+		outputPath = args[index+1]
+		index++
+	}
+	report, err := inspectDelivery(args[0])
+	if err != nil {
+		return err
+	}
+	if outputPath != "" {
+		if err := writeJSONFile(outputPath, report); err != nil {
+			return err
+		}
+	}
+	if err := printJSON(report); err != nil {
+		return err
+	}
+	if !report.Passed {
+		return errors.New("5S delivery verification failed")
+	}
+	return nil
+}
+
+func inspectDelivery(directory string) (deliveryReport, error) {
+	target, err := filepath.Abs(directory)
+	if err != nil {
+		return deliveryReport{}, err
+	}
+	if err := validateProjectDirectory(target); err != nil {
+		return deliveryReport{}, err
+	}
+	record, err := delivery.Load(filepath.Join(target, "delivery", "5s-record.json"))
+	if err != nil {
+		return deliveryReport{}, err
+	}
+	project, err := projectmodel.Load(filepath.Join(target, "project-map.json"))
+	if err != nil {
+		return deliveryReport{}, err
+	}
+	report := deliveryReport{
+		ProjectDirectory: target,
+		CheckedAt:        time.Now().UTC(),
+		Record:           record,
+		Git:              projectmodel.InspectGit(project.RepositoryRoot),
+	}
+	report.Checks = append(report.Checks,
+		deliveryCheck{ID: "five-s-state", Passed: delivery.Ready(record), Summary: deliveryStateSummary(record)},
+		deliveryCheck{ID: "git-baseline", Passed: report.Git.Available && !report.Git.Dirty, Summary: gitSummary(report.Git)},
+		deliveryCheck{ID: "ship-commit", Passed: commitMatches(record, report.Git), Summary: shipCommitSummary(record, report.Git)},
+		deliveryCheck{ID: "safeguard-evidence", Passed: evidenceExists(target, record.Safeguard.Evidence), Summary: evidenceSummary(target, record.Safeguard.Evidence)},
+	)
+	report.Passed = true
+	for _, check := range report.Checks {
+		if !check.Passed {
+			report.Passed = false
+			break
+		}
+	}
+	return report, nil
+}
+
+func deliveryStateSummary(record delivery.Record) string {
+	if delivery.Ready(record) {
+		return "All 5S stages are complete and the delivery is explicitly complete."
+	}
+	return fmt.Sprintf("Delivery state is %q; all five stages must be complete before release readiness.", record.State)
+}
+
+func commitMatches(record delivery.Record, status projectmodel.GitStatus) bool {
+	if !status.Available {
+		return false
+	}
+	if strings.TrimSpace(record.Ship.Commit) == "" {
+		return false
+	}
+	return projectmodel.CommitExists(record.Ship.Commit, status)
+}
+
+func shipCommitSummary(record delivery.Record, status projectmodel.GitStatus) string {
+	if !status.Available {
+		return "Current Git commit is unavailable."
+	}
+	if commitMatches(record, status) {
+		return fmt.Sprintf("Ship commit %s exists in the current Git history (HEAD %s).", record.Ship.Commit, status.Commit)
+	}
+	return fmt.Sprintf("Ship commit %q does not match current Git baseline %q.", record.Ship.Commit, status.Commit)
+}
+
+func evidenceExists(projectDirectory string, references []string) bool {
+	if len(references) == 0 {
+		return false
+	}
+	for _, reference := range references {
+		if strings.TrimSpace(reference) == "" {
+			return false
+		}
+		if filepath.IsAbs(reference) {
+			if _, err := os.Stat(reference); err != nil {
+				return false
+			}
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(projectDirectory, filepath.FromSlash(reference))); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+func evidenceSummary(projectDirectory string, references []string) string {
+	if evidenceExists(projectDirectory, references) {
+		return fmt.Sprintf("%d safeguard evidence reference(s) exist.", len(references))
+	}
+	return "One or more safeguard evidence references are missing."
 }
 
 func validateProjectHostCommands(project projectmodel.Map, manifest host.Manifest) error {

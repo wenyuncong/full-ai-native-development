@@ -33,6 +33,10 @@ policy.
 Optional root of an independent SaaS adopter. The built-in read-only example
 adapter only reads its kernel-status.json file.
 
+.PARAMETER OADemoBaseUrl
+Optional explicit OA demo domain-service URL. It enables the OA demo Bridge;
+the OA backend retains leave-request and approval truth.
+
 .PARAMETER AuthMode
 Optional identity mode: development (default) or static-bearer. Static bearer
 requires AuthToken, AuthSubject, AuthTenantId, and AuthRoles.
@@ -64,6 +68,7 @@ param(
     [string]$AIOSBridgeToken = "",
     [string[]]$HostManifest = @(),
     [string]$StandaloneSaaSRoot = "",
+    [string]$OADemoBaseUrl = "",
     [ValidateSet("development", "static-bearer")]
     [string]$AuthMode = "development",
     [string]$AuthToken = "",
@@ -163,6 +168,9 @@ if (-not [string]::IsNullOrWhiteSpace($StandaloneSaaSRoot)) {
     }
     Write-Host "Standalone SaaS read-only adapter: enabled" -ForegroundColor Cyan
 }
+if (-not [string]::IsNullOrWhiteSpace($OADemoBaseUrl)) {
+    Write-Host "OA demo Bridge: explicitly enabled for $OADemoBaseUrl" -ForegroundColor Cyan
+}
 if ($AuthMode -eq "static-bearer") {
     if ([string]::IsNullOrWhiteSpace($AuthToken) -or [string]::IsNullOrWhiteSpace($AuthSubject) -or
         [string]::IsNullOrWhiteSpace($AuthTenantId) -or [string]::IsNullOrWhiteSpace($AuthRoles)) {
@@ -224,6 +232,9 @@ if ($HostManifest.Count -gt 0) {
 if (-not [string]::IsNullOrWhiteSpace($StandaloneSaaSRoot)) {
     $environment.AI_KERNEL_STANDALONE_SAAS_ROOT = [System.IO.Path]::GetFullPath($StandaloneSaaSRoot)
 }
+if (-not [string]::IsNullOrWhiteSpace($OADemoBaseUrl)) {
+    $environment.AI_KERNEL_OA_DEMO_BASE_URL = $OADemoBaseUrl.Trim()
+}
 if ($AuthMode -eq "static-bearer") {
     $environment.AI_KERNEL_AUTH_TOKEN = $AuthToken
     $environment.AI_KERNEL_AUTH_SUBJECT = $AuthSubject
@@ -265,7 +276,10 @@ $process = Start-Process `
 
 for ($attempt = 0; $attempt -lt 20; $attempt++) {
     Start-Sleep -Milliseconds 500
-    if (Test-Health) {
+    $listener = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+        Where-Object { $_.OwningProcess -eq $process.Id } |
+        Select-Object -First 1
+    if ($listener -and (Test-Health)) {
         Write-Host "Kernel gateway started (PID $($process.Id))." -ForegroundColor Green
         Write-Host "Console: $consoleUrl" -ForegroundColor Green
         Write-Host "Logs: $stdoutPath" -ForegroundColor DarkGray

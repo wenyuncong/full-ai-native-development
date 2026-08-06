@@ -76,6 +76,7 @@ type GitStatus struct {
 	Dirty     bool     `json:"dirty"`
 	Changes   []string `json:"changes,omitempty"`
 	Failure   string   `json:"failure,omitempty"`
+	root      string
 }
 
 type Snapshot struct {
@@ -193,12 +194,20 @@ func InspectGit(root string) GitStatus {
 	if err != nil {
 		return GitStatus{Failure: err.Error()}
 	}
-	result := GitStatus{Available: true, Commit: commit, Branch: branch}
+	result := GitStatus{Available: true, Commit: commit, Branch: branch, root: root}
 	if changes != "" {
 		result.Dirty = true
 		result.Changes = strings.Split(changes, "\n")
 	}
 	return result
+}
+
+func CommitExists(commit string, status GitStatus) bool {
+	if !status.Available || strings.TrimSpace(commit) == "" || strings.TrimSpace(status.root) == "" {
+		return false
+	}
+	command := exec.Command("git", "-C", status.root, "merge-base", "--is-ancestor", commit, "HEAD")
+	return command.Run() == nil
 }
 
 func git(root string, args ...string) (string, error) {

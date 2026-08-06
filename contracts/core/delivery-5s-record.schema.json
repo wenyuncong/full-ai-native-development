@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/delivery-5s-record.schema.json",
+  "title": "Delivery5SRecord",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "deliveryId", "title", "changeType", "targetLine", "state", "scope", "specify", "ship", "safeguard", "sell"],
+  "properties": {
+    "version": {"type": "string", "minLength": 1},
+    "deliveryId": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "changeType": {"type": "string", "minLength": 1},
+    "targetLine": {"type": "string", "minLength": 1},
+    "state": {"type": "string", "enum": ["planned", "in_progress", "complete", "blocked"]},
+    "updatedAt": {"type": "string", "format": "date-time"},
+    "scope": {"$ref": "#/$defs/scope"},
+    "specify": {"$ref": "#/$defs/specify"},
+    "ship": {"$ref": "#/$defs/ship"},
+    "safeguard": {"$ref": "#/$defs/safeguard"},
+    "sell": {"$ref": "#/$defs/sell"}
+  },
+  "$defs": {
+    "status": {"type": "string", "enum": ["planned", "in_progress", "complete", "blocked"]},
+    "scope": {
+      "type": "object", "additionalProperties": false, "required": ["status", "in", "out"],
+      "properties": {"status": {"$ref": "#/$defs/status"}, "in": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "out": {"type": "array", "items": {"type": "string"}}}
+    },
+    "specify": {
+      "type": "object", "additionalProperties": false, "required": ["status", "truthOwner", "acceptance", "gate", "rollback"],
+      "properties": {"status": {"$ref": "#/$defs/status"}, "truthOwner": {"type": "string", "minLength": 1}, "acceptance": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "gate": {"type": "string", "enum": ["L0", "L1", "L2", "L3"]}, "rollback": {"type": "string", "minLength": 1}}
+    },
+    "ship": {
+      "type": "object", "additionalProperties": false, "required": ["status", "commit", "references"],
+      "properties": {"status": {"$ref": "#/$defs/status"}, "commit": {"type": "string"}, "references": {"type": "array", "items": {"type": "string"}}}
+    },
+    "safeguard": {
+      "type": "object", "additionalProperties": false, "required": ["status", "evidence"],
+      "properties": {"status": {"$ref": "#/$defs/status"}, "evidence": {"type": "array", "items": {"type": "string"}}}
+    },
+    "sell": {
+      "type": "object", "additionalProperties": false, "required": ["status", "decision", "target", "knownLimits"],
+      "properties": {"status": {"$ref": "#/$defs/status"}, "decision": {"type": "string"}, "target": {"type": "string"}, "knownLimits": {"type": "array", "items": {"type": "string"}}}
+    }
+  }
+}

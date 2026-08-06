@@ -19,6 +19,7 @@ import (
 	"github.com/ai-development-kernel/ai-development-kernel/auth"
 	aiospython "github.com/ai-development-kernel/ai-development-kernel/bridges/ai-os-python"
 	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
+	oademo "github.com/ai-development-kernel/ai-development-kernel/bridges/oa-demo"
 	standalonesaas "github.com/ai-development-kernel/ai-development-kernel/bridges/standalone-saas"
 	"github.com/ai-development-kernel/ai-development-kernel/console"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
@@ -101,6 +102,12 @@ func newServer() (*http.Server, error) {
 			Reason:       "AI-OS base URL or bridge token is not configured",
 			Capabilities: []string{aiospython.AgentRunSafeCommand},
 		},
+		{
+			ID:           "oa-demo",
+			Enabled:      false,
+			Reason:       "OA demo base URL is not configured",
+			Capabilities: []string{oademo.LeaveRequestReadCommand, oademo.LeaveRequestCreateCommand, oademo.LeaveRequestDecisionCommand},
+		},
 	}
 	if target, enabled, err := gerpAccessProfileTargetFromEnvironment(); err != nil {
 		log.Printf("GERP access profile bridge disabled: %v", err)
@@ -169,6 +176,20 @@ func newServer() (*http.Server, error) {
 			RequiredRoles: []string{"developer"},
 		}
 		log.Printf("Standalone SaaS workspace status adapter enabled")
+	}
+	if oaTargets, enabled, err := oaDemoTargetsFromEnvironment(); err != nil {
+		log.Printf("OA demo bridge disabled: %v", err)
+		bridges[3].Reason = err.Error()
+	} else if enabled {
+		for command, target := range oaTargets {
+			targets[command] = target
+		}
+		requirements[oademo.LeaveRequestReadCommand] = policy.Requirement{RequiredRoles: []string{"employee"}}
+		requirements[oademo.LeaveRequestCreateCommand] = policy.Requirement{RequiredRoles: []string{"employee"}, ConfirmationNeeded: true}
+		requirements[oademo.LeaveRequestDecisionCommand] = policy.Requirement{RequiredRoles: []string{"approver"}, ConfirmationNeeded: true}
+		bridges[3].Enabled = true
+		bridges[3].Reason = "OA demo base URL is configured"
+		log.Printf("OA demo bridge enabled")
 	}
 	requirements, err = policyRequirementsFromEnvironment(requirements, targets)
 	if err != nil {
@@ -618,6 +639,26 @@ func standaloneSaaSTargetFromEnvironment() (gateway.Target, bool, error) {
 		return nil, false, err
 	}
 	return target, true, nil
+}
+
+func oaDemoTargetsFromEnvironment() (map[string]gateway.Target, bool, error) {
+	baseURL := strings.TrimSpace(os.Getenv("AI_KERNEL_OA_DEMO_BASE_URL"))
+	if baseURL == "" {
+		return nil, false, nil
+	}
+	result := make(map[string]gateway.Target, 3)
+	for _, command := range []string{
+		oademo.LeaveRequestReadCommand,
+		oademo.LeaveRequestCreateCommand,
+		oademo.LeaveRequestDecisionCommand,
+	} {
+		target, err := oademo.NewTarget(oademo.TargetConfig{BaseURL: baseURL}, command)
+		if err != nil {
+			return nil, false, err
+		}
+		result[command] = target
+	}
+	return result, true, nil
 }
 
 func hostRegistryFromEnvironment() (*host.Registry, error) {

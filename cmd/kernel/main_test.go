@@ -5,10 +5,35 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func runGit(directory string, args ...string) error {
+	command := exec.Command("git", append([]string{"-C", directory}, args...)...)
+	if output, err := command.CombinedOutput(); err != nil {
+		return &gitTestError{args: args, output: string(output), err: err}
+	}
+	return nil
+}
+
+func gitOutput(directory string, args ...string) (string, error) {
+	command := exec.Command("git", append([]string{"-C", directory}, args...)...)
+	output, err := command.Output()
+	return strings.TrimSpace(string(output)), err
+}
+
+type gitTestError struct {
+	args   []string
+	output string
+	err    error
+}
+
+func (e *gitTestError) Error() string {
+	return "git " + strings.Join(e.args, " ") + ": " + e.output + e.err.Error()
+}
 
 func TestInitThenValidateIndependentProject(t *testing.T) {
 	target := filepath.Join(t.TempDir(), "sample-host")
@@ -140,6 +165,58 @@ func TestVerifyAdoptionAcceptsInitializedProjectOffline(t *testing.T) {
 	}
 	if len(report.Checks) != 3 {
 		t.Fatalf("checks = %#v", report.Checks)
+	}
+}
+
+func TestVerifyDeliveryAcceptsCompleteRecordedDelivery(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(target, "delivery"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(target, "evidence"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(target, "evidence", "runtime.json"), []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := runGit(target, "init", "-b", "main"); err != nil {
+		t.Fatal(err)
+	}
+	if err := runGit(target, "config", "user.name", "test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := runGit(target, "config", "user.email", "test@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if err := runGit(target, "add", "."); err != nil {
+		t.Fatal(err)
+	}
+	if err := runGit(target, "commit", "-m", "initial"); err != nil {
+		t.Fatal(err)
+	}
+	commit, err := gitOutput(target, "rev-parse", "--short", "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := `{"version":"0.1.0","deliveryId":"delivery-001","title":"Test delivery","changeType":"new_capability","targetLine":"main","state":"complete","scope":{"status":"complete","in":["test"],"out":[]},"specify":{"status":"complete","truthOwner":"test backend","acceptance":["test"],"gate":"L1","rollback":"revert"},"ship":{"status":"complete","commit":"` + commit + `","references":[]},"safeguard":{"status":"complete","evidence":["evidence/runtime.json"]},"sell":{"status":"complete","decision":"approved-local","target":"test","knownLimits":[]}}`
+	if err := os.WriteFile(filepath.Join(target, "delivery", "5s-record.json"), []byte(record), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := runGit(target, "add", "delivery/5s-record.json"); err != nil {
+		t.Fatal(err)
+	}
+	if err := runGit(target, "commit", "-m", "record delivery"); err != nil {
+		t.Fatal(err)
+	}
+	report, err := inspectDelivery(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !report.Passed {
+		t.Fatalf("report = %#v", report)
 	}
 }
 

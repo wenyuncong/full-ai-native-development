@@ -188,6 +188,11 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 
 `kernel validate .` 会一并校验 Project Map、来源注册表、Host 清单和工作流引用；它不要求来源项目存在，因此新项目可离线初始化、按需接入。
 
+需要将 5S 交付状态作为机器可读记录时，在项目中维护
+`delivery/5s-record.json`。它记录 Scope、Specify、Ship、Safeguard、Sell
+及其 Git 和证据引用；`kernel verify-delivery .` 只会在五个阶段均完成、
+工作区干净、Ship 提交存在于当前历史且 Safeguard 证据路径存在时通过。
+
 当项目完成第一项能力后，使用采用验收命令生成项目自己的 JSON 证据。离线模式验证骨架、Project Map、Host、工作流、来源配置和 Git 状态；提供网关地址时，还会核验运行中的 Host 是否已激活并与策略一致，以及审计链是否有效：
 
 ```powershell
