@@ -306,7 +306,7 @@ func newServer() (*http.Server, error) {
 		var input taskcontext.Request
 		decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, 1<<20))
 		decoder.DisallowUnknownFields()
-		if err := decoder.Decode(&input); err != nil || strings.TrimSpace(input.TaskID) == "" {
+		if err := decoder.Decode(&input); err != nil || input.Validate() != nil {
 			writeJSON(writer, http.StatusBadRequest, errorResponse(
 				"INVALID_TASK_CONTEXT", "taskId is required and request fields must be valid", false, "validation",
 			))

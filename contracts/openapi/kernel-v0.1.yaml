@@ -51,20 +51,14 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [taskId]
-              properties:
-                taskId:
-                  type: string
-                  minLength: 1
-                skillIds:
-                  type: array
-                  items:
-                    type: string
+              $ref: ../core/task-context-request.schema.json
       responses:
         "200":
           description: Bounded task context and runtime evidence
+          content:
+            application/json:
+              schema:
+                $ref: ../core/task-context-response.schema.json
         "400":
           description: Invalid or undeclared task context
         "401":

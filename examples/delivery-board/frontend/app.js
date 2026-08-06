@@ -42,11 +42,31 @@ function renderKernel(summary) {
   `).join("") || `<p>尚未加载 Host</p>`
 }
 
+function renderTaskSummary(summary) {
+  const task = summary.task || {}
+  $("#task-runtime").textContent = summary.runtime?.ready ? "可执行" : "待检查"
+  $("#task-summary").innerHTML = `
+    <article>
+      <strong>${escapeHtml(task.title || "-")}</strong>
+      <span>${escapeHtml(task.status || "-")} · ${escapeHtml((task.scope || []).join("、") || "-")}</span>
+      <small>验收：${escapeHtml((task.acceptance || []).join("；") || "-")}</small>
+    </article>
+    <article>
+      <strong>真相 ${summary.truths?.length || 0} 项 · 能力 ${summary.capabilities?.length || 0} 项</strong>
+      <span>来源 ${summary.sources?.available || 0} 可用 / ${summary.sources?.unavailable || 0} 不可用</span>
+      <small>${escapeHtml((summary.capabilities || []).map((item) => item.name).join("、") || "无声明能力")}</small>
+    </article>
+  `
+}
+
 async function refresh() {
   try {
-    const [status, summary] = await Promise.all([request("/api/status"), request("/api/kernel-summary")])
+    const [status, summary, taskSummary] = await Promise.all([
+      request("/api/status"), request("/api/kernel-summary"), request("/api/task-summary")
+    ])
     renderStatus(status)
     renderKernel(summary)
+    renderTaskSummary(taskSummary)
     $("#health").textContent = "后端与 Kernel 正常"
     $("#health").className = "health ok"
   } catch (error) {

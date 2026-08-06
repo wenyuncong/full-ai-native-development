@@ -53,6 +53,18 @@ func TestContractManifestReferencesExistingSchemas(t *testing.T) {
 	}
 }
 
+func TestTaskContextRequestSchemaAcceptsBoundedRequest(t *testing.T) {
+	schema := loadJSON(t, filepath.Join("core", "task-context-request.schema.json"))
+	valid := map[string]any{"taskId": "task-demo", "skillIds": []any{"runtime-verify"}}
+	if err := validate(schema, valid, schema); err != nil {
+		t.Fatalf("valid task context request rejected: %v", err)
+	}
+	invalid := map[string]any{"taskId": "task-demo", "extra": true}
+	if err := validate(schema, invalid, schema); err == nil {
+		t.Fatal("unexpected task context request field was accepted")
+	}
+}
+
 func TestStandaloneSaaSExampleDeclaresItsWorkflowCapabilities(t *testing.T) {
 	host := loadJSON(t, filepath.Join("..", "examples", "standalone-saas", "host-manifest.json"))
 	workflow := loadJSON(t, filepath.Join("..", "examples", "standalone-saas", "workflow.json"))

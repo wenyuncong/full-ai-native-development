@@ -6,6 +6,8 @@
 
 - `kernel-status.json` 是 Demo 项目自有的只读运行态事实。
 - Demo 后端使用 `sdk/go` 调用 Kernel，读取治理、审计链和外部来源摘要。
+- Demo 后端读取任务上下文后，只向浏览器返回任务、真相、能力、来源计数和
+  运行状态等安全摘要。
 - Demo 前端只调用 `/api/*`，不直接调用 Kernel，也不持有外部来源路径或业务规则。
 - 点击“验证项目状态”会执行 `example.workspace.status.read`，并展示 Kernel 生成的审计证据。
 

@@ -34,6 +34,8 @@
     "core/policy-decision.schema.json",
     "core/audit-record.schema.json",
     "core/execution-evidence.schema.json",
-    "core/error-response.schema.json"
+    "core/error-response.schema.json",
+    "core/task-context-request.schema.json",
+    "core/task-context-response.schema.json"
   ]
 }

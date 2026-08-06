@@ -312,6 +312,19 @@ func TestGatewayBuildsAuthenticatedBoundedTaskContext(t *testing.T) {
 	if invalid.Code != http.StatusBadRequest || !bytes.Contains(invalid.Body.Bytes(), []byte(`"code":"INVALID_TASK_CONTEXT"`)) {
 		t.Fatalf("invalid task context = %d, body = %s", invalid.Code, invalid.Body.String())
 	}
+
+	tooManySkills := httptest.NewRecorder()
+	tooManySkillsRequest := httptest.NewRequest(
+		http.MethodPost,
+		"/v1/tasks/context",
+		bytes.NewBufferString(`{"taskId":"task-current","skillIds":["a","b","c","d","e","f"]}`),
+	)
+	tooManySkillsRequest.Header.Set("Authorization", "Bearer task-context-token")
+	server.Handler.ServeHTTP(tooManySkills, tooManySkillsRequest)
+	if tooManySkills.Code != http.StatusBadRequest ||
+		!bytes.Contains(tooManySkills.Body.Bytes(), []byte(`"code":"INVALID_TASK_CONTEXT"`)) {
+		t.Fatalf("too many skills = %d, body = %s", tooManySkills.Code, tooManySkills.Body.String())
+	}
 }
 
 func TestGatewayLoadsExplicitHostManifestWithoutActivatingUndeclaredAdapter(t *testing.T) {

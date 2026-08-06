@@ -18,9 +18,36 @@ const Version = "0.3.0"
 
 var ErrTaskNotFound = errors.New("Project Map task was not found")
 
+const (
+	MaxTaskIDLength  = 128
+	MaxSkillIDs      = 5
+	MaxSkillIDLength = 128
+)
+
 type Request struct {
 	TaskID   string   `json:"taskId"`
 	SkillIDs []string `json:"skillIds,omitempty"`
+}
+
+func (r Request) Validate() error {
+	if len(strings.TrimSpace(r.TaskID)) == 0 || len(r.TaskID) > MaxTaskIDLength {
+		return fmt.Errorf("taskId must contain 1-%d characters", MaxTaskIDLength)
+	}
+	if len(r.SkillIDs) > MaxSkillIDs {
+		return fmt.Errorf("skillIds cannot contain more than %d items", MaxSkillIDs)
+	}
+	seen := make(map[string]struct{}, len(r.SkillIDs))
+	for _, skillID := range r.SkillIDs {
+		normalized := strings.TrimSpace(skillID)
+		if normalized == "" || len(normalized) > MaxSkillIDLength {
+			return fmt.Errorf("each skillId must contain 1-%d characters", MaxSkillIDLength)
+		}
+		if _, found := seen[normalized]; found {
+			return fmt.Errorf("skillIds must be unique")
+		}
+		seen[normalized] = struct{}{}
+	}
+	return nil
 }
 
 type SourceSummary struct {
@@ -131,6 +158,9 @@ func BuildWithCatalog(
 	catalog assets.Catalog,
 	request Request,
 ) (Package, error) {
+	if err := request.Validate(); err != nil {
+		return Package{}, err
+	}
 	project, err := projectmodel.Load(projectMapPath)
 	if err != nil {
 		return Package{}, err

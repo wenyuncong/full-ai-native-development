@@ -43,6 +43,21 @@ func TestBuildRejectsUnknownTask(t *testing.T) {
 	}
 }
 
+func TestBuildRejectsTaskContextRequestsOutsideBoundedLimits(t *testing.T) {
+	mapPath := writeProjectMap(t, t.TempDir())
+	tooManySkills := []string{"one", "two", "three", "four", "five", "six"}
+	for _, request := range []taskcontext.Request{
+		{TaskID: ""},
+		{TaskID: strings.Repeat("x", taskcontext.MaxTaskIDLength+1)},
+		{TaskID: "task-one", SkillIDs: tooManySkills},
+		{TaskID: "task-one", SkillIDs: []string{"duplicate", "duplicate"}},
+	} {
+		if _, err := taskcontext.Build(mapPath, "", request); err == nil {
+			t.Fatalf("request %#v was accepted", request)
+		}
+	}
+}
+
 func TestBuildWithCatalogUsesCallerOwnedSourceSnapshot(t *testing.T) {
 	root := t.TempDir()
 	mapPath := writeProjectMap(t, root)

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/task-context-response.schema.json",
+  "title": "Bounded Task Context Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "projectDirectory",
+    "preparedAt",
+    "project",
+    "task",
+    "truths",
+    "capabilities",
+    "git",
+    "sources",
+    "context"
+  ],
+  "properties": {
+    "version": { "type": "string" },
+    "projectDirectory": { "type": "string" },
+    "preparedAt": { "type": "string", "format": "date-time" },
+    "project": { "type": "object" },
+    "task": { "type": "object" },
+    "truths": { "type": "array", "items": { "type": "object" } },
+    "capabilities": { "type": "array", "items": { "type": "object" } },
+    "git": { "type": "object" },
+    "sources": { "type": "object" },
+    "context": { "type": "object" },
+    "runtime": { "type": "object" }
+  }
+}

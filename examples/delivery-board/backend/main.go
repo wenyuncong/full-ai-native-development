@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -13,11 +14,19 @@ import (
 	"time"
 
 	sdk "github.com/ai-development-kernel/ai-development-kernel/sdk/go"
+	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
 )
 
 type server struct {
 	root   string
-	kernel *sdk.Client
+	kernel kernelClient
+}
+
+type kernelClient interface {
+	Governance(context.Context) (sdk.GovernanceStatus, error)
+	AssetSources(context.Context) (sdk.AssetCatalog, error)
+	TaskContext(context.Context, sdk.TaskContextRequest) (taskcontext.Package, error)
+	ExecuteCommand(context.Context, sdk.CommandRequest) (sdk.CommandResponse, error)
 }
 
 func main() {
@@ -37,6 +46,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/status", app.status)
 	mux.HandleFunc("GET /api/kernel-summary", app.kernelSummary)
+	mux.HandleFunc("GET /api/task-summary", app.taskSummary)
 	mux.HandleFunc("POST /api/verify", app.verify)
 	mux.Handle("GET /", http.FileServer(http.Dir(filepath.Join(root, "frontend"))))
 	listen := strings.TrimSpace(os.Getenv("DELIVERY_BOARD_ADDR"))
@@ -91,6 +101,44 @@ func (s *server) kernelSummary(writer http.ResponseWriter, request *http.Request
 		"audit":           governance.AuditChain,
 		"hosts":           governance.Hosts,
 		"sources":         sources,
+	})
+}
+
+func (s *server) taskSummary(writer http.ResponseWriter, request *http.Request) {
+	contextPackage, err := s.kernel.TaskContext(request.Context(), sdk.TaskContextRequest{TaskID: "task-demo"})
+	if err != nil {
+		writeError(writer, http.StatusBadGateway, "KERNEL_TASK_CONTEXT_UNAVAILABLE", err)
+		return
+	}
+	truths := make([]map[string]string, 0, len(contextPackage.Truths))
+	for _, truth := range contextPackage.Truths {
+		truths = append(truths, map[string]string{
+			"id": truth.ID, "name": truth.Name, "owner": truth.Owner, "kind": truth.Kind,
+		})
+	}
+	capabilities := make([]map[string]string, 0, len(contextPackage.Capabilities))
+	for _, capability := range contextPackage.Capabilities {
+		capabilities = append(capabilities, map[string]string{
+			"id": capability.ID, "name": capability.Name, "risk": capability.Risk,
+		})
+	}
+	runtimeReady := false
+	if contextPackage.Runtime != nil {
+		runtimeReady = contextPackage.Runtime.Ready
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{
+		"task": map[string]any{
+			"id": contextPackage.Task.ID, "title": contextPackage.Task.Title,
+			"status": contextPackage.Task.Status, "scope": contextPackage.Task.Scope,
+			"acceptance": contextPackage.Task.Acceptance,
+		},
+		"truths": truths, "capabilities": capabilities,
+		"sources": map[string]any{
+			"configured":  contextPackage.Sources.Configured,
+			"available":   contextPackage.Sources.Available,
+			"unavailable": contextPackage.Sources.Unavailable,
+		},
+		"runtime": map[string]any{"ready": runtimeReady},
 	})
 }
 
