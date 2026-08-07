@@ -465,7 +465,7 @@ adapters, domain rules, credentials, or external-project paths.
 
 ## 协议适配与生产治理 / Protocol Adapters and Production Governance
 
-- `POST /mcp` 提供 MCP JSON-RPC 的 `initialize`、`tools/list`、`tools/call`；所有调用仍回到 Kernel 网关，不允许 MCP 绕过策略。
+- `POST /mcp` 提供 MCP JSON-RPC 的 `initialize`、`tools/list`、`tools/call`；所有调用仍回到 Kernel 网关，不允许 MCP 绕过策略。配置显式 Host 清单后，MCP 仅暴露清单中已激活且策略一致的命令；未声明、未激活或策略不一致的命令不能通过 MCP 列出或调用。工作流在具备独立的声明与验证模型前不会在该模式下暴露。
 - `contracts/proto/kernel-v0.2.proto` 是 gRPC/Protobuf 契约源。仓库尚未在未安装 `protoc` 的环境假装提供运行中的 gRPC 服务。
 - `kernel execute` 与 `kernel execute-workflow` 可用 JSON 请求文件调用 HTTP 网关，是可自动化的 CLI 适配器。
 - Webhook 默认关闭。只有同时设置 `AI_KERNEL_WEBHOOK_URL` 与 `AI_KERNEL_WEBHOOK_HMAC_SECRET` 才会异步发送已完成的证据事件；调用失败不会改变已经成功的命令结果。

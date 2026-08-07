@@ -16,12 +16,70 @@ type mcpRequest struct {
 	Params  json.RawMessage `json:"params,omitempty"`
 }
 
+type mcpToolCatalog struct {
+	tools           []map[string]any
+	commands        map[string]struct{}
+	workflowExposed bool
+}
+
+func newMCPToolCatalog(service *gateway.Service, hosts []hostStatus) mcpToolCatalog {
+	capabilities := service.Capabilities()
+	catalog := mcpToolCatalog{
+		commands: make(map[string]struct{}, len(capabilities)),
+	}
+	if len(hosts) == 0 {
+		catalog.tools = make([]map[string]any, 0, len(capabilities)+1)
+		for _, capability := range capabilities {
+			catalog.addCommand(capability.Command, "Governed Kernel command")
+		}
+		catalog.tools = append(catalog.tools, map[string]any{
+			"name":        "workflow.execute",
+			"description": "Governed Kernel workflow",
+			"inputSchema": map[string]any{"type": "object"},
+		})
+		catalog.workflowExposed = true
+		return catalog
+	}
+
+	eligible := make(map[string]hostCapabilityStatus)
+	for _, status := range hosts {
+		for _, capability := range status.Capabilities {
+			if capability.Active && capability.PolicyAligned {
+				eligible[capability.Command] = capability
+			}
+		}
+	}
+	catalog.tools = make([]map[string]any, 0, len(eligible))
+	for _, capability := range capabilities {
+		hostCapability, found := eligible[capability.Command]
+		if !found {
+			continue
+		}
+		catalog.addCommand(
+			capability.Command,
+			"Governed Host command from "+hostCapability.Owner+
+				" (risk "+hostCapability.RiskLevel+")",
+		)
+	}
+	return catalog
+}
+
+func (catalog *mcpToolCatalog) addCommand(command string, description string) {
+	catalog.commands[command] = struct{}{}
+	catalog.tools = append(catalog.tools, map[string]any{
+		"name":        "command." + command,
+		"description": description,
+		"inputSchema": map[string]any{"type": "object"},
+	})
+}
+
 func handleMCP(
 	writer http.ResponseWriter,
 	request *http.Request,
 	service *gateway.Service,
 	executor *workflow.Executor,
 	authenticator auth.Authenticator,
+	hosts []hostStatus,
 ) {
 	defer request.Body.Close()
 	var input mcpRequest
@@ -39,21 +97,8 @@ func handleMCP(
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 		})
 	case "tools/list":
-		capabilities := service.Capabilities()
-		tools := make([]map[string]any, 0, len(capabilities)+1)
-		for _, capability := range capabilities {
-			tools = append(tools, map[string]any{
-				"name":        "command." + capability.Command,
-				"description": "Governed Kernel command",
-				"inputSchema": map[string]any{"type": "object"},
-			})
-		}
-		tools = append(tools, map[string]any{
-			"name":        "workflow.execute",
-			"description": "Governed Kernel workflow",
-			"inputSchema": map[string]any{"type": "object"},
-		})
-		writeMCPResult(writer, input.ID, map[string]any{"tools": tools})
+		catalog := newMCPToolCatalog(service, hosts)
+		writeMCPResult(writer, input.ID, map[string]any{"tools": catalog.tools})
 	case "tools/call":
 		var params struct {
 			Name      string          `json:"name"`
@@ -63,7 +108,12 @@ func handleMCP(
 			writeMCPError(writer, input.ID, -32602, "invalid tools/call parameters")
 			return
 		}
+		catalog := newMCPToolCatalog(service, hosts)
 		if params.Name == "workflow.execute" {
+			if !catalog.workflowExposed {
+				writeMCPError(writer, input.ID, -32602, "unknown governed tool")
+				return
+			}
 			var value workflow.Request
 			if err := json.Unmarshal(params.Arguments, &value); err != nil {
 				writeMCPError(writer, input.ID, -32602, "invalid workflow request")
@@ -97,6 +147,10 @@ func handleMCP(
 		}
 		if params.Name != prefix+value.Command {
 			writeMCPError(writer, input.ID, -32602, "tool name and command do not match")
+			return
+		}
+		if _, found := catalog.commands[value.Command]; !found {
+			writeMCPError(writer, input.ID, -32602, "unknown governed tool")
 			return
 		}
 		record, replayed, err := service.Execute(request.Context(), value)

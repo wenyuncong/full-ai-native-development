@@ -442,7 +442,7 @@ func newServer() (*http.Server, error) {
 		writeJSON(writer, http.StatusOK, result)
 	}))
 	mux.HandleFunc("POST /mcp", protected(func(writer http.ResponseWriter, request *http.Request) {
-		handleMCP(writer, request, service, workflowExecutor, authenticator)
+		handleMCP(writer, request, service, workflowExecutor, authenticator, hosts)
 	}))
 	mux.HandleFunc("GET /v1/audit/", protected(func(writer http.ResponseWriter, request *http.Request) {
 		executionID := strings.TrimPrefix(request.URL.Path, "/v1/audit/")

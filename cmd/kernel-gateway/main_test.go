@@ -449,6 +449,73 @@ func TestGatewayAcceptsActiveHostCapabilityWithMatchingPolicy(t *testing.T) {
 	}
 }
 
+func TestGatewayMCPUsesActivePolicyAlignedHostCatalog(t *testing.T) {
+	root := t.TempDir()
+	manifestPath := filepath.Join(root, "kernel-host.json")
+	manifest := `{
+  "hostId":"example.demo",
+  "version":"0.1.0",
+  "capabilities":[{
+    "command":"demo.echo",
+    "version":"0.1.0",
+    "riskLevel":"L0",
+    "requiredRoles":["developer"],
+    "confirmationRequired":false
+  },{
+    "command":"missing.command",
+    "version":"0.1.0",
+    "riskLevel":"L0",
+    "requiredRoles":["developer"]
+  }]
+}`
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_KERNEL_AUDIT_PATH", filepath.Join(root, "audit.jsonl"))
+	t.Setenv("AI_KERNEL_HOST_MANIFESTS", manifestPath)
+	server, err := newServer()
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+
+	list := httptest.NewRecorder()
+	server.Handler.ServeHTTP(list, httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(`{
+		"jsonrpc":"2.0","id":1,"method":"tools/list"
+	}`)))
+	if list.Code != http.StatusOK ||
+		!bytes.Contains(list.Body.Bytes(), []byte(`command.demo.echo`)) ||
+		bytes.Contains(list.Body.Bytes(), []byte(`workflow.execute`)) ||
+		bytes.Contains(list.Body.Bytes(), []byte(`missing.command`)) {
+		t.Fatalf("host MCP tools = %d %s", list.Code, list.Body.String())
+	}
+
+	call := httptest.NewRecorder()
+	server.Handler.ServeHTTP(call, httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(`{
+		"jsonrpc":"2.0","id":2,"method":"tools/call",
+		"params":{"name":"command.demo.echo","arguments":{
+			"command":"demo.echo","idempotencyKey":"mcp-host-0001",
+			"actor":{"subject":"developer@example.com","tenantId":"demo","roles":["developer"]},
+			"payload":{"message":"host"}}}
+	}`)))
+	if call.Code != http.StatusOK || !bytes.Contains(call.Body.Bytes(), []byte(`executionId`)) {
+		t.Fatalf("host MCP call = %d %s", call.Code, call.Body.String())
+	}
+
+	hiddenCall := httptest.NewRecorder()
+	server.Handler.ServeHTTP(hiddenCall, httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(`{
+		"jsonrpc":"2.0","id":3,"method":"tools/call",
+		"params":{"name":"command.example.workspace.status.read","arguments":{
+			"command":"example.workspace.status.read","idempotencyKey":"mcp-host-0002",
+			"actor":{"subject":"developer@example.com","tenantId":"demo","roles":["developer"]},
+			"payload":{}}}
+	}`)))
+	if hiddenCall.Code != http.StatusOK ||
+		!bytes.Contains(hiddenCall.Body.Bytes(), []byte(`"code":-32602`)) ||
+		!bytes.Contains(hiddenCall.Body.Bytes(), []byte(`unknown governed tool`)) {
+		t.Fatalf("hidden MCP call = %d %s", hiddenCall.Code, hiddenCall.Body.String())
+	}
+}
+
 func TestGERPAccessProfileTargetRequiresBothEnvironmentValues(t *testing.T) {
 	t.Setenv("AI_KERNEL_GERP_BASE_URL", "https://gerp.example.test")
 	t.Setenv("AI_KERNEL_GERP_DELEGATED_BEARER_TOKEN", "")
