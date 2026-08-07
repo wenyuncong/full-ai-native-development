@@ -206,6 +206,23 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 
 这份报告是接入项目自己的交付证据，不会替代领域测试、发布审批或业务验收。
 
+## 存量项目调研与迁移 / Assess and Migrate an Existing Project
+
+先只读评估，再决定改造范围：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel assess D:\existing-project `
+  --output D:\existing-project\evidence\kernel-assessment.json
+
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel plan-migration D:\existing-project `
+  --output D:\existing-project\evidence\kernel-migration-plan.json
+```
+
+`assess` 只扫描技术栈、前端/后端/API/数据库/交付信号和 Git 状态；不会读取
+密钥、修改目标项目、猜测领域真相或声称迁移完成。`plan-migration` 生成只读草案：
+边界建图、一个聚合读取、一个低风险受治理写命令、再逐条扩展。草案里的
+Project Map 必须由领域负责人确认真相归属后才可采用。
+
 AI 或智能体开始某个已声明任务前，使用任务包命令读取该任务的范围、真相引用、能力入口、Git 状态，以及按需选择的正式规则和 Skill。它不会猜测项目范围，也不会复制来源内容到 Kernel：
 
 ```powershell

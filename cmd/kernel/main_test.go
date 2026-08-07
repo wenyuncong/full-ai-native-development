@@ -76,6 +76,30 @@ func TestValidateRejectsUndeclaredWorkflowCommand(t *testing.T) {
 	}
 }
 
+func TestAssessAndPlanMigrationDoNotMutateExistingProject(t *testing.T) {
+	target := t.TempDir()
+	if err := os.WriteFile(filepath.Join(target, "go.mod"), []byte("module sample\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(target, "evidence", "assessment.json")
+	if err := assessProject([]string{target, "--output", output}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(output); err != nil {
+		t.Fatal(err)
+	}
+	planOutput := filepath.Join(target, "evidence", "migration.json")
+	if err := planMigration([]string{target, "--output", planOutput}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(planOutput); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(target, "project-map.json")); !os.IsNotExist(err) {
+		t.Fatalf("assessment must not create a project map: %v", err)
+	}
+}
+
 func TestValidateHostAcceptsInitializedManifest(t *testing.T) {
 	target := filepath.Join(t.TempDir(), "sample-host")
 	if err := initProject([]string{target}); err != nil {

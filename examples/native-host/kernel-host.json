@@ -1,0 +1,14 @@
+{
+  "hostId": "example.native-host",
+  "version": "0.1.0",
+  "capabilities": [
+    {
+      "command": "native.status.read",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["native_operator"],
+      "confirmationRequired": false,
+      "evidenceLevel": "L1"
+    }
+  ]
+}

@@ -10,6 +10,8 @@ Bridge credentials, fixed project paths, or business state.
 | Python | `sdk/python/kernel_client.py` | Standard-library source |
 | Node | `sdk/node/kernel-client.mjs` | Node module syntax |
 | .NET | `sdk/dotnet/KernelClient.cs` | Standard HttpClient source |
+| C | `sdk/c` | Project-owned HTTP callback |
+| C++ | `sdk/cpp` | C++17 wrapper over the C callback boundary |
 
 All clients expose health, Host directory, audit-chain status, external
 rule/Skill source summaries, bounded task context, direct command execution,

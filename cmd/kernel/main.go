@@ -14,6 +14,7 @@ import (
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
 	"github.com/ai-development-kernel/ai-development-kernel/delivery"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
+	"github.com/ai-development-kernel/ai-development-kernel/migration"
 	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
 	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
@@ -81,6 +82,10 @@ func main() {
 		err = verifyAdoption(os.Args[2:])
 	case "verify-delivery":
 		err = verifyDelivery(os.Args[2:])
+	case "assess":
+		err = assessProject(os.Args[2:])
+	case "plan-migration":
+		err = planMigration(os.Args[2:])
 	case "prepare-task":
 		err = prepareTask(os.Args[2:])
 	case "validate-host":
@@ -130,6 +135,10 @@ Usage:
                                 Generate local or runtime adoption evidence as JSON.
   kernel verify-delivery <directory> [--output <report.json>]
                                 Verify the project's 5S delivery record and Git baseline.
+  kernel assess <directory> [--output <assessment.json>]
+                                Read-only stack, boundary, and delivery-risk assessment.
+  kernel plan-migration <directory> [--output <plan.json>]
+                                Generate a non-mutating phased migration plan and Project Map draft.
   kernel prepare-task <directory> --task <task-id> [--skills id,id] [--gateway <url>] [--output <package.json>]
                                 Build one AI-ready task package from Project Map and read-only sources.
   kernel validate-host <file>   Validate one explicit Host manifest.
@@ -164,6 +173,55 @@ func validateProjectMap(args []string) error {
 	fmt.Printf("Project Map validation passed: %s (%d goals, %d truths, %d capabilities, %d tasks, %d evidence)\n",
 		value.Name, len(value.Goals), len(value.Truths), len(value.Capabilities), len(value.Tasks), len(value.Evidence))
 	return nil
+}
+
+func assessProject(args []string) error {
+	directory, output, err := assessmentArguments("assess", args)
+	if err != nil {
+		return err
+	}
+	report, err := migration.Assess(directory)
+	if err != nil {
+		return err
+	}
+	if output != "" {
+		if err := writeJSONFile(output, report); err != nil {
+			return err
+		}
+	}
+	return printJSON(report)
+}
+
+func planMigration(args []string) error {
+	directory, output, err := assessmentArguments("plan-migration", args)
+	if err != nil {
+		return err
+	}
+	plan, err := migration.Plan(directory)
+	if err != nil {
+		return err
+	}
+	if output != "" {
+		if err := writeJSONFile(output, plan); err != nil {
+			return err
+		}
+	}
+	return printJSON(plan)
+}
+
+func assessmentArguments(command string, args []string) (string, string, error) {
+	if len(args) < 1 || strings.TrimSpace(args[0]) == "" {
+		return "", "", fmt.Errorf("%s requires a project directory", command)
+	}
+	output := ""
+	for index := 1; index < len(args); index++ {
+		if args[index] != "--output" || index+1 >= len(args) || strings.TrimSpace(args[index+1]) == "" {
+			return "", "", fmt.Errorf("unknown %s argument %q", command, args[index])
+		}
+		output = args[index+1]
+		index++
+	}
+	return args[0], output, nil
 }
 
 func inspectProject(args []string) error {
