@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ai-development-kernel/ai-development-kernel/policy"
+	"github.com/wenyuncong/full-ai-native-development/policy"
 )
 
 func TestLoadFileRejectsPartialRateLimit(t *testing.T) {

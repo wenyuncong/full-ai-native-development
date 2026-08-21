@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	sdk "github.com/ai-development-kernel/ai-development-kernel/sdk/go"
-	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
+	sdk "github.com/wenyuncong/full-ai-native-development/sdk/go"
+	"github.com/wenyuncong/full-ai-native-development/taskcontext"
 )
 
 type server struct {

@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ai-development-kernel/ai-development-kernel/audit"
-	"github.com/ai-development-kernel/ai-development-kernel/policy"
-	"github.com/ai-development-kernel/ai-development-kernel/verifier"
+	"github.com/wenyuncong/full-ai-native-development/audit"
+	"github.com/wenyuncong/full-ai-native-development/policy"
+	"github.com/wenyuncong/full-ai-native-development/verifier"
 )
 
 var (

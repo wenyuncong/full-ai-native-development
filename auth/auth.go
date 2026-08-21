@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ai-development-kernel/ai-development-kernel/policy"
+	"github.com/wenyuncong/full-ai-native-development/policy"
 )
 
 var ErrUnauthorized = errors.New("authentication is required")

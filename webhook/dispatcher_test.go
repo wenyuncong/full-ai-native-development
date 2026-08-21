@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ai-development-kernel/ai-development-kernel/audit"
+	"github.com/wenyuncong/full-ai-native-development/audit"
 )
 
 func TestDispatcherSendsSignedEvent(t *testing.T) {

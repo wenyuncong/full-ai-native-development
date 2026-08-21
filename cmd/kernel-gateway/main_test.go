@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
-	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	gerpjava "github.com/wenyuncong/full-ai-native-development/bridges/gerp-java"
+	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
 )
 
 func TestGatewayHTTPExecutionAndAudit(t *testing.T) {

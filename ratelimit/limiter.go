@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ai-development-kernel/ai-development-kernel/policy"
+	"github.com/wenyuncong/full-ai-native-development/policy"
 )
 
 type bucket struct {

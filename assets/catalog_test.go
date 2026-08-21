@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ai-development-kernel/ai-development-kernel/assets"
+	"github.com/wenyuncong/full-ai-native-development/assets"
 )
 
 func TestInspectUsesReadOnlyExplicitSourceWithFingerprintAndManifest(t *testing.T) {

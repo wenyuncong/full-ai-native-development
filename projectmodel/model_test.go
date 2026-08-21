@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
+	"github.com/wenyuncong/full-ai-native-development/projectmodel"
 )
 
 func TestLoadResolvesRepositoryAndValidatesReferences(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
 )
 
 const AccessProfileReadCommand = "gerp.access-profile.read"

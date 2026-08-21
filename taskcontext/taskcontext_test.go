@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ai-development-kernel/ai-development-kernel/assets"
-	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
-	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
+	"github.com/wenyuncong/full-ai-native-development/assets"
+	"github.com/wenyuncong/full-ai-native-development/projectmodel"
+	"github.com/wenyuncong/full-ai-native-development/taskcontext"
 )
 
 func TestBuildReturnsOnlyRequestedTaskScope(t *testing.T) {

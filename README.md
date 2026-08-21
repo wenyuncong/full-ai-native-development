@@ -2,13 +2,50 @@
 
 > 中文优先；English follows each section.
 
-AI Development Kernel 是面向全 AI 开发的软件架构底座：它以只读来源注册、可执行 Project Map、统一命令治理和证据验证，让人、AI、智能体与既有项目共享同一份可追溯上下文。
+AI Development Kernel 是全 AI 原生开发范式的标准、控制与证据内核：它以只读来源注册、可执行 Project Map、统一命令治理和证据验证，让人、AI、智能体与既有项目共享同一份可追溯上下文。
 
 它提供统一命令契约、策略决策、确认控制、幂等、审计链路和可验证执行证据。它不持有 ERP 业务状态、不复制领域规则，也不替代智能体运行时。
 
 AI Development Kernel is a language-neutral governance kernel for AI-initiated and cross-system commands.
 
-It provides source-aware asset loading, an executable Project Map, AI context, runtime adapters, command governance, and verifiable evidence. It does not own ERP business state, duplicate domain rules, or replace an agent runtime.
+It provides source-aware asset loading, an executable Project Map, AI context, runtime adapters, command governance, and verifiable evidence. It is not a Code Harness or an agent runtime: it does not own ERP business state, duplicate domain rules, or replace agent reasoning, code-editing loops, or model execution.
+
+## 全 AI 原生开发范式 / Full AI-Native Development Architecture
+
+完整范式由解释层、标准层、执行层、控制层和项目运行层组成。人负责结果、
+约束、验收与高风险确认；模型与智能体负责分析、拆解、实现、测试、修复与证据；
+项目自身继续拥有领域真相、授权和业务结果。
+
+Kernel 只实现其中的标准、控制与证据内核。Code Harness、Agent Runtime、模型、
+IDE、CI 和 Worker 属于可替换执行层，不是 Kernel 要重复实现的对象。
+
+详见：[全 AI 原生开发范式：边界与非目标](docs/全AI原生开发范式边界与非目标.md)。
+
+## Kernel 自身采用 / Kernel Self-Adoption
+
+Kernel 根目录现在也是其 AI 原生标准的正式采用项目：
+
+- `ai-native-project.json` 声明 AI 可识别性、原生与第三方 Agent Adapter。
+- `project-map.json` 声明 Kernel 自己的契约、控制状态、能力、任务和外部真相边界。
+- `kernel-host.json` 与 `kernel-workflow.json` 声明只读验证原子能力和自举预检编排。
+- `adapters/` 提供运行时中立的原生与第三方 Agent 接入声明。
+- `scripts/ps1/verify-kernel-self-adoption.ps1` 验证自身声明、采用结构、契约、SDK 和 Go 测试。
+
+```powershell
+pwsh .\scripts\ps1\verify-kernel-self-adoption.ps1 `
+  -Output .\evidence\runtime\kernel-self-adoption.json
+```
+
+本地开发门禁允许把缺失工具链明确报告为 `blocked`；发布级门禁使用
+`-RequireAllSdk`，任何 SDK 工具链缺失都会阻止通过。Kernel 自身采用不改变
+架构边界：采用项目继续拥有领域真相，AI-OS 或第三方 Runtime 继续拥有模型推理
+与 Agent 思考。
+
+The repository root is also a formal adopter of the AI-native standard. Its
+manifest, Project Map, Host, workflow, and runtime-neutral Adapter declarations
+are verified by `verify-kernel-self-adoption.ps1`. Local checks report missing
+SDK toolchains as blocked; release checks use `-RequireAllSdk`. Self-adoption
+does not transfer adopter domain truth or Agent reasoning into the Kernel.
 
 ## 四个项目的关系 / Four-Project Relationship
 
@@ -188,6 +225,121 @@ pwsh .\scripts\ps1\start-kernel-gateway.ps1 -Check
 
 `kernel validate .` 会一并校验 Project Map、来源注册表、Host 清单和工作流引用；它不要求来源项目存在，因此新项目可离线初始化、按需接入。
 
+`kernel init` 还会生成 `ai-native-project.json`：项目可被 AI 识别，同时声明
+原生与第三方智能体 Adapter，以及由运行时在项目边界内编排的能力和验证入口。
+Kernel 不替代 AI-OS 或第三方运行时的推理、规划和调度；它只验证编排能力已回链
+到 Project Map 和 Host：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel verify-ai-native .\my-new-project
+```
+
+`kernel init` also creates `ai-native-project.json`: an AI-recognizable project
+declaration with native and third-party Agent Adapters, runtime-owned
+orchestrable capabilities, and verification entry points. Kernel does not
+replace AI-OS or a third-party runtime for reasoning, planning, or scheduling;
+it verifies that orchestration capabilities link back to the Project Map and Host.
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel verify-ai-native .\my-new-project
+```
+
+验证本机可用的多语言 SDK 工具链：
+
+```powershell
+pwsh .\scripts\ps1\install-dotnet-sdk.ps1
+pwsh .\scripts\ps1\verify-sdk-compatibility.ps1
+pwsh .\scripts\ps1\verify-sdk-compatibility.ps1 -RequireAll
+```
+
+The SDK compatibility check reports each available toolchain separately.
+`-RequireAll` is the release gate and fails until every published SDK has a
+real local compile or syntax verification path.
+
+验证独立采用样例和第三方 Agent Adapter 兼容性：
+
+```powershell
+pwsh .\scripts\ps1\verify-third-party-adoption.ps1
+pwsh .\scripts\ps1\verify-third-party-adoption.ps1 `
+  -Output .\evidence\runtime\third-party-adoption.json
+```
+
+This gate checks the Delivery Board adopter without starting the runtime:
+Project Map, Host/Workflow, AI-native manifest, native and third-party Agent
+Adapters, Mission, TaskGraph, adoption report, and adopter backend tests.
+
+验证共享控制状态的 Redis CAS 故障注入路径：
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" test ./kernel/sharedstate -count=1
+pwsh .\scripts\ps1\run-local-benchmark.ps1
+```
+
+This integration test uses the real Redis CAS adapters against a local RESP
+stub. It proves independent Store instances can refresh shared Mission,
+TaskGraph, Scheduler, TaskRun, and Review state; Redis idempotency claim can
+fence pending work and replay completed evidence; and audit writes recompute
+chain sequence/hash after a CAS conflict. It is a failure-injection gate, not a
+full multi-node HA benchmark.
+
+发布准备进度见：
+
+- `docs/全AI原生开发架构进度与发布准备.md`
+- `docs/AI-Native-Development-Kernel-Progress-and-Release-Readiness.md`
+
+生成本地发布包：
+
+```powershell
+pwsh .\scripts\ps1\package-release.ps1
+```
+
+执行一键一致性认证：
+
+```powershell
+pwsh .\scripts\ps1\verify-conformance.ps1 -IncludeEnvironment
+```
+
+The release package script runs the release gates, builds Windows binaries,
+and writes versioned artifacts under `dist/<contract-version>/`:
+
+- `ai-development-kernel-<version>-source.zip`
+- `ai-development-kernel-<version>-windows-amd64.zip`
+- `ai-development-kernel-<version>-sdk.zip`
+- `release-manifest.json`
+- `checksums.sha256`
+- `release-evidence.json`
+
+The generated evidence is local release evidence. It proves packaging,
+contracts, SDK compatibility, self-adoption, third-party adoption, and local
+readiness checks; it does not claim production multi-node HA, remote immutable
+audit notarization, or independent external production adoption.
+
+Release checklists:
+
+- `docs/全AI原生开发架构发布清单.md`
+- `docs/AI-Native-Development-Kernel-Release-Checklist.md`
+
+## Agent Adapter Standard
+
+`contracts/core/agent-adapter.schema.json` is the neutral declaration for
+AI-OS, Codex, Claude, GPT, local models, and future agent runtimes. An Adapter
+declares task-context, capability-discovery, orchestration, and evidence
+interfaces. It does not define or duplicate runtime reasoning, planning,
+training, or learning.
+
+```powershell
+& "C:\Program Files\Go\bin\go.exe" run ./cmd/kernel validate-agent-adapter `
+  .\examples\ai-os\agent-adapter.json
+```
+
+AI-OS is the first reference Adapter, not a mandatory runtime or an exclusive
+implementation.
+
+`examples/third-party-agent/` supplies a second, runtime-neutral reference:
+it shows how an adopter-selected Agent can read bounded task context, discover
+declared capabilities, submit only governed work, and observe evidence through
+the same public contract.
+
 需要将 5S 交付状态作为机器可读记录时，在项目中维护
 `delivery/5s-record.json`。它记录 Scope、Specify、Ship、Safeguard、Sell
 及其 Git 和证据引用；`kernel verify-delivery .` 只会在五个阶段均完成、
@@ -240,7 +392,12 @@ AI 或智能体开始某个已声明任务前，使用任务包命令读取该�
 显式启用 AI-OS 只读示例 Bridge：
 
 ```powershell
-pwsh .\scripts\ps1\start-kernel-gateway.ps1 -AIOSBaseUrl "http://127.0.0.1:8000"
+pwsh .\scripts\ps1\start-kernel-gateway.ps1 `
+  -AIOSBaseUrl "http://127.0.0.1:8000" `
+  -ProjectMap "D:\sources\ai-os\kernel\project-map.json" `
+  -AssetRegistry ".\examples\assets\sources.example.json" `
+  -MethodologyRoot "D:\sources\methodology" `
+  -AIOSRoot "D:\sources\ai-os"
 ```
 
 显式加载独立接入方的 Host 清单：
@@ -403,7 +560,7 @@ Each adopter retains ownership of its source, runtime, domain truth, and release
 pwsh .\scripts\ps1\verify-contracts.ps1
 ```
 
-发布、分支和 CNB 远端接入规则见 `docs/发布与版本治理.md`。
+发布、分支和 GitHub 远端接入规则见 `docs/发布与版本治理.md`。
 
 Run before committing:
 
@@ -411,7 +568,7 @@ Run before committing:
 pwsh .\scripts\ps1\verify-contracts.ps1
 ```
 
-Release, branch, and CNB remote rules are documented in `docs/发布与版本治理.md`.
+Release, branch, and GitHub remote rules are documented in `docs/发布与版本治理.md`.
 
 ## Host 与工作流 / Host and Workflow
 
@@ -469,8 +626,12 @@ adapters, domain rules, credentials, or external-project paths.
 - `contracts/proto/kernel-v0.2.proto` 是 gRPC/Protobuf 契约源。仓库尚未在未安装 `protoc` 的环境假装提供运行中的 gRPC 服务。
 - `kernel execute` 与 `kernel execute-workflow` 可用 JSON 请求文件调用 HTTP 网关，是可自动化的 CLI 适配器。
 - Webhook 默认关闭。只有同时设置 `AI_KERNEL_WEBHOOK_URL` 与 `AI_KERNEL_WEBHOOK_HMAC_SECRET` 才会异步发送已完成的证据事件；调用失败不会改变已经成功的命令结果。
-- 默认 `development` 身份模式仅用于本地示例。生产基线使用 `AI_KERNEL_AUTH_MODE=static-bearer`，由网关写入经验证的 subject、tenant 和 roles，并拒绝请求体冒充身份。JWT/OIDC 应作为部署方的认证器扩展接入，不能以无 JWKS 验证的自制解析替代。
-- `AI_KERNEL_POLICY_FILE` 可将每个活跃命令的角色、确认和限流策略冻结为文件。限流是进程内、按 tenant + subject + command 的窗口计数；当前 JSONL 幂等存储是持久的单节点基线，并非分布式幂等服务。
+- 默认 `development` 身份模式仅用于本地示例。生产可使用 `AI_KERNEL_AUTH_MODE=static-bearer`，或使用 `AI_KERNEL_AUTH_MODE=oidc-jwks` 接入外部 OIDC。OIDC 模式严格验证 RS256 JWT 的 `kid`、JWKS 公钥签名、`iss`、`aud`、`exp` 和可选 `nbf`，再从已验证 claims 映射 subject、tenant 和 roles，并拒绝请求体冒充身份。必填配置为 `AI_KERNEL_OIDC_JWKS_URL`、`AI_KERNEL_OIDC_ISSUER`、`AI_KERNEL_OIDC_AUDIENCE`；`AI_KERNEL_OIDC_TENANT_CLAIM` 与 `AI_KERNEL_OIDC_ROLES_CLAIM` 默认为 `tenant_id`、`roles`。JWKS 缓存最多 5 分钟，未知 `kid` 会立即刷新一次。
+- `AI_KERNEL_POLICY_FILE` 可将每个活跃命令的角色、确认和限流策略冻结为文件。限流是进程内、按 tenant + subject + command 的窗口计数。默认幂等由本地审计记录重放提供；可设置 `AI_KERNEL_IDEMPOTENCY_MODE=redis-claim`，并提供 `AI_KERNEL_SCHEDULER_REDIS_ADDRESS`，在外部命令执行前用 Redis 原子占用 `idempotencyKey`，完成后保存可重放结果。`AI_KERNEL_IDEMPOTENCY_REDIS_KEY` 可覆盖键前缀，`AI_KERNEL_IDEMPOTENCY_PENDING_TTL_SECONDS` 控制处理中占用 TTL。
+- Scheduler 默认也是本地单节点 JSON 存储。配置 `AI_KERNEL_SCHEDULER_NODE_ID` 后，Gateway 会取得持久化节点所有权围栏，并以 `AI_KERNEL_SCHEDULER_COORDINATOR_TTL_SECONDS`（默认 15 秒）续期；其他节点只能在租约到期后以更高 epoch 接管。该围栏只保护 Scheduler 控制状态，不授予 Worker 执行外部能力的权限。本地 JSON 后端没有跨进程原子比较交换，不能作为生产多节点高可用部署的共享存储；生产适配器必须提供原子租约/epoch 写入。
+- 可设置 `AI_KERNEL_SCHEDULER_COORDINATOR_MODE=redis-lease`，并提供 `AI_KERNEL_SCHEDULER_REDIS_ADDRESS`、可选的 `AI_KERNEL_SCHEDULER_REDIS_KEY`、`AI_KERNEL_SCHEDULER_REDIS_PASSWORD`、`AI_KERNEL_SCHEDULER_REDIS_TLS=true`，以 Redis Lua 脚本取得原子 Scheduler 写入者租约和单调 epoch。该适配器只解决协调租约；Mission、TaskGraph、TaskRun、Scheduler 任务状态仍默认使用本地 JSON，`GET /v1/governance/status` 会明确报告状态模式。因此它是共享状态改造的前置能力，不是完整多节点 Scheduler HA。
+- 可设置 `AI_KERNEL_MISSION_STATE_MODE=redis-cas`、`AI_KERNEL_TASKGRAPH_STATE_MODE=redis-cas`、`AI_KERNEL_SCHEDULER_STATE_MODE=redis-cas`、`AI_KERNEL_TASKRUN_STATE_MODE=redis-cas`、`AI_KERNEL_REVIEW_STATE_MODE=redis-cas`，分别将 Mission 事件/outbox、TaskGraph、Scheduler 任务集合、TaskRun/审批/检查点/效果/补偿/租约、ReviewDecision/ClosureRecord/EvidenceBundle 迁移到 Redis 版本化 CAS；对应的 `AI_KERNEL_*_REDIS_STATE_KEY` 可覆盖默认状态键。这些模式都会拒绝陈旧版本写入并在控制操作前刷新共享状态。配合 `AI_KERNEL_IDEMPOTENCY_MODE=redis-claim` 后，外部命令执行前幂等占用也可跨 Gateway 生效。`AI_KERNEL_AUDIT_STATE_MODE=redis-cas` 可将审计链快照迁移到 Redis CAS，并在 CAS 冲突后按最新链头重算 sequence/hash/signature；这属于共享审计链状态，不等于远端不可变存储、公证时间戳或公钥不可抵赖。治理状态中的 `sharedTaskState` 只有在 Scheduler 与 TaskRun 均启用共享状态时才为 `true`，且不代表完整生产 HA。
+- `POST /v1/task-runs/{taskRunID}/review-decisions` 与 `POST /v1/task-runs/{taskRunID}/closure-records` 提供中立的 ReviewDecision / ClosureRecord 控制记录。接受审查必须由已成功的 reviewer TaskRun 对同图且直接依赖的已成功目标 TaskRun 提交，并满足 TaskGraph 声明的全部必需 EvidenceBundle 项；integrator 只能在依赖该已接受审查的已成功 TaskRun 上登记闭环。Kernel 保存审查与闭环证据，不判断代码质量、不进行模型推理，也不替运行时执行工作、审查或集成。
 - `GET /healthz` 是唯一保持匿名的运行探针；`/v1/*` 和 `/mcp` 在 `static-bearer` 模式下都需要 Bearer Token。Go SDK 使用 `sdk.WithBearerToken(...)`，CLI 使用 `AI_KERNEL_BEARER_TOKEN`，控制台令牌只保存在当前浏览器会话。
 
 单节点容器部署、审计卷与安全配置见 `docs/部署指南.md`，模板位于 `deploy/docker/`。

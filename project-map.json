@@ -1,0 +1,137 @@
+{
+  "version": "0.1.0",
+  "projectId": "ai-development-kernel",
+  "name": "AI Development Kernel",
+  "summary": "全 AI 原生开发范式的中立标准、控制与证据内核：提供契约、项目语义、受治理能力入口、任务控制、验证和证据；不拥有采用项目领域真相、模型推理或 Code Harness 执行循环。",
+  "repositoryRoot": ".",
+  "updatedAt": "2026-08-09T00:00:00Z",
+  "goals": [
+    {
+      "id": "goal-self-native",
+      "title": "让 Kernel 自身成为全 AI 原生标准的可验证采用者",
+      "acceptance": [
+        "自身项目语义、Host 和 Agent Adapter 声明可自动验证",
+        "契约与采用验证形成可复核证据",
+        "不复制采用项目领域真相或 Agent 推理"
+      ],
+      "status": "active"
+    }
+  ],
+  "truths": [
+    {
+      "id": "truth-contracts",
+      "name": "中立公开契约与兼容性",
+      "owner": "AI Development Kernel",
+      "location": "contracts/",
+      "kind": "runtime"
+    },
+    {
+      "id": "truth-control-state",
+      "name": "Mission、TaskGraph、TaskRun 与调度控制状态",
+      "owner": "AI Development Kernel",
+      "location": "mission/, taskgraph/, taskrun/, scheduler/",
+      "kind": "runtime"
+    },
+    {
+      "id": "truth-adopter-domain",
+      "name": "采用项目的领域数据、规则、权限与发布",
+      "owner": "Each adopter project",
+      "location": "External project boundary",
+      "kind": "external-read-only"
+    },
+    {
+      "id": "truth-agent-reasoning",
+      "name": "模型推理、Agent 思考与执行内部状态",
+      "owner": "AI-OS or third-party runtime",
+      "location": "Runtime adapter boundary",
+      "kind": "external-read-only"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "cap-kernel-contract-verify",
+      "name": "验证版本化公开契约",
+      "owner": "AI Development Kernel",
+      "entry": "scripts/ps1/verify-contracts.ps1",
+      "hostCommand": "kernel.contracts.verify",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-kernel-ai-native-verify",
+      "name": "验证 AI 原生项目声明与 Adapter",
+      "owner": "AI Development Kernel",
+      "entry": "kernel verify-ai-native .",
+      "hostCommand": "kernel.ai-native.verify",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-kernel-adoption-verify",
+      "name": "验证 Kernel 自身采用结构",
+      "owner": "AI Development Kernel",
+      "entry": "kernel verify-adoption .",
+      "hostCommand": "kernel.adoption.verify",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-kernel-task-context",
+      "name": "读取受限项目任务上下文",
+      "owner": "AI Development Kernel",
+      "entry": "POST /v1/tasks/context",
+      "risk": "L0",
+      "status": "active"
+    },
+    {
+      "id": "cap-kernel-taskgraph-control",
+      "name": "记录外部 Runtime 提交的任务控制状态",
+      "owner": "AI Development Kernel",
+      "entry": "PUT /v1/taskgraphs/{taskGraphId}",
+      "risk": "L1",
+      "status": "active"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-kernel-self-adoption",
+      "title": "验证 Kernel 自身 AI 原生采用闭环",
+      "status": "active",
+      "scope": [
+        "ai-native-project.json",
+        "project-map.json",
+        "kernel-host.json",
+        "adapters/",
+        "scripts/ps1/verify-kernel-self-adoption.ps1"
+      ],
+      "truthRefs": [
+        "truth-contracts",
+        "truth-control-state",
+        "truth-adopter-domain",
+        "truth-agent-reasoning"
+      ],
+      "capabilityRefs": [
+        "cap-kernel-contract-verify",
+        "cap-kernel-ai-native-verify",
+        "cap-kernel-adoption-verify",
+        "cap-kernel-task-context",
+        "cap-kernel-taskgraph-control"
+      ],
+      "acceptance": [
+        "Kernel 自身声明通过 AI 原生验证",
+        "Kernel 自身采用检查通过",
+        "契约检查和 SDK 兼容性检查被纳入自举门禁",
+        "所有外部领域与推理真相仍保持边界隔离"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-kernel-self-adoption",
+      "kind": "verification",
+      "reference": "scripts/ps1/verify-kernel-self-adoption.ps1",
+      "status": "active",
+      "summary": "执行 AI 原生声明、采用结构、契约、SDK 与全量测试验证；本地报告含路径和时间，仅存入被忽略的 evidence/runtime。"
+    }
+  ]
+}

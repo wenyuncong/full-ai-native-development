@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ai-development-kernel/ai-development-kernel/assets"
-	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
-	sdk "github.com/ai-development-kernel/ai-development-kernel/sdk/go"
-	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
+	"github.com/wenyuncong/full-ai-native-development/assets"
+	"github.com/wenyuncong/full-ai-native-development/projectmodel"
+	sdk "github.com/wenyuncong/full-ai-native-development/sdk/go"
+	"github.com/wenyuncong/full-ai-native-development/taskcontext"
 )
 
 type stubKernelClient struct {

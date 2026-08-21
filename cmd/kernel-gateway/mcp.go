@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/ai-development-kernel/ai-development-kernel/auth"
-	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
-	"github.com/ai-development-kernel/ai-development-kernel/kernel/workflow"
+	"github.com/wenyuncong/full-ai-native-development/auth"
+	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
+	"github.com/wenyuncong/full-ai-native-development/kernel/workflow"
 )
 
 type mcpRequest struct {

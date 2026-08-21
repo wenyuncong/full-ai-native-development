@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	standalonesaas "github.com/ai-development-kernel/ai-development-kernel/bridges/standalone-saas"
-	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	standalonesaas "github.com/wenyuncong/full-ai-native-development/bridges/standalone-saas"
+	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
 )
 
 func TestWorkspaceStatusTargetReadsOnlyOwnedStatusFile(t *testing.T) {

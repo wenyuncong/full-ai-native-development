@@ -10,14 +10,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ai-development-kernel/ai-development-kernel/assets"
-	"github.com/ai-development-kernel/ai-development-kernel/audit"
-	"github.com/ai-development-kernel/ai-development-kernel/delivery"
-	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
-	"github.com/ai-development-kernel/ai-development-kernel/migration"
-	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
-	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
-	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
+	"github.com/wenyuncong/full-ai-native-development/assets"
+	"github.com/wenyuncong/full-ai-native-development/audit"
+	"github.com/wenyuncong/full-ai-native-development/delivery"
+	"github.com/wenyuncong/full-ai-native-development/kernel/host"
+	"github.com/wenyuncong/full-ai-native-development/migration"
+	"github.com/wenyuncong/full-ai-native-development/projectmodel"
+	"github.com/wenyuncong/full-ai-native-development/sdk/go"
+	"github.com/wenyuncong/full-ai-native-development/taskcontext"
 )
 
 const version = "0.3.0"
