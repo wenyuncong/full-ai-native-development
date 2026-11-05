@@ -1,0 +1,57 @@
+{
+  "workPackage": "WP0-6 gateway-mode verification",
+  "runAtUtc": "2026-11-05T11:01:32.1368920Z",
+  "gateway": "http://127.0.0.1:18090",
+  "port": 18090,
+  "authMode": "development",
+  "goBuildExit": 0,
+  "goVetExit": 0,
+  "allPassed": true,
+  "modes": [
+    {
+      "name": "http-contract",
+      "success": true,
+      "httpStatus": 200,
+      "command": "aios.runtime.ready.read",
+      "evidence": {
+        "executionId": "exec-0c5f46a1bc75dbe4b5a7f07f",
+        "requestHash": "d3bb6251e520830b96da82409b4adec736c8ae96c416fbde7fa5a1cb5b6124ae",
+        "resultHash": "e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6",
+        "chainSequence": 1,
+        "allowed": true,
+        "targetReference": "aios://runtime-ready/registry-132"
+      },
+      "logFile": "logs/client-http-contract.log"
+    },
+    {
+      "name": "python-sdk",
+      "success": true,
+      "httpStatus": 200,
+      "command": "aios.runtime.ready.read",
+      "evidence": {
+        "executionId": "exec-b4ac524ede2f68c79853d44f",
+        "requestHash": "65d0c6fe05a7de2202dbc613ec6a176967bff8cb2e295a1ebbef83c6b61045ff",
+        "resultHash": "e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6",
+        "chainSequence": 2,
+        "allowed": true,
+        "targetReference": "aios://runtime-ready/registry-132"
+      },
+      "logFile": "logs/client-python-sdk.log"
+    },
+    {
+      "name": "mcp-jsonrpc",
+      "success": true,
+      "httpStatus": 200,
+      "command": "aios.runtime.ready.read",
+      "evidence": {
+        "executionId": "exec-d54b16086011b5b01b3b0a51",
+        "requestHash": "135ecc431fecf9c57dd7aae8a04716f70f7fb1378a26aec185fb7e013e60719e",
+        "resultHash": "e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6",
+        "chainSequence": 3,
+        "allowed": true,
+        "targetReference": "aios://runtime-ready/registry-132"
+      },
+      "logFile": "logs/client-mcp-jsonrpc.log"
+    }
+  ]
+}

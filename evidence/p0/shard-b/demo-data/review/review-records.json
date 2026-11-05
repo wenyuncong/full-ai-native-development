@@ -1,0 +1,51 @@
+{
+  "bundles": [
+    {
+      "evidenceBundleId": "bundle:ch-demo-084812",
+      "missionId": "external-confirm",
+      "taskRunId": "idem-demo-084812",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "37 packages green; 112 test files pass; S5 gate signed",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T08:48:12.0742727Z"
+    }
+  ],
+  "decisions": [
+    {
+      "reviewDecisionId": "decision:ch-demo-084812",
+      "reviewTaskRunId": "external-confirm:ch-demo-084812",
+      "targetTaskRunId": "idem-demo-084812",
+      "status": "accepted",
+      "reviewerRef": "ops-admin",
+      "evidenceBundleId": "bundle:ch-demo-084812",
+      "recordedAt": "2026-11-05T08:48:41.7008335Z"
+    }
+  ],
+  "closures": null,
+  "challenges": [
+    {
+      "challengeId": "ch-demo-084812",
+      "command": "deploy.release",
+      "payload": {
+        "channel": "prod",
+        "migrations": "auto",
+        "version": "v1.4.0"
+      },
+      "riskLevel": "L2",
+      "requiredRole": "ops-admin",
+      "evidenceSummary": "37 packages green; 112 test files pass; S5 gate signed",
+      "idempotencyKey": "idem-demo-084812",
+      "issuedAt": "2026-11-05T08:48:12.0742727Z",
+      "expiresAt": "2026-11-05T08:53:12.0742727Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T08:48:41.7008335Z",
+      "reviewerRef": "ops-admin"
+    }
+  ]
+}

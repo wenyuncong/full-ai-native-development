@@ -20,8 +20,11 @@ import (
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
 	"github.com/ai-development-kernel/ai-development-kernel/auth"
 	aiospython "github.com/ai-development-kernel/ai-development-kernel/bridges/ai-os-python"
+	aiosworkspace "github.com/ai-development-kernel/ai-development-kernel/bridges/aios-workspace"
+	doubaoark "github.com/ai-development-kernel/ai-development-kernel/bridges/doubao-ark"
 	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
 	oademo "github.com/ai-development-kernel/ai-development-kernel/bridges/oa-demo"
+	workbuddy "github.com/ai-development-kernel/ai-development-kernel/bridges/workbuddy"
 	"github.com/ai-development-kernel/ai-development-kernel/console"
 	consolespa "github.com/ai-development-kernel/ai-development-kernel/console-spa"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
@@ -218,6 +221,16 @@ func (echoTarget) Execute(_ context.Context, envelope gateway.Envelope) (gateway
 	}, nil
 }
 
+// reviewConfirmationGate adapts the review store's challenge gate to the
+// gateway's ConfirmationGate interface.
+type reviewConfirmationGate struct {
+	store *review.Store
+}
+
+func (g reviewConfirmationGate) Approved(challengeID string) (bool, error) {
+	return g.store.GateApproved(challengeID, time.Now().UTC())
+}
+
 func main() {
 	checkCWD()
 	server, err := newServer()
@@ -347,6 +360,114 @@ func newServer() (*http.Server, error) {
 		bridges[3].Reason = "OA demo base URL is configured"
 		log.Printf("OA demo bridge enabled")
 	}
+
+	// --- Built-in default Agent adapters (WP0-1) ---
+	// The three domestic agents are first-class built-in capabilities, not
+	// optional plugins. Credentials come only from the process environment;
+	// the on-disk config skeletons never contain secrets. Each adapter
+	// degrades gracefully without credentials (read commands stay available,
+	// governed submit/write commands disable), and startup never fails.
+	builtIn := []bridgeStatus{
+		{ID: "doubao-ark", Enabled: false, Reason: "not configured",
+			Capabilities: []string{doubaoark.CapabilitiesReadCommand, doubaoark.ChatSubmitCommand}},
+		{ID: "workbuddy", Enabled: false, Reason: "not configured",
+			Capabilities: []string{workbuddy.SkillsReadCommand, workbuddy.SessionSubmitCommand, workbuddy.SessionsObserveCommand}},
+		{ID: "ai-os-builtin", Enabled: false, Reason: "not configured",
+			Capabilities: []string{aiospython.RuntimeReadyReadCommand, aiospython.ChatCapabilitiesReadCommand, aiospython.AgentRunSafeCommand}},
+		{ID: "aios-workspace", Enabled: false, Reason: "not configured",
+			Capabilities: []string{
+				aiosworkspace.ProjectsListCommand, aiosworkspace.ProjectFilesListCommand, aiosworkspace.ConversationsListCommand,
+				aiosworkspace.ProjectCreateCommand, aiosworkspace.ConversationCreateCommand,
+				aiosworkspace.ProjectDeleteCommand, aiosworkspace.ConversationDeleteCommand,
+			}},
+	}
+	mergeBuiltIn := func(adapterTargets map[string]gateway.Target, index int, reason string) {
+		for command, target := range adapterTargets {
+			if _, exists := targets[command]; !exists {
+				targets[command] = target
+			}
+		}
+		if reason == "" {
+			builtIn[index].Enabled = true
+			builtIn[index].Reason = "built-in adapter configured"
+		} else {
+			builtIn[index].Reason = reason
+		}
+	}
+	setRequirement := func(command string, requirement policy.Requirement) {
+		if _, exists := requirements[command]; !exists {
+			requirements[command] = requirement
+		}
+	}
+
+	doubaoTargets, doubaoReason, doubaoErr := doubaoark.RegisterTargets(doubaoark.AdapterConfig{
+		BaseURL:      "https://ark.cn-beijing.volces.com/api/v3",
+		APIKey:       strings.TrimSpace(os.Getenv("AI_KERNEL_DOUBAO_ARK_API_KEY")),
+		DefaultModel: "doubao-seed-2-1-pro-260915",
+	})
+	if doubaoErr != nil {
+		return nil, doubaoErr
+	}
+	mergeBuiltIn(doubaoTargets, 0, doubaoReason)
+
+	workbuddyTargets, workbuddyReason, workbuddyErr := workbuddy.RegisterTargets(workbuddy.AdapterConfig{
+		BaseURL:      strings.TrimSpace(os.Getenv("AI_KERNEL_WORKBUDDY_BASE_URL")),
+		EnterpriseID: strings.TrimSpace(os.Getenv("AI_KERNEL_WORKBUDDY_ENTERPRISE_ID")),
+		APIKey:       strings.TrimSpace(os.Getenv("AI_KERNEL_WORKBUDDY_API_KEY")),
+	})
+	if workbuddyErr != nil {
+		return nil, workbuddyErr
+	}
+	mergeBuiltIn(workbuddyTargets, 1, workbuddyReason)
+
+	aiosBuiltInTargets, aiosBuiltInReason, aiosBuiltInErr := aiospython.RegisterTargets(aiospython.AdapterConfig{
+		BaseURL:     strings.TrimSpace(os.Getenv("AI_KERNEL_AIOS_BASE_URL")),
+		BridgeToken: strings.TrimSpace(os.Getenv("AI_KERNEL_AIOS_BRIDGE_TOKEN")),
+	})
+	if aiosBuiltInErr != nil {
+		return nil, aiosBuiltInErr
+	}
+	mergeBuiltIn(aiosBuiltInTargets, 2, aiosBuiltInReason)
+
+	workspaceTargets, workspaceReason, workspaceErr := aiosworkspace.RegisterTargets(aiosworkspace.AdapterConfig{
+		BaseURL: strings.TrimSpace(os.Getenv("AI_KERNEL_AIOS_BASE_URL")),
+	})
+	if workspaceErr != nil {
+		return nil, workspaceErr
+	}
+	mergeBuiltIn(workspaceTargets, 3, workspaceReason)
+
+	// Default policy requirements for the built-in adapters. The governed
+	// AI-OS safe-action write path requires an external human confirmation.
+	setRequirement(doubaoark.CapabilitiesReadCommand, policy.Requirement{RequiredRoles: []string{"developer"}})
+	setRequirement(doubaoark.ChatSubmitCommand, policy.Requirement{RequiredRoles: []string{"developer"}})
+	setRequirement(workbuddy.SkillsReadCommand, policy.Requirement{RequiredRoles: []string{"developer"}})
+	setRequirement(workbuddy.SessionSubmitCommand, policy.Requirement{RequiredRoles: []string{"developer"}})
+	setRequirement(workbuddy.SessionsObserveCommand, policy.Requirement{RequiredRoles: []string{"developer"}})
+	setRequirement(aiospython.RuntimeReadyReadCommand, policy.Requirement{RequiredRoles: []string{"aios_reader"}})
+	setRequirement(aiospython.ChatCapabilitiesReadCommand, policy.Requirement{RequiredRoles: []string{"aios_reader"}})
+	setRequirement(aiospython.AgentRunSafeCommand, policy.Requirement{
+		RequiredRoles: []string{"aios_operator"}, ConfirmationNeeded: true,
+	})
+	// AI-OS workspace CRUD: reads are L0 and open to the reader role; every
+	// mutation and deletion is gated by the external human confirmation.
+	setRequirement(aiosworkspace.ProjectsListCommand, policy.Requirement{RequiredRoles: []string{"aios_reader"}})
+	setRequirement(aiosworkspace.ProjectFilesListCommand, policy.Requirement{RequiredRoles: []string{"aios_reader"}})
+	setRequirement(aiosworkspace.ConversationsListCommand, policy.Requirement{RequiredRoles: []string{"aios_reader"}})
+	setRequirement(aiosworkspace.ProjectCreateCommand, policy.Requirement{
+		RequiredRoles: []string{"aios_operator"}, ConfirmationNeeded: true,
+	})
+	setRequirement(aiosworkspace.ConversationCreateCommand, policy.Requirement{
+		RequiredRoles: []string{"aios_operator"}, ConfirmationNeeded: true,
+	})
+	setRequirement(aiosworkspace.ProjectDeleteCommand, policy.Requirement{
+		RequiredRoles: []string{"aios_operator"}, ConfirmationNeeded: true,
+	})
+	setRequirement(aiosworkspace.ConversationDeleteCommand, policy.Requirement{
+		RequiredRoles: []string{"aios_operator"}, ConfirmationNeeded: true,
+	})
+	bridges = append(bridges, builtIn...)
+
 	requirements, err = policyRequirementsFromEnvironment(requirements, targets)
 	if err != nil {
 		return nil, err
@@ -454,6 +575,11 @@ func newServer() (*http.Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load TaskPack store: %w", err)
 	}
+
+	// Enforce the external review protocol on the gateway execution path:
+	// a confirmation-required command can only execute when its challenge is
+	// a real, approved, unexpired decision held by the review store.
+	service.SetConfirmationGate(reviewConfirmationGate{store: reviewStore})
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
@@ -2430,6 +2556,24 @@ func newServer() (*http.Server, error) {
 			http.Redirect(writer, request, "/console/", http.StatusFound)
 		})
 	}
+
+	// External review callback endpoint (WP0-2). The external conversation
+	// endpoint signs the human decision with the shared HMAC secret; the
+	// handler verifies signatures, enforces idempotency and persists the
+	// ReviewDecision. Internal routes are /confirmations/{id}/decision and
+	// /confirmations/{id}, mounted under /v1.
+	callbackSecret := strings.TrimSpace(os.Getenv("AI_KERNEL_REVIEW_CALLBACK_SECRET"))
+	if callbackSecret == "" {
+		callbackSecret = "kernel-review-dev-secret"
+		log.Printf("review callback: AI_KERNEL_REVIEW_CALLBACK_SECRET unset, using development secret; production must set it")
+	}
+	// Method-specific subtree registration avoids a conflict with the
+	// catch-all "GET /" SPA route while still serving both the decision
+	// (POST) and status (GET) routes owned by the callback handler.
+	callbackHandler := http.StripPrefix("/v1", review.NewCallbackHandler(reviewStore, callbackSecret).Handler())
+	mux.Handle("GET /v1/confirmations/", callbackHandler)
+	mux.Handle("POST /v1/confirmations/", callbackHandler)
+	registerReviewChallengeRoute(mux, reviewStore, callbackSecret, protected)
 
 	registerTaskPackRoutes(mux, taskPackStore, projectMapPath, protectedActor, protected)
 

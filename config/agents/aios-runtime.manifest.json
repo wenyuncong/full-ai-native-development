@@ -1,0 +1,37 @@
+{
+  "version": "1.0.0",
+  "adapterId": "aios-runtime",
+  "runtime": {
+    "owner": "ai-development-kernel",
+    "name": "aios-agent",
+    "version": "0.6.19"
+  },
+  "modes": ["native"],
+  "protocol": {
+    "taskContext": "GET /api/v1/ready",
+    "capabilityDiscovery": "GET /api/v1/agent/chat-capabilities",
+    "orchestration": "POST /api/v1/kernel/agent-safe-actions with X-AI-Kernel-Bridge-Token",
+    "evidence": "aios://kernel-safe-action/{operationId}"
+  },
+  "operations": [
+    {
+      "id": "aios.runtime.ready.read",
+      "method": "read",
+      "entry": "GET /api/v1/ready"
+    },
+    {
+      "id": "aios.chat-capabilities.read",
+      "method": "read",
+      "entry": "GET /api/v1/agent/chat-capabilities"
+    },
+    {
+      "id": "aios.agent.run.safe",
+      "method": "submit",
+      "entry": "POST /api/v1/kernel/agent-safe-actions"
+    }
+  ],
+  "evidence": {
+    "operationId": "aios.agent.run.safe",
+    "reference": "aios://kernel-safe-action/{operationId}"
+  }
+}

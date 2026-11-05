@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "adapterId": "doubao-ark",
+  "runtime": {
+    "owner": "volcengine",
+    "name": "volcano-ark",
+    "version": "v3"
+  },
+  "modes": ["third-party"],
+  "protocol": {
+    "taskContext": "https://www.volcengine.com/docs/82379/1554677",
+    "capabilityDiscovery": "local manifest read (doubao.capabilities.read); 未查到公开的模型列表 REST 端点",
+    "orchestration": "POST {baseURL}/chat/completions with Authorization: Bearer ARK_API_KEY",
+    "evidence": "doubao://chat-completion/{completionId}"
+  },
+  "operations": [
+    {
+      "id": "doubao.capabilities.read",
+      "method": "read",
+      "entry": "local://doubao/capabilities-manifest"
+    },
+    {
+      "id": "doubao.chat.submit",
+      "method": "submit",
+      "entry": "POST /chat/completions"
+    }
+  ],
+  "evidence": {
+    "operationId": "doubao.chat.submit",
+    "reference": "doubao://chat-completion/{completionId}"
+  }
+}

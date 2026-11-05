@@ -1,0 +1,25 @@
+{
+  "adapterId": "workbuddy-enterprise",
+  "version": "1.0.0",
+  "baseURL": {
+    "value": "",
+    "note": "未查到：公开文档仅给出 Base Path /v2/enterprises/{enterpriseId}/managedagent，未给出 Bearer 开放面主机域名；tencentcloudapi.com 域名为 TC3-HMAC 签名面，与本面 Bearer 鉴权不通用。部署时从部署环境填入。"
+  },
+  "enterpriseId": {
+    "fromEnv": "AI_KERNEL_WORKBUDDY_ENTERPRISE_ID"
+  },
+  "credentials": {
+    "apiKey": {
+      "fromEnv": "AI_KERNEL_WORKBUDDY_API_KEY",
+      "note": "应用身份 pt_ 前缀（开放平台应用管理侧生成）或个人身份 ck_ 前缀；两种均以 Authorization: Bearer 传递。本文件禁止填写密钥明文。"
+    }
+  },
+  "commands": {
+    "read": "workbuddy.skills.read",
+    "submit": "workbuddy.session.submit",
+    "observe": "workbuddy.sessions.observe",
+    "cancel": "未查到：OpenAPI 接口目录中未见会话取消端点"
+  },
+  "enabled": false,
+  "note": "默认配置不含凭证；无凭证时注册函数返回空 target map 并给出 disabled 原因，不报错。"
+}

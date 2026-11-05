@@ -1,0 +1,42 @@
+ok  	github.com/ai-development-kernel/ai-development-kernel/adapters	0.018s
+ok  	github.com/ai-development-kernel/ai-development-kernel/ainative	0.030s
+ok  	github.com/ai-development-kernel/ai-development-kernel/assets	0.446s
+ok  	github.com/ai-development-kernel/ai-development-kernel/audit	0.040s
+ok  	github.com/ai-development-kernel/ai-development-kernel/auth	0.238s
+ok  	github.com/ai-development-kernel/ai-development-kernel/bridges/ai-os-python	0.037s
+ok  	github.com/ai-development-kernel/ai-development-kernel/bridges/doubao-ark	0.336s
+ok  	github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java	0.038s
+ok  	github.com/ai-development-kernel/ai-development-kernel/bridges/oa-demo	0.037s
+ok  	github.com/ai-development-kernel/ai-development-kernel/bridges/workbuddy	0.344s
+ok  	github.com/ai-development-kernel/ai-development-kernel/cmd/kernel	2.041s
+ok  	github.com/ai-development-kernel/ai-development-kernel/cmd/kernel-gateway	18.611s
+?   	github.com/ai-development-kernel/ai-development-kernel/console	[no test files]
+?   	github.com/ai-development-kernel/ai-development-kernel/console-spa	[no test files]
+ok  	github.com/ai-development-kernel/ai-development-kernel/contracts	0.063s
+ok  	github.com/ai-development-kernel/ai-development-kernel/delivery	0.019s
+?   	github.com/ai-development-kernel/ai-development-kernel/evidence/p0/shard-b/demo	[no test files]
+ok  	github.com/ai-development-kernel/ai-development-kernel/examples/delivery-board/backend	0.028s
+?   	github.com/ai-development-kernel/ai-development-kernel/examples/diag	[no test files]
+ok  	github.com/ai-development-kernel/ai-development-kernel/kernel/gateway	0.024s
+ok  	github.com/ai-development-kernel/ai-development-kernel/kernel/host	0.054s
+ok  	github.com/ai-development-kernel/ai-development-kernel/kernel/sharedstate	0.047s
+ok  	github.com/ai-development-kernel/ai-development-kernel/kernel/workflow	0.024s
+ok  	github.com/ai-development-kernel/ai-development-kernel/methodpack	0.040s
+ok  	github.com/ai-development-kernel/ai-development-kernel/migration	0.150s
+ok  	github.com/ai-development-kernel/ai-development-kernel/mission	0.044s
+ok  	github.com/ai-development-kernel/ai-development-kernel/planner	0.024s
+ok  	github.com/ai-development-kernel/ai-development-kernel/policy	0.038s
+ok  	github.com/ai-development-kernel/ai-development-kernel/projectmodel	0.021s
+ok  	github.com/ai-development-kernel/ai-development-kernel/ratelimit	0.040s
+ok  	github.com/ai-development-kernel/ai-development-kernel/review	0.181s
+ok  	github.com/ai-development-kernel/ai-development-kernel/scheduler	0.121s
+ok  	github.com/ai-development-kernel/ai-development-kernel/sdk/go	0.036s
+ok  	github.com/ai-development-kernel/ai-development-kernel/secrets	0.047s
+ok  	github.com/ai-development-kernel/ai-development-kernel/taskcontext	0.116s
+ok  	github.com/ai-development-kernel/ai-development-kernel/taskgraph	0.079s
+ok  	github.com/ai-development-kernel/ai-development-kernel/taskpack	0.031s
+ok  	github.com/ai-development-kernel/ai-development-kernel/taskrun	0.245s
+ok  	github.com/ai-development-kernel/ai-development-kernel/telemetry	0.034s
+?   	github.com/ai-development-kernel/ai-development-kernel/usermgmt	[no test files]
+ok  	github.com/ai-development-kernel/ai-development-kernel/verifier	0.026s
+ok  	github.com/ai-development-kernel/ai-development-kernel/webhook	0.027s

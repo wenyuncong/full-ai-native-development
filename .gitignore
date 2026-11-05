@@ -20,6 +20,15 @@ evidence/federation/
 evidence/benchmark/
 # Runtime adoption reports contain local paths, timestamps, and worktree state.
 evidence/runtime/
+# Local release/build artifacts and runtime scratch (binaries, bundles, browser
+# profiles and live working dirs). Governed source and the evidence-package are
+# committed; these machine-specific outputs are not.
+packaging/build/
+evidence/p0/shard-c/linux-staging/
+evidence/p0/shard-wp04/.chrome-profile/
+evidence/p0/shard-wp04/run/
+*.tgz
+*.tar.gz
 
 # ============================================================================
 # Open Core boundary: commercial layer (saas/, auth/saas.go,

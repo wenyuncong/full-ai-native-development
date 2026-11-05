@@ -10,13 +10,14 @@ import (
 )
 
 type Store struct {
-	mu        sync.RWMutex
-	root      string
-	backend   StateBackend
-	version   int64
-	bundles   map[string]Bundle
-	decisions map[string]Decision
-	closures  map[string]ClosureRecord
+	mu         sync.RWMutex
+	root       string
+	backend    StateBackend
+	version    int64
+	bundles    map[string]Bundle
+	decisions  map[string]Decision
+	closures   map[string]ClosureRecord
+	challenges map[string]ConfirmationChallenge
 }
 
 func NewPersistentStore(root string) (*Store, error) {
@@ -26,7 +27,8 @@ func NewPersistentStore(root string) (*Store, error) {
 func NewPersistentStoreWithBackend(root string, backend StateBackend) (*Store, error) {
 	store := &Store{
 		root: strings.TrimSpace(root), backend: backend,
-		bundles: make(map[string]Bundle), decisions: make(map[string]Decision), closures: make(map[string]ClosureRecord),
+		bundles: make(map[string]Bundle), decisions: make(map[string]Decision),
+		closures: make(map[string]ClosureRecord), challenges: make(map[string]ConfirmationChallenge),
 	}
 	if store.root == "" {
 		if backend != nil {

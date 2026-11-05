@@ -1,0 +1,310 @@
+[
+  {
+    "kind": "execute",
+    "command": "aios.runtime.ready.read",
+    "http": 200,
+    "note": "idempotency=wp04-01-aios.runtime.ready.read",
+    "body": "{\"evidence\":{\"executionId\":\"exec-e8cb3543b94cf5ceac00d76d\",\"command\":\"aios.runtime.ready.read\",\"requestHash\":\"40d3ab7f2b1be22848ba2451e67506ce815392ed4d6aa48778949723df3db28c\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://runtime-ready/registry-132\",\"resultHash\":\"e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":1,\"chainHash\":\"86f608dfd52a95bb5615fe2e8c2a10a12f7881b5387181bc05025c29cdf741da\"},\"replayed\":false,\"result\":{\"databaseReady\":true,\"discoveredCount\":18,\"missingRequired\":[],\"registeredCount\":132,\"registryStatus\":\"ready\",\"scanErrors\":[],\"source\":\"aios.runtime.ready\",\"status\":\"ready\"}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.chat-capabilities.read",
+    "http": 200,
+    "note": "idempotency=wp04-02-aios.chat-capabilities.read",
+    "body": "{\"evidence\":{\"executionId\":\"exec-10c920ba27aa94c3ebfd66d0\",\"command\":\"aios.chat-capabilities.read\",\"requestHash\":\"e5745c011cdb0c690ec36bbe3fa1f21c4d00b4f1ff5577f7caac108058a7fa92\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://chat-capabilities/132\",\"resultHash\":\"4c1ba9559df69979899984c9169b32b579e9a334a7d2b0c374ab11160ca12838\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":2,\"previousChainHash\":\"86f608dfd52a95bb5615fe2e8c2a10a12f7881b5387181bc05025c29cdf741da\",\"chainHash\":\"7203ea6451bd68491d80b6086601c42f18193af8b88eccf940606f9da944e6e5\"},\"replayed\":false,\"result\":{\"capabilityCounts\":{\"adapter_ready\":3,\"capabilities\":132,\"connectors\":6,\"implemented\":107,\"permission_modes\":4,\"projects\":8,\"simulated\":3,\"skills\":16,\"tool_modes\":2,\"tools\":68,\"unavailable\":19,\"work_modes\":4},\"defaults\":{\"permission_mode\":\"confirm_execute\",\"tool_mode\":\"auto\"},\"permissionModeCount\":4,\"source\":\"aios.agent.chat-capabilities\",\"toolModeCount\":2,\"truthSource\":\"backend_aggregator\"}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "doubao.capabilities.read",
+    "http": 200,
+    "note": "idempotency=wp04-03-doubao.capabilities.read",
+    "body": "{\"evidence\":{\"executionId\":\"exec-8aeb623904a647232df338a6\",\"command\":\"doubao.capabilities.read\",\"requestHash\":\"be1799600b69358648273b4d588af84537e82da452a72d37efe862400b194a5e\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"doubao://capabilities/manifest\",\"resultHash\":\"793463e2dcde3f2b41582799666997ace9a84098dfe5b70510f099c73125c2ee\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":3,\"previousChainHash\":\"7203ea6451bd68491d80b6086601c42f18193af8b88eccf940606f9da944e6e5\",\"chainHash\":\"25344cae2d1d7dc6dd07ea69d35c85f7aa47d978a673221923ffebd6eedc05e8\"},\"replayed\":false,\"result\":{\"auth\":\"Authorization: Bearer \\u003cARK_API_KEY\\u003e\",\"chatCompletionsPath\":\"/chat/completions\",\"defaultModel\":\"doubao-seed-2-1-pro-260915\",\"documents\":[\"https://www.volcengine.com/docs/82379/1554677\"],\"modelsListEndpoint\":\"未查到：火山方舟未提供公开的模型列表 REST 接口；模型清单见官方文档 https://www.volcengine.com/docs/82379/1799865\",\"observedAt\":\"2026-11-05T09:37:11Z\",\"source\":\"doubao.ark.capabilities\",\"toolCallSupported\":true}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.projects.list",
+    "http": 200,
+    "note": "idempotency=wp04-04-aios.workspace.projects.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-232f73e1ff5660bae4292612\",\"command\":\"aios.workspace.projects.list\",\"requestHash\":\"40ed00cf0840b91399c0b4431b6d882f068f0cfad009f14cb6d1af86e0692767\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://projects/list\",\"resultHash\":\"99aebaed4c3656b0f96b23ddf90cda5babc6fc95b46b26d5ec02a666407d6502\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":4,\"previousChainHash\":\"25344cae2d1d7dc6dd07ea69d35c85f7aa47d978a673221923ffebd6eedc05e8\",\"chainHash\":\"c183b447d1c1522b70ea66a54f8bfcdaf48fbb9341b9fbf60f84f695fe2d9666\"},\"replayed\":false,\"result\":{\"projects\":[{\"created_at\":\"2026-11-02T15:06:34.387685\",\"id\":\"e4e5580d-7beb-4ec9-96a5-f696fb1d33a6\",\"name\":\"default-workspace\",\"path\":\"E:\\\\aios-agent\\\\agent-studio\\\\python-engine\\\\data\\\\default-workspace\"}],\"source\":\"aios.workspace.projects\"}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.projects.list",
+    "http": 200,
+    "note": "idempotency=wp04-05-aios.workspace.projects.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-f4fa2755d7f6c0f237a53811\",\"command\":\"aios.workspace.projects.list\",\"requestHash\":\"c4ed74d7ba47971f9b4dfa1444d1ecf3835cb3d47402057ea4a474746a18c433\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://projects/list\",\"resultHash\":\"99aebaed4c3656b0f96b23ddf90cda5babc6fc95b46b26d5ec02a666407d6502\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":5,\"previousChainHash\":\"c183b447d1c1522b70ea66a54f8bfcdaf48fbb9341b9fbf60f84f695fe2d9666\",\"chainHash\":\"05ef60eb0b6762b610715cd258066ade71c7a7645ad428c8ddc062045adcadcc\"},\"replayed\":false,\"result\":{\"projects\":[{\"created_at\":\"2026-11-02T15:06:34.387685\",\"id\":\"e4e5580d-7beb-4ec9-96a5-f696fb1d33a6\",\"name\":\"default-workspace\",\"path\":\"E:\\\\aios-agent\\\\agent-studio\\\\python-engine\\\\data\\\\default-workspace\"}],\"source\":\"aios.workspace.projects\"}}\n"
+  },
+  {
+    "kind": "blocked",
+    "command": "aios.workspace.project.create",
+    "http": 403,
+    "note": "默认拒绝：无确认引用",
+    "body": "{\"blocker\":{\"kind\":\"policy\",\"reason\":\"command requires a confirmation reference\"},\"code\":\"COMMAND_BLOCKED\",\"message\":\"command requires a confirmation reference\",\"retryable\":false}\n"
+  },
+  {
+    "kind": "challenge-issued",
+    "command": "aios.workspace.project.create",
+    "http": 201,
+    "note": "外部签名推送",
+    "body": "{\"challenge\":{\"challengeId\":\"ch-fefc16e790e6f1e9b83b1470d87200b7\",\"command\":\"aios.workspace.project.create\",\"payload\":{\"path\":\"E:\\\\全ai开发通用架构\\\\ai-development-kernel\\\\evidence\\\\p0\\\\shard-wp04\\\\p0-workspace\"},\"riskLevel\":\"L2\",\"requiredRole\":\"aios_operator\",\"evidenceSummary\":\"注册新工作区目录，影响项目目录治理，需 aios_operator 人审\",\"idempotencyKey\":\"wp04-06-aios.workspace.project.create\",\"issuedAt\":\"2026-11-05T09:37:11.4545352Z\",\"expiresAt\":\"2026-11-05T09:47:11.4545352Z\",\"state\":\"pending\",\"decidedAt\":\"0001-01-01T00:00:00Z\"}}\n"
+  },
+  {
+    "kind": "external-approval",
+    "command": "aios.workspace.project.create",
+    "http": 200,
+    "note": "challenge=ch-fefc16e790e6f1e9b83b1470d87200b7",
+    "body": "{\"challengeId\":\"ch-fefc16e790e6f1e9b83b1470d87200b7\",\"state\":\"approved\",\"decisionId\":\"decision:ch-fefc16e790e6f1e9b83b1470d87200b7\",\"idempotentReplay\":false}\n"
+  },
+  {
+    "kind": "execute-approved",
+    "command": "aios.workspace.project.create",
+    "http": 200,
+    "note": "challenge=ch-fefc16e790e6f1e9b83b1470d87200b7",
+    "body": "{\"evidence\":{\"executionId\":\"exec-631aef08f56bf1aa1554f0be\",\"command\":\"aios.workspace.project.create\",\"requestHash\":\"1cb9785ea9a2879f478953e26a91f6b7f12bb658ececcce06e93dc15c2a4f663\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":true},\"confirmationReference\":\"ch-fefc16e790e6f1e9b83b1470d87200b7\",\"targetReference\":\"aios://project/d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"resultHash\":\"c221268a8c4f83a864c03e47fa87c1f5d3ab99d68c89ad91528c34ce487ef5fe\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":6,\"previousChainHash\":\"05ef60eb0b6762b610715cd258066ade71c7a7645ad428c8ddc062045adcadcc\",\"chainHash\":\"d7a147b7d5a254f5b320992c40ef3f8521047d9bc8bc1e601ca5ad28f7aa437b\"},\"replayed\":false,\"result\":{\"project\":{\"created_at\":\"2026-11-05T17:37:11.477448\",\"id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"name\":\"p0-workspace\",\"path\":\"E:\\\\全ai开发通用架构\\\\ai-development-kernel\\\\evidence\\\\p0\\\\shard-wp04\\\\p0-workspace\"},\"source\":\"aios.workspace.project.create\",\"success\":true}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.projects.list",
+    "http": 200,
+    "note": "idempotency=wp04-07-aios.workspace.projects.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-619dcbfe740ab3c21ef4de5c\",\"command\":\"aios.workspace.projects.list\",\"requestHash\":\"5065d18005b6687658bd65089b6280971b7d84d257690b1b1f1fe67c6795965e\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://projects/list\",\"resultHash\":\"7712c3d19db514ccb5869d2c40ff2a01ba4c7b621b90bb78efc5b7b874ca5ab0\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":7,\"previousChainHash\":\"d7a147b7d5a254f5b320992c40ef3f8521047d9bc8bc1e601ca5ad28f7aa437b\",\"chainHash\":\"644a12dbfc7acf00d1336fe6ee93f0666bb603c8e19edc3e905801dfcbb55971\"},\"replayed\":false,\"result\":{\"projects\":[{\"created_at\":\"2026-11-05T17:37:11.477448\",\"id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"name\":\"p0-workspace\",\"path\":\"E:\\\\全ai开发通用架构\\\\ai-development-kernel\\\\evidence\\\\p0\\\\shard-wp04\\\\p0-workspace\"},{\"created_at\":\"2026-11-02T15:06:34.387685\",\"id\":\"e4e5580d-7beb-4ec9-96a5-f696fb1d33a6\",\"name\":\"default-workspace\",\"path\":\"E:\\\\aios-agent\\\\agent-studio\\\\python-engine\\\\data\\\\default-workspace\"}],\"source\":\"aios.workspace.projects\"}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.project.files.list",
+    "http": 200,
+    "note": "idempotency=wp04-08-aios.workspace.project.files.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-22d98c6a715bcf91c65ebb7d\",\"command\":\"aios.workspace.project.files.list\",\"requestHash\":\"79c48a6951da342669ea9138eb55477c25f54f62dba85a38ff058bbdd88f30fa\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://project/d2bcd31f-59ff-4906-8f64-2011b3aa16fd/files\",\"resultHash\":\"88ea393e48a7cfacfb14376a73cb1dd3123bf95ef843c82be17fe1f95aa678ef\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":8,\"previousChainHash\":\"644a12dbfc7acf00d1336fe6ee93f0666bb603c8e19edc3e905801dfcbb55971\",\"chainHash\":\"43fd7dee1800b78b74e842e6135b995d5fadb0848dd8f9a8162b477c3c2f6f84\"},\"replayed\":false,\"result\":{\"files\":[],\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"source\":\"aios.workspace.project.files\"}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.conversations.list",
+    "http": 200,
+    "note": "idempotency=wp04-09-aios.workspace.conversations.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-26333fd2267c3fd370f9c3b5\",\"command\":\"aios.workspace.conversations.list\",\"requestHash\":\"1f8307f5e28d7f693d992d7ef15dfd00dcd3cba47d60e275911bba114fa346cb\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://project/d2bcd31f-59ff-4906-8f64-2011b3aa16fd/conversations\",\"resultHash\":\"e66f4d2aff5ccdd99413cde80d37d8486dba1d60b25b4c836402c015521abb16\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":9,\"previousChainHash\":\"43fd7dee1800b78b74e842e6135b995d5fadb0848dd8f9a8162b477c3c2f6f84\",\"chainHash\":\"fddc6ad85dc0cd814ccae4a4b9e4e3381b2ada5de92134c83bbca481f54dfa85\"},\"replayed\":false,\"result\":{\"conversations\":[],\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"sidebar\":{\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"recent_limit\":8,\"sections\":[],\"total_count\":0},\"source\":\"aios.workspace.conversations\"}}\n"
+  },
+  {
+    "kind": "blocked",
+    "command": "aios.workspace.conversation.create",
+    "http": 403,
+    "note": "默认拒绝：无确认引用",
+    "body": "{\"blocker\":{\"kind\":\"policy\",\"reason\":\"command requires a confirmation reference\"},\"code\":\"COMMAND_BLOCKED\",\"message\":\"command requires a confirmation reference\",\"retryable\":false}\n"
+  },
+  {
+    "kind": "challenge-issued",
+    "command": "aios.workspace.conversation.create",
+    "http": 201,
+    "note": "外部签名推送",
+    "body": "{\"challenge\":{\"challengeId\":\"ch-e00626f4582afda5b4d0e4486c9cd49c\",\"command\":\"aios.workspace.conversation.create\",\"payload\":{\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 1\"},\"riskLevel\":\"L1\",\"requiredRole\":\"aios_operator\",\"evidenceSummary\":\"新建项目会话，可逆，需 aios_operator 人审\",\"idempotencyKey\":\"wp04-10-aios.workspace.conversation.create\",\"issuedAt\":\"2026-11-05T09:37:11.517989Z\",\"expiresAt\":\"2026-11-05T09:47:11.517989Z\",\"state\":\"pending\",\"decidedAt\":\"0001-01-01T00:00:00Z\"}}\n"
+  },
+  {
+    "kind": "external-approval",
+    "command": "aios.workspace.conversation.create",
+    "http": 200,
+    "note": "challenge=ch-e00626f4582afda5b4d0e4486c9cd49c",
+    "body": "{\"challengeId\":\"ch-e00626f4582afda5b4d0e4486c9cd49c\",\"state\":\"approved\",\"decisionId\":\"decision:ch-e00626f4582afda5b4d0e4486c9cd49c\",\"idempotentReplay\":false}\n"
+  },
+  {
+    "kind": "execute-approved",
+    "command": "aios.workspace.conversation.create",
+    "http": 200,
+    "note": "challenge=ch-e00626f4582afda5b4d0e4486c9cd49c",
+    "body": "{\"evidence\":{\"executionId\":\"exec-2c64b410cdf2e05f3d8df10b\",\"command\":\"aios.workspace.conversation.create\",\"requestHash\":\"6c38f0b874a93653f1fe58caa743873cd68f69f691ef748f31c5fda55f960ba6\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":true},\"confirmationReference\":\"ch-e00626f4582afda5b4d0e4486c9cd49c\",\"targetReference\":\"aios://conversation/93ffdcf4-cceb-4aea-9960-e2cb176b7b98\",\"resultHash\":\"50760ca39a1334c4196e76e33a4960d72823487ee68c226b337e85cf759331e6\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":10,\"previousChainHash\":\"fddc6ad85dc0cd814ccae4a4b9e4e3381b2ada5de92134c83bbca481f54dfa85\",\"chainHash\":\"d31d34834c6351606cfb4cfb0966407de431ec782c3c47c1b426d6c81c7ecd8a\"},\"replayed\":false,\"result\":{\"conversation\":{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.532603\",\"id\":\"93ffdcf4-cceb-4aea-9960-e2cb176b7b98\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 1\",\"updated_at\":\"2026-11-05T17:37:11.532603\",\"visibility_group\":\"recent\",\"visible_by_default\":true},\"source\":\"aios.workspace.conversation.create\",\"success\":true}}\n"
+  },
+  {
+    "kind": "blocked",
+    "command": "aios.workspace.conversation.create",
+    "http": 403,
+    "note": "默认拒绝：无确认引用",
+    "body": "{\"blocker\":{\"kind\":\"policy\",\"reason\":\"command requires a confirmation reference\"},\"code\":\"COMMAND_BLOCKED\",\"message\":\"command requires a confirmation reference\",\"retryable\":false}\n"
+  },
+  {
+    "kind": "challenge-issued",
+    "command": "aios.workspace.conversation.create",
+    "http": 201,
+    "note": "外部签名推送",
+    "body": "{\"challenge\":{\"challengeId\":\"ch-fe1659a4a9ff8d38f50000ee12c0eaa2\",\"command\":\"aios.workspace.conversation.create\",\"payload\":{\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 2\"},\"riskLevel\":\"L1\",\"requiredRole\":\"aios_operator\",\"evidenceSummary\":\"新建项目会话，可逆，需 aios_operator 人审\",\"idempotencyKey\":\"wp04-11-aios.workspace.conversation.create\",\"issuedAt\":\"2026-11-05T09:37:11.5388186Z\",\"expiresAt\":\"2026-11-05T09:47:11.5388186Z\",\"state\":\"pending\",\"decidedAt\":\"0001-01-01T00:00:00Z\"}}\n"
+  },
+  {
+    "kind": "external-approval",
+    "command": "aios.workspace.conversation.create",
+    "http": 200,
+    "note": "challenge=ch-fe1659a4a9ff8d38f50000ee12c0eaa2",
+    "body": "{\"challengeId\":\"ch-fe1659a4a9ff8d38f50000ee12c0eaa2\",\"state\":\"approved\",\"decisionId\":\"decision:ch-fe1659a4a9ff8d38f50000ee12c0eaa2\",\"idempotentReplay\":false}\n"
+  },
+  {
+    "kind": "execute-approved",
+    "command": "aios.workspace.conversation.create",
+    "http": 200,
+    "note": "challenge=ch-fe1659a4a9ff8d38f50000ee12c0eaa2",
+    "body": "{\"evidence\":{\"executionId\":\"exec-74705a948ab67fa0d6a81dc6\",\"command\":\"aios.workspace.conversation.create\",\"requestHash\":\"36f2ea0e278858a62dc31d2e3e77bba6c4e023a8523aabfa4d772a1be1032510\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":true},\"confirmationReference\":\"ch-fe1659a4a9ff8d38f50000ee12c0eaa2\",\"targetReference\":\"aios://conversation/5445b45a-ead4-4463-ba4f-670b81591112\",\"resultHash\":\"9fb4e2a10a951eaa7620094796cdfd858e92d992221487708d518264d9fc2d14\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":11,\"previousChainHash\":\"d31d34834c6351606cfb4cfb0966407de431ec782c3c47c1b426d6c81c7ecd8a\",\"chainHash\":\"353c09a26f754b0089255435ac102b12275df254a707bc166413d3bea8ff4bf5\"},\"replayed\":false,\"result\":{\"conversation\":{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.554821\",\"id\":\"5445b45a-ead4-4463-ba4f-670b81591112\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 2\",\"updated_at\":\"2026-11-05T17:37:11.554821\",\"visibility_group\":\"recent\",\"visible_by_default\":true},\"source\":\"aios.workspace.conversation.create\",\"success\":true}}\n"
+  },
+  {
+    "kind": "blocked",
+    "command": "aios.workspace.conversation.create",
+    "http": 403,
+    "note": "默认拒绝：无确认引用",
+    "body": "{\"blocker\":{\"kind\":\"policy\",\"reason\":\"command requires a confirmation reference\"},\"code\":\"COMMAND_BLOCKED\",\"message\":\"command requires a confirmation reference\",\"retryable\":false}\n"
+  },
+  {
+    "kind": "challenge-issued",
+    "command": "aios.workspace.conversation.create",
+    "http": 201,
+    "note": "外部签名推送",
+    "body": "{\"challenge\":{\"challengeId\":\"ch-0540537bfb94afd34809825ec906c620\",\"command\":\"aios.workspace.conversation.create\",\"payload\":{\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 3\"},\"riskLevel\":\"L1\",\"requiredRole\":\"aios_operator\",\"evidenceSummary\":\"新建项目会话，可逆，需 aios_operator 人审\",\"idempotencyKey\":\"wp04-12-aios.workspace.conversation.create\",\"issuedAt\":\"2026-11-05T09:37:11.5598687Z\",\"expiresAt\":\"2026-11-05T09:47:11.5598687Z\",\"state\":\"pending\",\"decidedAt\":\"0001-01-01T00:00:00Z\"}}\n"
+  },
+  {
+    "kind": "external-approval",
+    "command": "aios.workspace.conversation.create",
+    "http": 200,
+    "note": "challenge=ch-0540537bfb94afd34809825ec906c620",
+    "body": "{\"challengeId\":\"ch-0540537bfb94afd34809825ec906c620\",\"state\":\"approved\",\"decisionId\":\"decision:ch-0540537bfb94afd34809825ec906c620\",\"idempotentReplay\":false}\n"
+  },
+  {
+    "kind": "execute-approved",
+    "command": "aios.workspace.conversation.create",
+    "http": 200,
+    "note": "challenge=ch-0540537bfb94afd34809825ec906c620",
+    "body": "{\"evidence\":{\"executionId\":\"exec-c4731498bd6e64e79500bb17\",\"command\":\"aios.workspace.conversation.create\",\"requestHash\":\"b85afdd5260977a7ba83e64ecbf9e5049df00ed8c9ce7d34a1c5cf730d702729\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":true},\"confirmationReference\":\"ch-0540537bfb94afd34809825ec906c620\",\"targetReference\":\"aios://conversation/997b2f01-c7b4-469f-967b-6afadd49bde7\",\"resultHash\":\"c0be2403d73ce3f9d27cdf772e375bd13ec81bec8d34057c1634bda0728f35cc\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":12,\"previousChainHash\":\"353c09a26f754b0089255435ac102b12275df254a707bc166413d3bea8ff4bf5\",\"chainHash\":\"f02b423064b03f3a230e5164c7fb30ce88442b276cbd90bf337108fcd4334f44\"},\"replayed\":false,\"result\":{\"conversation\":{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.573836\",\"id\":\"997b2f01-c7b4-469f-967b-6afadd49bde7\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 3\",\"updated_at\":\"2026-11-05T17:37:11.573836\",\"visibility_group\":\"recent\",\"visible_by_default\":true},\"source\":\"aios.workspace.conversation.create\",\"success\":true}}\n"
+  },
+  {
+    "kind": "blocked",
+    "command": "aios.workspace.conversation.create",
+    "http": 403,
+    "note": "默认拒绝：无确认引用",
+    "body": "{\"blocker\":{\"kind\":\"policy\",\"reason\":\"command requires a confirmation reference\"},\"code\":\"COMMAND_BLOCKED\",\"message\":\"command requires a confirmation reference\",\"retryable\":false}\n"
+  },
+  {
+    "kind": "challenge-issued",
+    "command": "aios.workspace.conversation.create",
+    "http": 201,
+    "note": "外部签名推送",
+    "body": "{\"challenge\":{\"challengeId\":\"ch-63fe8ea5f8905dee1b28334ebea420fe\",\"command\":\"aios.workspace.conversation.create\",\"payload\":{\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 4\"},\"riskLevel\":\"L1\",\"requiredRole\":\"aios_operator\",\"evidenceSummary\":\"新建项目会话，可逆，需 aios_operator 人审\",\"idempotencyKey\":\"wp04-13-aios.workspace.conversation.create\",\"issuedAt\":\"2026-11-05T09:37:11.5780791Z\",\"expiresAt\":\"2026-11-05T09:47:11.5780791Z\",\"state\":\"pending\",\"decidedAt\":\"0001-01-01T00:00:00Z\"}}\n"
+  },
+  {
+    "kind": "external-approval",
+    "command": "aios.workspace.conversation.create",
+    "http": 200,
+    "note": "challenge=ch-63fe8ea5f8905dee1b28334ebea420fe",
+    "body": "{\"challengeId\":\"ch-63fe8ea5f8905dee1b28334ebea420fe\",\"state\":\"approved\",\"decisionId\":\"decision:ch-63fe8ea5f8905dee1b28334ebea420fe\",\"idempotentReplay\":false}\n"
+  },
+  {
+    "kind": "execute-approved",
+    "command": "aios.workspace.conversation.create",
+    "http": 200,
+    "note": "challenge=ch-63fe8ea5f8905dee1b28334ebea420fe",
+    "body": "{\"evidence\":{\"executionId\":\"exec-68913fd754486f7ca313d4ba\",\"command\":\"aios.workspace.conversation.create\",\"requestHash\":\"d6ee8e47eb1afb66de3ea2cae5ecc085f769c4a688b1d98d59497ae1aa8fc842\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":true},\"confirmationReference\":\"ch-63fe8ea5f8905dee1b28334ebea420fe\",\"targetReference\":\"aios://conversation/92aed529-5e31-4142-bf45-6934775661a3\",\"resultHash\":\"b4563d2b34777a124304c2ebed237ba8856a2fe4560e2f54feacffe1d859ff33\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":13,\"previousChainHash\":\"f02b423064b03f3a230e5164c7fb30ce88442b276cbd90bf337108fcd4334f44\",\"chainHash\":\"2082054a7438f32b2bd07945a808ef88908628cb03a5d5af636272b0568db729\"},\"replayed\":false,\"result\":{\"conversation\":{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.592027\",\"id\":\"92aed529-5e31-4142-bf45-6934775661a3\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 4\",\"updated_at\":\"2026-11-05T17:37:11.592027\",\"visibility_group\":\"recent\",\"visible_by_default\":true},\"source\":\"aios.workspace.conversation.create\",\"success\":true}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.conversations.list",
+    "http": 200,
+    "note": "idempotency=wp04-14-aios.workspace.conversations.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-e7f5d714ceca4d12744bdc73\",\"command\":\"aios.workspace.conversations.list\",\"requestHash\":\"4118ea01cf2ae1204bdf67a13a3f6b00d7ab9b3ad413a5fef7d1ebda507aa7a2\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://project/d2bcd31f-59ff-4906-8f64-2011b3aa16fd/conversations\",\"resultHash\":\"78a4aa77b76cc53bf127597c4f5e0a3e819c7e86e46a18d6792976eb0eb08888\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":14,\"previousChainHash\":\"2082054a7438f32b2bd07945a808ef88908628cb03a5d5af636272b0568db729\",\"chainHash\":\"e723ecb959368a031fead8d61a3117258852203ebf88f5c6177c2badffc522de\"},\"replayed\":false,\"result\":{\"conversations\":[{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.592027\",\"id\":\"92aed529-5e31-4142-bf45-6934775661a3\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 4\",\"updated_at\":\"2026-11-05T17:37:11.592027\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.573836\",\"id\":\"997b2f01-c7b4-469f-967b-6afadd49bde7\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 3\",\"updated_at\":\"2026-11-05T17:37:11.573836\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.554821\",\"id\":\"5445b45a-ead4-4463-ba4f-670b81591112\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 2\",\"updated_at\":\"2026-11-05T17:37:11.554821\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.532603\",\"id\":\"93ffdcf4-cceb-4aea-9960-e2cb176b7b98\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 1\",\"updated_at\":\"2026-11-05T17:37:11.532603\",\"visibility_group\":\"recent\",\"visible_by_default\":true}],\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"sidebar\":{\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"recent_limit\":8,\"sections\":[{\"conversations\":[{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.592027\",\"id\":\"92aed529-5e31-4142-bf45-6934775661a3\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 4\",\"updated_at\":\"2026-11-05T17:37:11.592027\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.573836\",\"id\":\"997b2f01-c7b4-469f-967b-6afadd49bde7\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 3\",\"updated_at\":\"2026-11-05T17:37:11.573836\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.554821\",\"id\":\"5445b45a-ead4-4463-ba4f-670b81591112\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 2\",\"updated_at\":\"2026-11-05T17:37:11.554821\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.532603\",\"id\":\"93ffdcf4-cceb-4aea-9960-e2cb176b7b98\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 1\",\"updated_at\":\"2026-11-05T17:37:11.532603\",\"visibility_group\":\"recent\",\"visible_by_default\":true}],\"default_expanded\":true,\"key\":\"recent\",\"label\":\"最近对话\"}],\"total_count\":4},\"source\":\"aios.workspace.conversations\"}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.projects.list",
+    "http": 200,
+    "note": "idempotency=wp04-15-aios.workspace.projects.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-7254f29574644e4b11cb00f1\",\"command\":\"aios.workspace.projects.list\",\"requestHash\":\"cfaa4763d7954d08e7d526a91b604482dffbf2f129a665bd6e53f863c9d21ae3\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://projects/list\",\"resultHash\":\"7712c3d19db514ccb5869d2c40ff2a01ba4c7b621b90bb78efc5b7b874ca5ab0\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":15,\"previousChainHash\":\"e723ecb959368a031fead8d61a3117258852203ebf88f5c6177c2badffc522de\",\"chainHash\":\"ce024cb43d00484795118b41208a1257c7417e3710d59355ef37e37b69776c48\"},\"replayed\":false,\"result\":{\"projects\":[{\"created_at\":\"2026-11-05T17:37:11.477448\",\"id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"name\":\"p0-workspace\",\"path\":\"E:\\\\全ai开发通用架构\\\\ai-development-kernel\\\\evidence\\\\p0\\\\shard-wp04\\\\p0-workspace\"},{\"created_at\":\"2026-11-02T15:06:34.387685\",\"id\":\"e4e5580d-7beb-4ec9-96a5-f696fb1d33a6\",\"name\":\"default-workspace\",\"path\":\"E:\\\\aios-agent\\\\agent-studio\\\\python-engine\\\\data\\\\default-workspace\"}],\"source\":\"aios.workspace.projects\"}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.conversations.list",
+    "http": 200,
+    "note": "idempotency=wp04-16-aios.workspace.conversations.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-9fbf6a4b24b93671b311fa49\",\"command\":\"aios.workspace.conversations.list\",\"requestHash\":\"9e32b4a567c65261eb5efaabdd3c1d19f9ce82c4ddd44bca351f4fca9d9379af\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://project/d2bcd31f-59ff-4906-8f64-2011b3aa16fd/conversations\",\"resultHash\":\"78a4aa77b76cc53bf127597c4f5e0a3e819c7e86e46a18d6792976eb0eb08888\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":16,\"previousChainHash\":\"ce024cb43d00484795118b41208a1257c7417e3710d59355ef37e37b69776c48\",\"chainHash\":\"8b77cf568c36b2c8719afb0725453c876b15478539df19d67de65e4e30c5bed3\"},\"replayed\":false,\"result\":{\"conversations\":[{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.592027\",\"id\":\"92aed529-5e31-4142-bf45-6934775661a3\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 4\",\"updated_at\":\"2026-11-05T17:37:11.592027\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.573836\",\"id\":\"997b2f01-c7b4-469f-967b-6afadd49bde7\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 3\",\"updated_at\":\"2026-11-05T17:37:11.573836\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.554821\",\"id\":\"5445b45a-ead4-4463-ba4f-670b81591112\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 2\",\"updated_at\":\"2026-11-05T17:37:11.554821\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.532603\",\"id\":\"93ffdcf4-cceb-4aea-9960-e2cb176b7b98\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 1\",\"updated_at\":\"2026-11-05T17:37:11.532603\",\"visibility_group\":\"recent\",\"visible_by_default\":true}],\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"sidebar\":{\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"recent_limit\":8,\"sections\":[{\"conversations\":[{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.592027\",\"id\":\"92aed529-5e31-4142-bf45-6934775661a3\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 4\",\"updated_at\":\"2026-11-05T17:37:11.592027\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.573836\",\"id\":\"997b2f01-c7b4-469f-967b-6afadd49bde7\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 3\",\"updated_at\":\"2026-11-05T17:37:11.573836\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.554821\",\"id\":\"5445b45a-ead4-4463-ba4f-670b81591112\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 2\",\"updated_at\":\"2026-11-05T17:37:11.554821\",\"visibility_group\":\"recent\",\"visible_by_default\":true},{\"archived\":false,\"created_at\":\"2026-11-05T17:37:11.532603\",\"id\":\"93ffdcf4-cceb-4aea-9960-e2cb176b7b98\",\"life_id\":\"\",\"message_count\":0,\"pinned\":false,\"project_id\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"title\":\"P0 实弹会话 1\",\"updated_at\":\"2026-11-05T17:37:11.532603\",\"visibility_group\":\"recent\",\"visible_by_default\":true}],\"default_expanded\":true,\"key\":\"recent\",\"label\":\"最近对话\"}],\"total_count\":4},\"source\":\"aios.workspace.conversations\"}}\n"
+  },
+  {
+    "kind": "execute",
+    "command": "aios.workspace.project.files.list",
+    "http": 200,
+    "note": "idempotency=wp04-17-aios.workspace.project.files.list",
+    "body": "{\"evidence\":{\"executionId\":\"exec-2bb12d8db7ad8c488b0cfbf6\",\"command\":\"aios.workspace.project.files.list\",\"requestHash\":\"173d3680ad5b10b0d14dfafed2bc1f328292262db9ca7831787e8b14dd4b074c\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://project/d2bcd31f-59ff-4906-8f64-2011b3aa16fd/files\",\"resultHash\":\"88ea393e48a7cfacfb14376a73cb1dd3123bf95ef843c82be17fe1f95aa678ef\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":17,\"previousChainHash\":\"8b77cf568c36b2c8719afb0725453c876b15478539df19d67de65e4e30c5bed3\",\"chainHash\":\"5ddc15fdf12e31e68bb4e50a877f3ea5cd156156222c620d986a63a969b4878d\"},\"replayed\":false,\"result\":{\"files\":[],\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"source\":\"aios.workspace.project.files\"}}\n"
+  },
+  {
+    "kind": "blocked",
+    "command": "aios.workspace.conversation.delete",
+    "http": 403,
+    "note": "默认拒绝：无确认引用",
+    "body": "{\"blocker\":{\"kind\":\"policy\",\"reason\":\"command requires a confirmation reference\"},\"code\":\"COMMAND_BLOCKED\",\"message\":\"command requires a confirmation reference\",\"retryable\":false}\n"
+  },
+  {
+    "kind": "challenge-issued",
+    "command": "aios.workspace.conversation.delete",
+    "http": 201,
+    "note": "外部签名推送",
+    "body": "{\"challenge\":{\"challengeId\":\"ch-ce1cd2c341cfdf99833f04e7819bf0dd\",\"command\":\"aios.workspace.conversation.delete\",\"payload\":{\"conversationId\":\"93ffdcf4-cceb-4aea-9960-e2cb176b7b98\",\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\"},\"riskLevel\":\"L2\",\"requiredRole\":\"aios_operator\",\"evidenceSummary\":\"删除会话记录，高影响，需 aios_operator 人审\",\"idempotencyKey\":\"wp04-18-aios.workspace.conversation.delete\",\"issuedAt\":\"2026-11-05T09:37:11.647502Z\",\"expiresAt\":\"2026-11-05T09:47:11.647502Z\",\"state\":\"pending\",\"decidedAt\":\"0001-01-01T00:00:00Z\"}}\n"
+  },
+  {
+    "kind": "external-approval",
+    "command": "aios.workspace.conversation.delete",
+    "http": 200,
+    "note": "challenge=ch-ce1cd2c341cfdf99833f04e7819bf0dd",
+    "body": "{\"challengeId\":\"ch-ce1cd2c341cfdf99833f04e7819bf0dd\",\"state\":\"approved\",\"decisionId\":\"decision:ch-ce1cd2c341cfdf99833f04e7819bf0dd\",\"idempotentReplay\":false}\n"
+  },
+  {
+    "kind": "execute-approved",
+    "command": "aios.workspace.conversation.delete",
+    "http": 200,
+    "note": "challenge=ch-ce1cd2c341cfdf99833f04e7819bf0dd",
+    "body": "{\"evidence\":{\"executionId\":\"exec-d8fc2e0359e26387e3e87499\",\"command\":\"aios.workspace.conversation.delete\",\"requestHash\":\"e08f87101cd711b9bc0bc4b031266a732d7daf885ebedff804d3d348af2e6f65\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":true},\"confirmationReference\":\"ch-ce1cd2c341cfdf99833f04e7819bf0dd\",\"targetReference\":\"aios://conversation/93ffdcf4-cceb-4aea-9960-e2cb176b7b98/deleted\",\"resultHash\":\"018504a65c64ecebeac2ec22de986a40b83528ce548bbf6276fae9547b227534\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":18,\"previousChainHash\":\"5ddc15fdf12e31e68bb4e50a877f3ea5cd156156222c620d986a63a969b4878d\",\"chainHash\":\"1ddd59eb21dce0a90a47a2c714a9a4708e9c88d6eeb5133fcfe7b5fcceeb54ee\"},\"replayed\":false,\"result\":{\"conversationId\":\"93ffdcf4-cceb-4aea-9960-e2cb176b7b98\",\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"source\":\"aios.workspace.conversation.delete\",\"success\":true}}\n"
+  },
+  {
+    "kind": "blocked",
+    "command": "aios.workspace.conversation.delete",
+    "http": 403,
+    "note": "默认拒绝：无确认引用",
+    "body": "{\"blocker\":{\"kind\":\"policy\",\"reason\":\"command requires a confirmation reference\"},\"code\":\"COMMAND_BLOCKED\",\"message\":\"command requires a confirmation reference\",\"retryable\":false}\n"
+  },
+  {
+    "kind": "challenge-issued",
+    "command": "aios.workspace.conversation.delete",
+    "http": 201,
+    "note": "外部签名推送",
+    "body": "{\"challenge\":{\"challengeId\":\"ch-a6968b0ec909f5a15feb4bca0ea4c78b\",\"command\":\"aios.workspace.conversation.delete\",\"payload\":{\"conversationId\":\"5445b45a-ead4-4463-ba4f-670b81591112\",\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\"},\"riskLevel\":\"L2\",\"requiredRole\":\"aios_operator\",\"evidenceSummary\":\"删除会话记录，高影响，需 aios_operator 人审\",\"idempotencyKey\":\"wp04-19-aios.workspace.conversation.delete\",\"issuedAt\":\"2026-11-05T09:37:11.6760043Z\",\"expiresAt\":\"2026-11-05T09:47:11.6760043Z\",\"state\":\"pending\",\"decidedAt\":\"0001-01-01T00:00:00Z\"}}\n"
+  },
+  {
+    "kind": "external-approval",
+    "command": "aios.workspace.conversation.delete",
+    "http": 200,
+    "note": "challenge=ch-a6968b0ec909f5a15feb4bca0ea4c78b",
+    "body": "{\"challengeId\":\"ch-a6968b0ec909f5a15feb4bca0ea4c78b\",\"state\":\"approved\",\"decisionId\":\"decision:ch-a6968b0ec909f5a15feb4bca0ea4c78b\",\"idempotentReplay\":false}\n"
+  },
+  {
+    "kind": "execute-approved",
+    "command": "aios.workspace.conversation.delete",
+    "http": 200,
+    "note": "challenge=ch-a6968b0ec909f5a15feb4bca0ea4c78b",
+    "body": "{\"evidence\":{\"executionId\":\"exec-6e817cfb077eaf277c670225\",\"command\":\"aios.workspace.conversation.delete\",\"requestHash\":\"6cc32d375cb90a223bb9d0e15696270caf94afdac346f3f7905756b739e0ad68\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":true},\"confirmationReference\":\"ch-a6968b0ec909f5a15feb4bca0ea4c78b\",\"targetReference\":\"aios://conversation/5445b45a-ead4-4463-ba4f-670b81591112/deleted\",\"resultHash\":\"89d6d1a58f15be6ec129633208ac81eb2e810870d923aef7c6221f4a1ca9890b\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":19,\"previousChainHash\":\"1ddd59eb21dce0a90a47a2c714a9a4708e9c88d6eeb5133fcfe7b5fcceeb54ee\",\"chainHash\":\"6cdcd08d8680041fc97b50e0803cda27b96b1724028faf97a88f8473fb0a79c0\"},\"replayed\":false,\"result\":{\"conversationId\":\"5445b45a-ead4-4463-ba4f-670b81591112\",\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"source\":\"aios.workspace.conversation.delete\",\"success\":true}}\n"
+  },
+  {
+    "kind": "blocked",
+    "command": "aios.workspace.project.delete",
+    "http": 403,
+    "note": "默认拒绝：无确认引用",
+    "body": "{\"blocker\":{\"kind\":\"policy\",\"reason\":\"command requires a confirmation reference\"},\"code\":\"COMMAND_BLOCKED\",\"message\":\"command requires a confirmation reference\",\"retryable\":false}\n"
+  },
+  {
+    "kind": "challenge-issued",
+    "command": "aios.workspace.project.delete",
+    "http": 201,
+    "note": "外部签名推送",
+    "body": "{\"challenge\":{\"challengeId\":\"ch-b96c364c42d4f6f67a5985480d35ff3c\",\"command\":\"aios.workspace.project.delete\",\"payload\":{\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\"},\"riskLevel\":\"L2\",\"requiredRole\":\"aios_operator\",\"evidenceSummary\":\"注销项目并级联清理其会话，高影响，需 aios_operator 人审\",\"idempotencyKey\":\"wp04-20-aios.workspace.project.delete\",\"issuedAt\":\"2026-11-05T09:37:11.704642Z\",\"expiresAt\":\"2026-11-05T09:47:11.704642Z\",\"state\":\"pending\",\"decidedAt\":\"0001-01-01T00:00:00Z\"}}\n"
+  },
+  {
+    "kind": "external-approval",
+    "command": "aios.workspace.project.delete",
+    "http": 200,
+    "note": "challenge=ch-b96c364c42d4f6f67a5985480d35ff3c",
+    "body": "{\"challengeId\":\"ch-b96c364c42d4f6f67a5985480d35ff3c\",\"state\":\"approved\",\"decisionId\":\"decision:ch-b96c364c42d4f6f67a5985480d35ff3c\",\"idempotentReplay\":false}\n"
+  },
+  {
+    "kind": "execute-approved",
+    "command": "aios.workspace.project.delete",
+    "http": 200,
+    "note": "challenge=ch-b96c364c42d4f6f67a5985480d35ff3c",
+    "body": "{\"evidence\":{\"executionId\":\"exec-8304a841f59c84ee8afc0371\",\"command\":\"aios.workspace.project.delete\",\"requestHash\":\"e9e57fac8e32b7be872bc1bcf6f1c645d5ea6d3383fd253faee3de8a578c370a\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":true},\"confirmationReference\":\"ch-b96c364c42d4f6f67a5985480d35ff3c\",\"targetReference\":\"aios://project/d2bcd31f-59ff-4906-8f64-2011b3aa16fd/deleted\",\"resultHash\":\"7a4ade03472b9104d0888900776620d980ff83903f82ba1976dea8e2bd30e2d5\",\"recordedAt\":\"2026-11-05T09:36:53.1515037Z\",\"chainSequence\":20,\"previousChainHash\":\"6cdcd08d8680041fc97b50e0803cda27b96b1724028faf97a88f8473fb0a79c0\",\"chainHash\":\"b83f8df199c1f4769c10aadb4aa4e37c3eb93681fd92cd4dd1d76b99c0d89135\"},\"replayed\":false,\"result\":{\"projectId\":\"d2bcd31f-59ff-4906-8f64-2011b3aa16fd\",\"source\":\"aios.workspace.project.delete\",\"success\":true}}\n"
+  }
+]

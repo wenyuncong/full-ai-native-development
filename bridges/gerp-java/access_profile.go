@@ -108,7 +108,10 @@ func (t *AccessProfileTarget) Execute(ctx context.Context, envelope gateway.Enve
 		return gateway.TargetResult{}, fmt.Errorf("%w: %v", gateway.ErrTargetUnavailable, err)
 	}
 	defer response.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	// The access-profile is a full governance aggregate (tenant, user, roles,
+	// route and field permissions); real deployments exceed 1 MiB, so cap the
+	// bounded read at 8 MiB.
+	body, err := io.ReadAll(io.LimitReader(response.Body, 8<<20))
 	if err != nil {
 		return gateway.TargetResult{}, err
 	}

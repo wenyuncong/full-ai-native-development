@@ -9,9 +9,10 @@ import (
 )
 
 type persisted struct {
-	Bundles   []Bundle        `json:"bundles"`
-	Decisions []Decision      `json:"decisions"`
-	Closures  []ClosureRecord `json:"closures"`
+	Bundles    []Bundle                 `json:"bundles"`
+	Decisions  []Decision               `json:"decisions"`
+	Closures   []ClosureRecord          `json:"closures"`
+	Challenges []ConfirmationChallenge   `json:"challenges,omitempty"`
 }
 
 func (s *Store) load() error {
@@ -93,9 +94,13 @@ func (s *Store) snapshotLocked() persisted {
 	for _, item := range s.closures {
 		value.Closures = append(value.Closures, item)
 	}
+	for _, item := range s.challenges {
+		value.Challenges = append(value.Challenges, item)
+	}
 	sort.Slice(value.Bundles, func(i, j int) bool { return value.Bundles[i].EvidenceBundleID < value.Bundles[j].EvidenceBundleID })
 	sort.Slice(value.Decisions, func(i, j int) bool { return value.Decisions[i].ReviewDecisionID < value.Decisions[j].ReviewDecisionID })
 	sort.Slice(value.Closures, func(i, j int) bool { return value.Closures[i].ClosureRecordID < value.Closures[j].ClosureRecordID })
+	sort.Slice(value.Challenges, func(i, j int) bool { return value.Challenges[i].ChallengeID < value.Challenges[j].ChallengeID })
 	return value
 }
 
@@ -133,6 +138,15 @@ func (s *Store) restoreLocked(value persisted) error {
 		}
 		s.closures[closure.ClosureRecordID] = closure
 	}
+	for _, challenge := range value.Challenges {
+		if err := challenge.Validate(); err != nil {
+			return err
+		}
+		if _, found := s.challenges[challenge.ChallengeID]; found {
+			return fmt.Errorf("%w: duplicate confirmation challenge %q", ErrInvalidRecord, challenge.ChallengeID)
+		}
+		s.challenges[challenge.ChallengeID] = challenge
+	}
 	return nil
 }
 
@@ -140,4 +154,5 @@ func (s *Store) clearLocked() {
 	s.bundles = make(map[string]Bundle)
 	s.decisions = make(map[string]Decision)
 	s.closures = make(map[string]ClosureRecord)
+	s.challenges = make(map[string]ConfirmationChallenge)
 }

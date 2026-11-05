@@ -1,0 +1,42 @@
+{
+  "repository": "E:\\全ai开发通用架构\\ai-development-kernel",
+  "checkedAt": "2026-11-05T08:39:04.1466143Z",
+  "passed": true,
+  "checks": [
+    {
+      "id": "sdk-node",
+      "toolchain": "Node.js",
+      "available": true,
+      "passed": true,
+      "summary": "SDK source and example verification passed."
+    },
+    {
+      "id": "sdk-python",
+      "toolchain": "Python",
+      "available": true,
+      "passed": true,
+      "summary": "SDK source and example verification passed."
+    },
+    {
+      "id": "sdk-java",
+      "toolchain": "Java",
+      "available": true,
+      "passed": true,
+      "summary": "SDK source and example verification passed."
+    },
+    {
+      "id": "sdk-dotnet-source",
+      "toolchain": ".NET",
+      "available": true,
+      "passed": true,
+      "summary": "SDK source and example static verification passed."
+    },
+    {
+      "id": "sdk-dotnet-build",
+      "toolchain": ".NET",
+      "available": true,
+      "passed": true,
+      "summary": "SDK source and example verification passed."
+    }
+  ]
+}

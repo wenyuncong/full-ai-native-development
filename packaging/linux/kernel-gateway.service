@@ -1,0 +1,30 @@
+# systemd unit template for AI Development Kernel gateway.
+# install.sh copies this to /etc/systemd/system/kernel-gateway.service and
+# adjusts paths from the template variables it substitutes at install time.
+# Do not install this file by hand on the target box; use install.sh.
+
+[Unit]
+Description=AI Development Kernel Gateway
+Documentation=https://github.com/ai-development-kernel/ai-development-kernel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# __INSTALL_DIR__ and __DATA_DIR__ are replaced by install.sh.
+User=ai-kernel
+Group=ai-kernel
+WorkingDirectory=__INSTALL_DIR__
+EnvironmentFile=/etc/ai-kernel/kernel-gateway.env
+ExecStart=__INSTALL_DIR__/kernel-gateway
+Restart=on-failure
+RestartSec=3
+# Hardening defaults.
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

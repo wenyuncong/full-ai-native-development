@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>WP0-6 网关模式验证证据</title>
+<style>
+body{font-family:'Segoe UI',Microsoft YaHei,sans-serif;margin:32px;color:#1f2328}
+h1{font-size:22px} h2{font-size:16px;margin-top:24px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid #d0d7de;padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f6f8fa} code{font-family:Consolas,monospace;font-size:12px;color:#0550ae;word-break:break-all}
+.meta{background:#f6f8fa;padding:10px 14px;border-radius:6px;font-size:13px}
+</style></head><body>
+<h1>WP0-6 网关模式验证证据</h1>
+<div class="meta">
+  运行时间(UTC)：2026-11-05T11:01:32.1368920Z<br>
+  网关地址：http://127.0.0.1:18090（端口 18090）<br>
+  鉴权模式：development（development 默认放行）<br>
+  go build ./... 退出码：0；go vet ./... 退出码：0<br>
+  总体结论：<b>全部通过 PASS</b>
+</div>
+<h2>三种接入方式的受治理调用结果</h2>
+<table>
+<tr><th>接入方式</th><th>结论</th><th>HTTP</th><th>命令</th><th>executionId</th>
+<th>allowed</th><th>chainSeq</th><th>requestHash</th><th>resultHash</th></tr>
+<tr>
+      <td><b>http-contract</b></td>
+      <td style='color:#1a7f37'><b>PASS</b></td>
+      <td>200</td>
+      <td><code>aios.runtime.ready.read</code></td>
+      <td><code>exec-0c5f46a1bc75dbe4b5a7f07f</code></td>
+      <td>True</td>
+      <td>1</td>
+      <td><code>d3bb6251e520830b96da82409b4adec736c8ae96c416fbde7fa5a1cb5b6124ae</code></td>
+      <td><code>e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6</code></td>
+    </tr><tr>
+      <td><b>python-sdk</b></td>
+      <td style='color:#1a7f37'><b>PASS</b></td>
+      <td>200</td>
+      <td><code>aios.runtime.ready.read</code></td>
+      <td><code>exec-b4ac524ede2f68c79853d44f</code></td>
+      <td>True</td>
+      <td>2</td>
+      <td><code>65d0c6fe05a7de2202dbc613ec6a176967bff8cb2e295a1ebbef83c6b61045ff</code></td>
+      <td><code>e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6</code></td>
+    </tr><tr>
+      <td><b>mcp-jsonrpc</b></td>
+      <td style='color:#1a7f37'><b>PASS</b></td>
+      <td>200</td>
+      <td><code>aios.runtime.ready.read</code></td>
+      <td><code>exec-d54b16086011b5b01b3b0a51</code></td>
+      <td>True</td>
+      <td>3</td>
+      <td><code>135ecc431fecf9c57dd7aae8a04716f70f7fb1378a26aec185fb7e013e60719e</code></td>
+      <td><code>e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6</code></td>
+    </tr>
+</table>
+<h2>说明</h2>
+<p>三种客户端均未硬编码网关地址，运行时仅通过环境变量 <code>KERNEL_BASE_URL</code>
+或命令行参数 <code>--base-url</code> 指向同一网关；对不同端口零代码改动。
+每个 executionId 对应网关审计链中的一条受治理记录，
+requestHash / resultHash 为网关对请求与结果的哈希留痕。</p>
+</body></html>

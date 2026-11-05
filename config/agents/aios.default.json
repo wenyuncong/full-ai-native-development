@@ -1,0 +1,20 @@
+{
+  "adapterId": "aios-runtime",
+  "version": "1.0.0",
+  "baseURL": "http://127.0.0.1:8000",
+  "credentials": {
+    "bridgeToken": {
+      "fromEnv": "AI_KERNEL_AIOS_BRIDGE_TOKEN",
+      "note": "与 AI-OS 进程内 AIOS_KERNEL_BRIDGE_TOKEN 成对配置；本文件禁止填写密钥明文。未配置时 aios.agent.run.safe 自动降级为 disabled。"
+    }
+  },
+  "commands": {
+    "read": "aios.runtime.ready.read",
+    "read.alternate": "aios.chat-capabilities.read",
+    "submit": "aios.agent.run.safe",
+    "observe": "未查到：现有桥接未提供观察类命令",
+    "cancel": "未查到：现有桥接未提供取消类命令"
+  },
+  "enabled": true,
+  "note": "本地 AI-OS 运行时为内置默认能力；无桥接令牌时只读命令（ready / chat-capabilities）仍可用。"
+}

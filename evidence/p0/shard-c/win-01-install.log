@@ -1,0 +1,12 @@
+Install dir : E:\tmp\clean-install-win\app
+Data dir    : E:\tmp\clean-install-win\data
+Listen      : 127.0.0.1 : 18090
+Service     : AIKernelGWTest
+Binary copied: E:\tmp\clean-install-win\app\kernel-gateway.exe
+Launcher written: E:\tmp\clean-install-win\app\Start-KernelGateway.ps1
+Scheduled task registered: AIKernelGWTest (runs at boot as SYSTEM).
+Task started. Waiting for healthz ...
+HEALTH OK: http://127.0.0.1:18090/healthz
+Console  : http://127.0.0.1:18090/  (SPA)  and  http://127.0.0.1:18090/console/
+INSTALL COMPLETE.
+{"installDir":"E:\\tmp\\clean-install-win\\app","dataDir":"E:\\tmp\\clean-install-win\\data","listen":"127.0.0.1:18090","healthz":"http://127.0.0.1:18090/healthz","console":"http://127.0.0.1:18090/","service":"AIKernelGWTest","serviceMode":"scheduled-task"}

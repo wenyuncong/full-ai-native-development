@@ -1,0 +1,44 @@
+{
+  "package": "ai-development-kernel WP0-4 live-fire evidence",
+  "generatedAt": "2026-11-05T09:48:36Z",
+  "summary": {
+    "auditRecords": 22,
+    "aiOsCommands": 20,
+    "gerpCommands": 2,
+    "defaultDenials": 8,
+    "reviewChallenges": 8,
+    "reviewDecisions": 8,
+    "chainValid": true
+  },
+  "redaction": {
+    "realSecretsPresent": false,
+    "notes": "Bearer JWT 仅存在于进程环境，从未写入磁盘；audit 中 'Bearer <ARK_API_KEY>' 为占位符；已排除二进制与运行日志。"
+  },
+  "files": [
+    {
+      "path": "audit/audit.jsonl",
+      "sha256": "3fec0aa34c660fa411d5ad9598397a2de85a4917bdb269498cf4e588eb0ecfcc",
+      "bytes": 34829
+    },
+    {
+      "path": "events/live-fire-events.json",
+      "sha256": "456f549833063d755fa48f1d4e8e776b74fd3f4648d728cfd774a6ed83d29d08",
+      "bytes": 43136
+    },
+    {
+      "path": "review/review-records.json",
+      "sha256": "84a9bef3ba6c25e8739e7758fb9d48659f390eca946a51fc5f706c17d0c47af9",
+      "bytes": 13129
+    },
+    {
+      "path": "screenshots/external-confirmation-cards.png",
+      "sha256": "2c1443340bc3908a0aded9c88cbbee2326269a1aa663e3dfb24235b6c08956cd",
+      "bytes": 109853
+    },
+    {
+      "path": "verification/verifier-output.log",
+      "sha256": "7fcdbf2800c3dacf1a8d86b06679060e6bfaa7765d19a6b299a415e750746f55",
+      "bytes": 118
+    }
+  ]
+}

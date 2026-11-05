@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>P0 WP0-1 Shard-A Adapter 活体调用证据</title>
+<style>
+body{font-family:Consolas,monospace;background:#101418;color:#d7e0e8;padding:24px;}
+h1{font-size:20px;}
+h2{font-size:15px;color:#7fd1a8;margin-top:20px;}
+.box{background:#1a222b;border:1px solid #2c3947;border-radius:6px;padding:14px 18px;margin:8px 0;}
+.ok{color:#7fd1a8;font-weight:bold;}
+pre{white-space:pre-wrap;font-size:13px;line-height:1.5;margin:6px 0;}
+</style>
+</head>
+<body>
+<h1>P0 WP0-1 · 三个内置 Agent Adapter 活体证据（Shard-A）</h1>
+<div class="box">
+<h2>① AI-OS 8000 恢复后 health（浏览器直读）</h2>
+<pre>GET http://127.0.0.1:8000/api/v1/health
+{"status":"ok","version":"0.6.19"}</pre>
+</div>
+<div class="box">
+<h2>② AI-OS ready（aios.runtime.ready.read Adapter 上游，浏览器直读）</h2>
+<pre>GET http://127.0.0.1:8000/api/v1/ready
+{"status":"ready","database":true,"registry":{"status":"ready","registered_count":132,"discovered_count":18,"missing_required_atoms":[],"scan_errors":[]}}</pre>
+</div>
+<div class="box">
+<h2>③ Go 桥接真实调用（go test 活体用例，env AI_KERNEL_AIOS_LIVE_TEST_URL=http://127.0.0.1:8000）</h2>
+<pre>=== RUN   TestRuntimeReadyTargetLiveWhenConfigured
+<span class="ok">--- PASS: TestRuntimeReadyTargetLiveWhenConfigured (0.02s)</span>
+=== RUN   TestRegisterTargetsRegistersReadWithoutBridgeToken
+<span class="ok">--- PASS: TestRegisterTargetsRegistersReadWithoutBridgeToken (0.00s)</span>
+=== RUN   TestRegisterTargetsRegistersSafeActionWithBridgeToken
+<span class="ok">--- PASS: TestRegisterTargetsRegistersSafeActionWithBridgeToken (0.00s)</span>
+=== RUN   TestRegisterTargetsDegradesWithoutBaseURL
+<span class="ok">--- PASS: TestRegisterTargetsDegradesWithoutBaseURL (0.00s)</span>
+PASS
+ok  github.com/ai-development-kernel/bridges/ai-os-python</pre>
+</div>
+<div class="box">
+<h2>④ 注册函数（AI 可调用门禁）</h2>
+<pre>doubao-ark: RegisterTargets → doubao.capabilities.read 常驻；doubao.chat.submit 有凭证才注册
+workbuddy:   RegisterTargets → workbuddy.skills.read / workbuddy.session.submit / workbuddy.sessions.observe
+aios:        RegisterTargets → aios.runtime.ready.read / aios.chat-capabilities.read；aios.agent.run.safe 有桥接令牌才注册</pre>
+</div>
+<div class="box">
+<h2>⑤ 豆包 Ark / WorkBuddy 真实远端调用</h2>
+<pre><span class="ok">真实凭证未提供、未做真实远端调用</span>；两者均用 httptest 模拟对方 API 完成契约级验证（成功路径/401 鉴权失败/畸形响应/超时）。</pre>
+</div>
+</body>
+</html>

@@ -2686,8 +2686,23 @@ func TestGatewayStaticBearerUsesAuthenticatedIdentityAndRateLimit(t *testing.T) 
 	t.Setenv("AI_KERNEL_AUTH_TENANT_ID", "tenant-one")
 	t.Setenv("AI_KERNEL_AUTH_ROLES", "developer")
 	policyPath := filepath.Join(t.TempDir(), "policy.json")
+	// The policy completeness gate requires every registered command. With no
+	// bridge credentials the active set is demo.echo plus the seven always-
+	// registered AI-OS workspace commands.
 	if err := os.WriteFile(policyPath, []byte(`{
-		"commands":{"demo.echo":{"requiredRoles":["developer"],"rateLimit":1,"rateWindowSeconds":60}}
+		"commands":{
+			"demo.echo":{"requiredRoles":["developer"],"rateLimit":1,"rateWindowSeconds":60},
+			"doubao.capabilities.read":{"requiredRoles":["developer"]},
+			"aios.runtime.ready.read":{"requiredRoles":["aios_reader"]},
+			"aios.chat-capabilities.read":{"requiredRoles":["aios_reader"]},
+			"aios.workspace.projects.list":{"requiredRoles":["aios_reader"]},
+			"aios.workspace.project.files.list":{"requiredRoles":["aios_reader"]},
+			"aios.workspace.conversations.list":{"requiredRoles":["aios_reader"]},
+			"aios.workspace.project.create":{"requiredRoles":["aios_operator"],"confirmationRequired":true},
+			"aios.workspace.conversation.create":{"requiredRoles":["aios_operator"],"confirmationRequired":true},
+			"aios.workspace.project.delete":{"requiredRoles":["aios_operator"],"confirmationRequired":true},
+			"aios.workspace.conversation.delete":{"requiredRoles":["aios_operator"],"confirmationRequired":true}
+		}
 	}`), 0o600); err != nil {
 		t.Fatal(err)
 	}

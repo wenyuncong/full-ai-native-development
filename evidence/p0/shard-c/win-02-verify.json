@@ -1,0 +1,11 @@
+{
+  "healthz": "{\"status\":\"ok\"}",
+  "root_status": 200,
+  "root_bytes": 685,
+  "console_status": 200,
+  "console_bytes": 19395,
+  "console_spa_status": 200,
+  "bridges": "gerp-java=False, ai-os-python=False, ai-os-safe-action=False, oa-demo=False",
+  "auth_mode": "development",
+  "policy_file": ""
+}

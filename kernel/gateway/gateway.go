@@ -48,19 +48,29 @@ type Target interface {
 }
 
 type Service struct {
-	policy   *policy.Engine
-	audit    *audit.Store
-	targets  map[string]Target
-	limiter  RateLimiter
-	idem     IdempotencyStore
-	idemTTL  time.Duration
-	observer func(audit.Record)
-	now      func() time.Time
-	newID    func() string
+	policy           *policy.Engine
+	audit            *audit.Store
+	targets          map[string]Target
+	limiter          RateLimiter
+	idem             IdempotencyStore
+	idemTTL          time.Duration
+	confirmationGate ConfirmationGate
+	observer         func(audit.Record)
+	now              func() time.Time
+	newID            func() string
 }
 
 type RateLimiter interface {
 	Allow(policy.Actor, string, policy.Requirement) bool
+}
+
+// ConfirmationGate validates that a confirmation's challenge reference maps to
+// a real, approved human decision. It is the runtime enforcement point for the
+// external review protocol: a high-risk command whose challenge is missing,
+// expired, rejected or not yet approved cannot pass. When no gate is
+// configured the service keeps the legacy field-presence check.
+type ConfirmationGate interface {
+	Approved(challengeID string) (bool, error)
 }
 
 func NewService(engine *policy.Engine, store *audit.Store, targets map[string]Target) *Service {
@@ -84,6 +94,12 @@ func (s *Service) SetRateLimiter(limiter RateLimiter) {
 func (s *Service) SetIdempotencyStore(store IdempotencyStore, ttl time.Duration) {
 	s.idem = store
 	s.idemTTL = ttl
+}
+
+// SetConfirmationGate installs the external-review gate that validates
+// challenge references before a confirmation-required command can execute.
+func (s *Service) SetConfirmationGate(gate ConfirmationGate) {
+	s.confirmationGate = gate
 }
 
 func (s *Service) IdempotencyMode() string {
@@ -129,6 +145,15 @@ func (s *Service) Execute(ctx context.Context, envelope Envelope) (audit.Record,
 	}
 	if decision.ConfirmationNeeded && (envelope.Confirmation == nil || envelope.Confirmation.ChallengeID == "") {
 		return audit.Record{}, false, ErrConfirmation
+	}
+	if decision.ConfirmationNeeded && s.confirmationGate != nil {
+		approved, gateErr := s.confirmationGate.Approved(envelope.Confirmation.ChallengeID)
+		if gateErr != nil || !approved {
+			if gateErr == nil {
+				gateErr = errors.New("challenge has no approved human decision")
+			}
+			return audit.Record{}, false, fmt.Errorf("%w: %v", ErrConfirmation, gateErr)
+		}
 	}
 	target, found := s.targets[envelope.Command]
 	if !found {

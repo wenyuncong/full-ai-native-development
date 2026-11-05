@@ -1,0 +1,335 @@
+{
+  "bundles": [
+    {
+      "evidenceBundleId": "bundle:ch-0540537bfb94afd34809825ec906c620",
+      "missionId": "external-confirm",
+      "taskRunId": "wp04-12-aios.workspace.conversation.create",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "新建项目会话，可逆，需 aios_operator 人审",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T09:37:11.5598687Z"
+    },
+    {
+      "evidenceBundleId": "bundle:ch-63fe8ea5f8905dee1b28334ebea420fe",
+      "missionId": "external-confirm",
+      "taskRunId": "wp04-13-aios.workspace.conversation.create",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "新建项目会话，可逆，需 aios_operator 人审",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T09:37:11.5780791Z"
+    },
+    {
+      "evidenceBundleId": "bundle:ch-a6968b0ec909f5a15feb4bca0ea4c78b",
+      "missionId": "external-confirm",
+      "taskRunId": "wp04-19-aios.workspace.conversation.delete",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "删除会话记录，高影响，需 aios_operator 人审",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T09:37:11.6760043Z"
+    },
+    {
+      "evidenceBundleId": "bundle:ch-b96c364c42d4f6f67a5985480d35ff3c",
+      "missionId": "external-confirm",
+      "taskRunId": "wp04-20-aios.workspace.project.delete",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "注销项目并级联清理其会话，高影响，需 aios_operator 人审",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T09:37:11.704642Z"
+    },
+    {
+      "evidenceBundleId": "bundle:ch-ce1cd2c341cfdf99833f04e7819bf0dd",
+      "missionId": "external-confirm",
+      "taskRunId": "wp04-18-aios.workspace.conversation.delete",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "删除会话记录，高影响，需 aios_operator 人审",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T09:37:11.647502Z"
+    },
+    {
+      "evidenceBundleId": "bundle:ch-e00626f4582afda5b4d0e4486c9cd49c",
+      "missionId": "external-confirm",
+      "taskRunId": "wp04-10-aios.workspace.conversation.create",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "新建项目会话，可逆，需 aios_operator 人审",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T09:37:11.517989Z"
+    },
+    {
+      "evidenceBundleId": "bundle:ch-fe1659a4a9ff8d38f50000ee12c0eaa2",
+      "missionId": "external-confirm",
+      "taskRunId": "wp04-11-aios.workspace.conversation.create",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "新建项目会话，可逆，需 aios_operator 人审",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T09:37:11.5388186Z"
+    },
+    {
+      "evidenceBundleId": "bundle:ch-fefc16e790e6f1e9b83b1470d87200b7",
+      "missionId": "external-confirm",
+      "taskRunId": "wp04-06-aios.workspace.project.create",
+      "status": "incomplete",
+      "items": [
+        {
+          "evidenceId": "evidence-summary",
+          "kind": "review",
+          "reference": "注册新工作区目录，影响项目目录治理，需 aios_operator 人审",
+          "required": true
+        }
+      ],
+      "recordedAt": "2026-11-05T09:37:11.4545352Z"
+    }
+  ],
+  "decisions": [
+    {
+      "reviewDecisionId": "decision:ch-0540537bfb94afd34809825ec906c620",
+      "reviewTaskRunId": "external-confirm:ch-0540537bfb94afd34809825ec906c620",
+      "targetTaskRunId": "wp04-12-aios.workspace.conversation.create",
+      "status": "accepted",
+      "reviewerRef": "external-human-001",
+      "evidenceBundleId": "bundle:ch-0540537bfb94afd34809825ec906c620",
+      "recordedAt": "2026-11-05T09:37:11.563395Z"
+    },
+    {
+      "reviewDecisionId": "decision:ch-63fe8ea5f8905dee1b28334ebea420fe",
+      "reviewTaskRunId": "external-confirm:ch-63fe8ea5f8905dee1b28334ebea420fe",
+      "targetTaskRunId": "wp04-13-aios.workspace.conversation.create",
+      "status": "accepted",
+      "reviewerRef": "external-human-001",
+      "evidenceBundleId": "bundle:ch-63fe8ea5f8905dee1b28334ebea420fe",
+      "recordedAt": "2026-11-05T09:37:11.5817695Z"
+    },
+    {
+      "reviewDecisionId": "decision:ch-a6968b0ec909f5a15feb4bca0ea4c78b",
+      "reviewTaskRunId": "external-confirm:ch-a6968b0ec909f5a15feb4bca0ea4c78b",
+      "targetTaskRunId": "wp04-19-aios.workspace.conversation.delete",
+      "status": "accepted",
+      "reviewerRef": "external-human-001",
+      "evidenceBundleId": "bundle:ch-a6968b0ec909f5a15feb4bca0ea4c78b",
+      "recordedAt": "2026-11-05T09:37:11.6808182Z"
+    },
+    {
+      "reviewDecisionId": "decision:ch-b96c364c42d4f6f67a5985480d35ff3c",
+      "reviewTaskRunId": "external-confirm:ch-b96c364c42d4f6f67a5985480d35ff3c",
+      "targetTaskRunId": "wp04-20-aios.workspace.project.delete",
+      "status": "accepted",
+      "reviewerRef": "external-human-001",
+      "evidenceBundleId": "bundle:ch-b96c364c42d4f6f67a5985480d35ff3c",
+      "recordedAt": "2026-11-05T09:37:11.7078951Z"
+    },
+    {
+      "reviewDecisionId": "decision:ch-ce1cd2c341cfdf99833f04e7819bf0dd",
+      "reviewTaskRunId": "external-confirm:ch-ce1cd2c341cfdf99833f04e7819bf0dd",
+      "targetTaskRunId": "wp04-18-aios.workspace.conversation.delete",
+      "status": "accepted",
+      "reviewerRef": "external-human-001",
+      "evidenceBundleId": "bundle:ch-ce1cd2c341cfdf99833f04e7819bf0dd",
+      "recordedAt": "2026-11-05T09:37:11.6532414Z"
+    },
+    {
+      "reviewDecisionId": "decision:ch-e00626f4582afda5b4d0e4486c9cd49c",
+      "reviewTaskRunId": "external-confirm:ch-e00626f4582afda5b4d0e4486c9cd49c",
+      "targetTaskRunId": "wp04-10-aios.workspace.conversation.create",
+      "status": "accepted",
+      "reviewerRef": "external-human-001",
+      "evidenceBundleId": "bundle:ch-e00626f4582afda5b4d0e4486c9cd49c",
+      "recordedAt": "2026-11-05T09:37:11.5217596Z"
+    },
+    {
+      "reviewDecisionId": "decision:ch-fe1659a4a9ff8d38f50000ee12c0eaa2",
+      "reviewTaskRunId": "external-confirm:ch-fe1659a4a9ff8d38f50000ee12c0eaa2",
+      "targetTaskRunId": "wp04-11-aios.workspace.conversation.create",
+      "status": "accepted",
+      "reviewerRef": "external-human-001",
+      "evidenceBundleId": "bundle:ch-fe1659a4a9ff8d38f50000ee12c0eaa2",
+      "recordedAt": "2026-11-05T09:37:11.54317Z"
+    },
+    {
+      "reviewDecisionId": "decision:ch-fefc16e790e6f1e9b83b1470d87200b7",
+      "reviewTaskRunId": "external-confirm:ch-fefc16e790e6f1e9b83b1470d87200b7",
+      "targetTaskRunId": "wp04-06-aios.workspace.project.create",
+      "status": "accepted",
+      "reviewerRef": "external-human-001",
+      "evidenceBundleId": "bundle:ch-fefc16e790e6f1e9b83b1470d87200b7",
+      "recordedAt": "2026-11-05T09:37:11.4593615Z"
+    }
+  ],
+  "closures": null,
+  "challenges": [
+    {
+      "challengeId": "ch-0540537bfb94afd34809825ec906c620",
+      "command": "aios.workspace.conversation.create",
+      "payload": {
+        "projectId": "d2bcd31f-59ff-4906-8f64-2011b3aa16fd",
+        "title": "P0 实弹会话 3"
+      },
+      "riskLevel": "L1",
+      "requiredRole": "aios_operator",
+      "evidenceSummary": "新建项目会话，可逆，需 aios_operator 人审",
+      "idempotencyKey": "wp04-12-aios.workspace.conversation.create",
+      "issuedAt": "2026-11-05T09:37:11.5598687Z",
+      "expiresAt": "2026-11-05T09:47:11.5598687Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T09:37:11.563395Z",
+      "reviewerRef": "external-human-001"
+    },
+    {
+      "challengeId": "ch-63fe8ea5f8905dee1b28334ebea420fe",
+      "command": "aios.workspace.conversation.create",
+      "payload": {
+        "projectId": "d2bcd31f-59ff-4906-8f64-2011b3aa16fd",
+        "title": "P0 实弹会话 4"
+      },
+      "riskLevel": "L1",
+      "requiredRole": "aios_operator",
+      "evidenceSummary": "新建项目会话，可逆，需 aios_operator 人审",
+      "idempotencyKey": "wp04-13-aios.workspace.conversation.create",
+      "issuedAt": "2026-11-05T09:37:11.5780791Z",
+      "expiresAt": "2026-11-05T09:47:11.5780791Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T09:37:11.5817695Z",
+      "reviewerRef": "external-human-001"
+    },
+    {
+      "challengeId": "ch-a6968b0ec909f5a15feb4bca0ea4c78b",
+      "command": "aios.workspace.conversation.delete",
+      "payload": {
+        "conversationId": "5445b45a-ead4-4463-ba4f-670b81591112",
+        "projectId": "d2bcd31f-59ff-4906-8f64-2011b3aa16fd"
+      },
+      "riskLevel": "L2",
+      "requiredRole": "aios_operator",
+      "evidenceSummary": "删除会话记录，高影响，需 aios_operator 人审",
+      "idempotencyKey": "wp04-19-aios.workspace.conversation.delete",
+      "issuedAt": "2026-11-05T09:37:11.6760043Z",
+      "expiresAt": "2026-11-05T09:47:11.6760043Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T09:37:11.6808182Z",
+      "reviewerRef": "external-human-001"
+    },
+    {
+      "challengeId": "ch-b96c364c42d4f6f67a5985480d35ff3c",
+      "command": "aios.workspace.project.delete",
+      "payload": {
+        "projectId": "d2bcd31f-59ff-4906-8f64-2011b3aa16fd"
+      },
+      "riskLevel": "L2",
+      "requiredRole": "aios_operator",
+      "evidenceSummary": "注销项目并级联清理其会话，高影响，需 aios_operator 人审",
+      "idempotencyKey": "wp04-20-aios.workspace.project.delete",
+      "issuedAt": "2026-11-05T09:37:11.704642Z",
+      "expiresAt": "2026-11-05T09:47:11.704642Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T09:37:11.7078951Z",
+      "reviewerRef": "external-human-001"
+    },
+    {
+      "challengeId": "ch-ce1cd2c341cfdf99833f04e7819bf0dd",
+      "command": "aios.workspace.conversation.delete",
+      "payload": {
+        "conversationId": "93ffdcf4-cceb-4aea-9960-e2cb176b7b98",
+        "projectId": "d2bcd31f-59ff-4906-8f64-2011b3aa16fd"
+      },
+      "riskLevel": "L2",
+      "requiredRole": "aios_operator",
+      "evidenceSummary": "删除会话记录，高影响，需 aios_operator 人审",
+      "idempotencyKey": "wp04-18-aios.workspace.conversation.delete",
+      "issuedAt": "2026-11-05T09:37:11.647502Z",
+      "expiresAt": "2026-11-05T09:47:11.647502Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T09:37:11.6532414Z",
+      "reviewerRef": "external-human-001"
+    },
+    {
+      "challengeId": "ch-e00626f4582afda5b4d0e4486c9cd49c",
+      "command": "aios.workspace.conversation.create",
+      "payload": {
+        "projectId": "d2bcd31f-59ff-4906-8f64-2011b3aa16fd",
+        "title": "P0 实弹会话 1"
+      },
+      "riskLevel": "L1",
+      "requiredRole": "aios_operator",
+      "evidenceSummary": "新建项目会话，可逆，需 aios_operator 人审",
+      "idempotencyKey": "wp04-10-aios.workspace.conversation.create",
+      "issuedAt": "2026-11-05T09:37:11.517989Z",
+      "expiresAt": "2026-11-05T09:47:11.517989Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T09:37:11.5217596Z",
+      "reviewerRef": "external-human-001"
+    },
+    {
+      "challengeId": "ch-fe1659a4a9ff8d38f50000ee12c0eaa2",
+      "command": "aios.workspace.conversation.create",
+      "payload": {
+        "projectId": "d2bcd31f-59ff-4906-8f64-2011b3aa16fd",
+        "title": "P0 实弹会话 2"
+      },
+      "riskLevel": "L1",
+      "requiredRole": "aios_operator",
+      "evidenceSummary": "新建项目会话，可逆，需 aios_operator 人审",
+      "idempotencyKey": "wp04-11-aios.workspace.conversation.create",
+      "issuedAt": "2026-11-05T09:37:11.5388186Z",
+      "expiresAt": "2026-11-05T09:47:11.5388186Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T09:37:11.54317Z",
+      "reviewerRef": "external-human-001"
+    },
+    {
+      "challengeId": "ch-fefc16e790e6f1e9b83b1470d87200b7",
+      "command": "aios.workspace.project.create",
+      "payload": {
+        "path": "E:\\全ai开发通用架构\\ai-development-kernel\\evidence\\p0\\shard-wp04\\p0-workspace"
+      },
+      "riskLevel": "L2",
+      "requiredRole": "aios_operator",
+      "evidenceSummary": "注册新工作区目录，影响项目目录治理，需 aios_operator 人审",
+      "idempotencyKey": "wp04-06-aios.workspace.project.create",
+      "issuedAt": "2026-11-05T09:37:11.4545352Z",
+      "expiresAt": "2026-11-05T09:47:11.4545352Z",
+      "state": "approved",
+      "decidedAt": "2026-11-05T09:37:11.4593615Z",
+      "reviewerRef": "external-human-001"
+    }
+  ]
+}

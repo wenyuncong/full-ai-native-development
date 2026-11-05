@@ -1,0 +1,14 @@
+# 人工确认请求 / Manual Confirmation Required
+
+- 挑战ID: {{.ChallengeID}}
+- 动作: {{.Command}}
+- 风险等级: {{.RiskLevel}}
+- 所需角色: {{.RequiredRole}}
+- 证据摘要: {{.EvidenceSummary}}
+- 幂等键: {{.IdempotencyKey}}
+- 发起时间: {{.IssuedAt.Format "2006-01-02T15:04:05Z07:00"}}
+- 过期时间: {{.ExpiresAt.Format "2006-01-02T15:04:05Z07:00"}}
+{{if .SortedPayload}}- 参数:{{range .SortedPayload}}
+  - {{.Key}}: {{.Value}}{{end}}{{end}}
+
+请具备 {{.RequiredRole}} 角色的人工确认或拒绝。拒绝必须说明理由。

@@ -1,0 +1,3 @@
+2026/11/05 19:01:31 kernel: current working directory "E:\\全ai开发通用架构\\ai-development-kernel" differs from executable-located kernel root "E:\\全ai开发通用架构\\ai-development-kernel\\evidence\\p0\\shard-wp06\\run"; resolving relative data/examples paths against the kernel root
+2026/11/05 19:01:31 review callback: AI_KERNEL_REVIEW_CALLBACK_SECRET unset, using development secret; production must set it
+2026/11/05 19:01:31 AI Development Kernel gateway listening on http://127.0.0.1127.0.0.1:18090

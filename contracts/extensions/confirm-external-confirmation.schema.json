@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/extensions/confirm-external-confirmation.schema.json",
+  "title": "KernelExternalConfirmationProtocol",
+  "description": "Forced human confirmation protocol. The Kernel never renders a review card internally; it issues a signed challenge event to an external conversation endpoint (Doubao / WorkBuddy / IM) and accepts only signed callbacks. The card content is rendered deterministically by the Kernel text/template and carried as cardText.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "challengeId", "command", "riskLevel", "requiredRole", "evidenceSummary", "idempotencyKey", "expiresAt", "cardText"],
+  "properties": {
+    "type": {
+      "const": "kernel.confirmation.required"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "challengeId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "description": "Idempotency key of the challenge; doubles as gateway Confirmation.challengeId."
+    },
+    "command": {
+      "type": "string",
+      "minLength": 1
+    },
+    "riskLevel": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2"]
+    },
+    "requiredRole": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidenceSummary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "cardText": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Deterministically rendered confirmation card; external endpoint only styles it, never rewrites it."
+    }
+  }
+}

@@ -1,0 +1,62 @@
+[OK] client.health() -> {'status': 'ok'}
+[OK] client.execute_command("aios.runtime.ready.read") -> executionId=exec-b4ac524ede2f68c79853d44f, allowed=True, chainSequence=2
+---WP06-SUMMARY-JSON---
+{
+  "mode": "python-sdk",
+  "baseUrl": "http://127.0.0.1:18090",
+  "sdkPath": "E:\\全ai开发通用架构\\ai-development-kernel\\sdk\\python\\kernel_client.py",
+  "success": true,
+  "command": "aios.runtime.ready.read",
+  "httpStatus": 200,
+  "evidenceSummary": {
+    "executionId": "exec-b4ac524ede2f68c79853d44f",
+    "requestHash": "65d0c6fe05a7de2202dbc613ec6a176967bff8cb2e295a1ebbef83c6b61045ff",
+    "resultHash": "e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6",
+    "chainSequence": 2,
+    "allowed": true,
+    "targetReference": "aios://runtime-ready/registry-132"
+  },
+  "trace": [
+    {
+      "call": "health()",
+      "ok": true,
+      "response": {
+        "status": "ok"
+      }
+    },
+    {
+      "call": "execute_command(envelope)",
+      "ok": true,
+      "response": {
+        "evidence": {
+          "executionId": "exec-b4ac524ede2f68c79853d44f",
+          "command": "aios.runtime.ready.read",
+          "requestHash": "65d0c6fe05a7de2202dbc613ec6a176967bff8cb2e295a1ebbef83c6b61045ff",
+          "policyDecision": {
+            "allowed": true,
+            "reason": "policy allowed command",
+            "confirmationRequired": false
+          },
+          "targetReference": "aios://runtime-ready/registry-132",
+          "resultHash": "e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6",
+          "recordedAt": "2026-11-05T11:01:31.1435076Z",
+          "chainSequence": 2,
+          "previousChainHash": "af99c5312e7c6a5103fdeda88d6e3c5c954abee9d181b30e9cc6b30d0cfacb02",
+          "chainHash": "21810fc94af90f3db5f88974a271c4e569dacad1576305456671fa5b95ba2fce"
+        },
+        "replayed": false,
+        "result": {
+          "databaseReady": true,
+          "discoveredCount": 18,
+          "missingRequired": [],
+          "registeredCount": 132,
+          "registryStatus": "ready",
+          "scanErrors": [],
+          "source": "aios.runtime.ready",
+          "status": "ready"
+        }
+      }
+    }
+  ]
+}
+

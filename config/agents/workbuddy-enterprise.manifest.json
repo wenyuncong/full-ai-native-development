@@ -1,0 +1,37 @@
+{
+  "version": "1.0.0",
+  "adapterId": "workbuddy-enterprise",
+  "runtime": {
+    "owner": "tencent",
+    "name": "workbuddy-enterprise",
+    "version": "2026-09"
+  },
+  "modes": ["third-party"],
+  "protocol": {
+    "taskContext": "https://cloud.tencent.com/document/product/1831/140342",
+    "capabilityDiscovery": "GET /v2/enterprises/{enterpriseId}/managedagent/skills",
+    "orchestration": "POST /v2/enterprises/{enterpriseId}/managedagent/agents/{agentId}/sessions",
+    "evidence": "workbuddy://session/{agentId}/{sessionId}"
+  },
+  "operations": [
+    {
+      "id": "workbuddy.skills.read",
+      "method": "read",
+      "entry": "GET /v2/enterprises/{enterpriseId}/managedagent/skills"
+    },
+    {
+      "id": "workbuddy.session.submit",
+      "method": "submit",
+      "entry": "POST /v2/enterprises/{enterpriseId}/managedagent/agents/{agentId}/sessions"
+    },
+    {
+      "id": "workbuddy.sessions.observe",
+      "method": "observe",
+      "entry": "GET /v2/enterprises/{enterpriseId}/managedagent/sessions"
+    }
+  ],
+  "evidence": {
+    "operationId": "workbuddy.session.submit",
+    "reference": "workbuddy://session/{agentId}/{sessionId}"
+  }
+}

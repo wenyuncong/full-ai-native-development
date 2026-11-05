@@ -1,0 +1,61 @@
+### gateway process
+ai-kern+  2833  2830  0 18:28 ?        00:00:00 /opt/ai-kernel/kernel-gateway
+
+### healthz
+{"status":"ok"}
+
+### SPA index status
+GET / -> 200 text/html; charset=utf-8
+
+### audit chain
+{"enabled":true,"valid":true,"records":0,"legacyRecords":0,"signed":false,"anchorPath":"/var/lib/ai-kernel/audit-anchors.jsonl"}
+
+### governance bridges
+auth: development
+gerp-java False - delegated GERP authorization is not configured
+ai-os-python False - AI-OS base URL is not configured
+ai-os-safe-action False - AI-OS base URL or bridge token is not configured
+oa-demo False - OA demo base URL is not configured
+doubao-ark False - Doubao Ark API key is not configured; doubao.chat.submit disabled
+workbuddy False - WorkBuddy base URL must be an absolute HTTP or HTTPS URL
+ai-os-builtin False - AI-OS bridge token is not configured; aios.agent.run.safe disabled
+aios-workspace True - built-in adapter configured
+
+### unit verify
+verify exit=0
+
+### unit file
+# systemd unit template for AI Development Kernel gateway.
+# install.sh copies this to /etc/systemd/system/kernel-gateway.service and
+# adjusts paths from the template variables it substitutes at install time.
+# Do not install this file by hand on the target box; use install.sh.
+
+[Unit]
+Description=AI Development Kernel Gateway
+Documentation=https://github.com/ai-development-kernel/ai-development-kernel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# /opt/ai-kernel and /var/lib/ai-kernel are replaced by install.sh.
+User=ai-kernel
+Group=ai-kernel
+WorkingDirectory=/opt/ai-kernel
+EnvironmentFile=/etc/ai-kernel/kernel-gateway.env
+ExecStart=/opt/ai-kernel/kernel-gateway
+Restart=on-failure
+RestartSec=3
+# Hardening defaults.
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+
+### ownership
+drwxr-xr-x root:ai-kernel /opt/ai-kernel
+drwxr-x--- ai-kernel:ai-kernel /var/lib/ai-kernel

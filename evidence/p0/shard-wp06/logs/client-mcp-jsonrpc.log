@@ -1,0 +1,223 @@
+[OK] initialize -> HTTP 200, protocolVersion=2025-06-18, server=ai-development-kernel@0.8.0
+[OK] tools/list -> HTTP 200, 17 tools exposed
+[OK] tools/call command.aios.runtime.ready.read -> HTTP 200, executionId=exec-d54b16086011b5b01b3b0a51, allowed=True, chainSequence=3
+---WP06-SUMMARY-JSON---
+{
+  "mode": "mcp-jsonrpc",
+  "baseUrl": "http://127.0.0.1:18090",
+  "success": true,
+  "protocolVersion": "2025-06-18",
+  "toolCount": 17,
+  "command": "aios.runtime.ready.read",
+  "httpStatus": 200,
+  "evidenceSummary": {
+    "executionId": "exec-d54b16086011b5b01b3b0a51",
+    "requestHash": "135ecc431fecf9c57dd7aae8a04716f70f7fb1378a26aec185fb7e013e60719e",
+    "resultHash": "e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6",
+    "chainSequence": 3,
+    "allowed": true,
+    "targetReference": "aios://runtime-ready/registry-132"
+  },
+  "steps": [
+    {
+      "method": "initialize",
+      "requestId": 1,
+      "httpStatus": 200,
+      "requestBody": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize"
+      },
+      "responseBody": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2025-06-18",
+          "serverInfo": {
+            "name": "ai-development-kernel",
+            "version": "0.8.0"
+          }
+        }
+      }
+    },
+    {
+      "method": "tools/list",
+      "requestId": 2,
+      "httpStatus": 200,
+      "requestBody": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/list"
+      },
+      "responseBody": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.agent.run.safe"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.chat-capabilities.read"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.runtime.ready.read"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.workspace.conversation.create"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.workspace.conversation.delete"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.workspace.conversations.list"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.workspace.project.create"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.workspace.project.delete"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.workspace.project.files.list"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.aios.workspace.projects.list"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.demo.echo"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.doubao.capabilities.read"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.doubao.chat.submit"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.workbuddy.session.submit"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.workbuddy.sessions.observe"
+            },
+            {
+              "description": "Governed Kernel command",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "command.workbuddy.skills.read"
+            },
+            {
+              "description": "Governed Kernel workflow",
+              "inputSchema": {
+                "type": "object"
+              },
+              "name": "workflow.execute"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "tools/call",
+      "requestId": 3,
+      "httpStatus": 200,
+      "requestBody": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "command.aios.runtime.ready.read",
+          "arguments": {
+            "command": "aios.runtime.ready.read",
+            "idempotencyKey": "wp06-mcp-ready-1",
+            "actor": {
+              "subject": "wp06-mcp-client",
+              "tenantId": "local-tenant",
+              "roles": [
+                "aios_reader",
+                "developer"
+              ]
+            },
+            "payload": {}
+          }
+        }
+      },
+      "responseBody": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"evidence\":{\"executionId\":\"exec-d54b16086011b5b01b3b0a51\",\"command\":\"aios.runtime.ready.read\",\"requestHash\":\"135ecc431fecf9c57dd7aae8a04716f70f7fb1378a26aec185fb7e013e60719e\",\"policyDecision\":{\"allowed\":true,\"reason\":\"policy allowed command\",\"confirmationRequired\":false},\"targetReference\":\"aios://runtime-ready/registry-132\",\"resultHash\":\"e8557b331a1d21571e124c055b4a17792fc2c5dd985802ae4f7fb8a220cdd6a6\",\"recordedAt\":\"2026-11-05T11:01:31.1435076Z\",\"chainSequence\":3,\"previousChainHash\":\"21810fc94af90f3db5f88974a271c4e569dacad1576305456671fa5b95ba2fce\",\"chainHash\":\"6240697bd61876047c611b15df1c86d46b84e88d73408a6f811a14ba922f554f\"},\"replayed\":false,\"result\":{\"databaseReady\":true,\"discoveredCount\":18,\"missingRequired\":[],\"registeredCount\":132,\"registryStatus\":\"ready\",\"scanErrors\":[],\"source\":\"aios.runtime.ready\",\"status\":\"ready\"}}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+
