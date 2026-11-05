@@ -52,6 +52,8 @@ type Service struct {
 	audit    *audit.Store
 	targets  map[string]Target
 	limiter  RateLimiter
+	idem     IdempotencyStore
+	idemTTL  time.Duration
 	observer func(audit.Record)
 	now      func() time.Time
 	newID    func() string
@@ -79,6 +81,18 @@ func (s *Service) SetRateLimiter(limiter RateLimiter) {
 	s.limiter = limiter
 }
 
+func (s *Service) SetIdempotencyStore(store IdempotencyStore, ttl time.Duration) {
+	s.idem = store
+	s.idemTTL = ttl
+}
+
+func (s *Service) IdempotencyMode() string {
+	if s.idem != nil {
+		return s.idem.Mode()
+	}
+	return "audit-local"
+}
+
 func (s *Service) SetObserver(observer func(audit.Record)) {
 	s.observer = observer
 }
@@ -87,7 +101,22 @@ func (s *Service) Execute(ctx context.Context, envelope Envelope) (audit.Record,
 	if err := validate(envelope); err != nil {
 		return audit.Record{}, false, err
 	}
-	if record, found := s.audit.FindByIdempotency(envelope.IdempotencyKey); found {
+	var claimToken string
+	if s.idem != nil {
+		record, replayed, token, err := s.idem.Begin(envelope.IdempotencyKey, s.idemTTL)
+		if err != nil {
+			return audit.Record{}, false, err
+		}
+		if replayed {
+			return record, true, nil
+		}
+		claimToken = token
+		defer func() {
+			if claimToken != "" {
+				_ = s.idem.Abort(envelope.IdempotencyKey, claimToken)
+			}
+		}()
+	} else if record, found := s.audit.FindByIdempotency(envelope.IdempotencyKey); found {
 		return record, true, nil
 	}
 	decision := s.policy.Evaluate(envelope.Command, envelope.Actor)
@@ -139,6 +168,12 @@ func (s *Service) Execute(ctx context.Context, envelope Envelope) (audit.Record,
 	persisted, found := s.audit.FindByIdempotency(envelope.IdempotencyKey)
 	if !found {
 		return audit.Record{}, false, errors.New("persisted audit record is unavailable")
+	}
+	if s.idem != nil {
+		if err := s.idem.Complete(envelope.IdempotencyKey, claimToken, persisted); err != nil {
+			return audit.Record{}, false, err
+		}
+		claimToken = ""
 	}
 	if s.observer != nil {
 		s.observer(persisted)

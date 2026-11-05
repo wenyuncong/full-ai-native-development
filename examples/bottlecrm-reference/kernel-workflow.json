@@ -1,0 +1,15 @@
+{
+  "workflowId": "bottlecrm.readonly.reference",
+  "version": "0.1.0",
+  "steps": [
+    {
+      "stepId": "read-customer",
+      "command": "bottlecrm.customer.read"
+    },
+    {
+      "stepId": "read-opportunity",
+      "command": "bottlecrm.opportunity.read",
+      "dependsOn": ["read-customer"]
+    }
+  ]
+}

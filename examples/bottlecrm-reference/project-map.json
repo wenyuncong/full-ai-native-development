@@ -1,0 +1,105 @@
+{
+  "version": "0.1.0",
+  "projectId": "bottlecrm-reference",
+  "name": "BottleCRM AI-Native Reference Modernization",
+  "summary": "A source-free, reproducible reference plan for governing an external SaaS through declared capabilities and evidence.",
+  "repositoryRoot": ".",
+  "updatedAt": "2026-08-20T00:00:00Z",
+  "goals": [
+    {
+      "id": "goal-readonly-adoption",
+      "title": "Prove a small external SaaS can adopt Kernel contracts",
+      "acceptance": [
+        "Source and license are pinned",
+        "Read-only capabilities are declared",
+        "Baseline and post-adoption metrics use the same workload",
+        "No domain truth is copied into Kernel"
+      ],
+      "status": "planned"
+    }
+  ],
+  "truths": [
+    {
+      "id": "truth-upstream",
+      "name": "BottleCRM application and license",
+      "owner": "Upstream project",
+      "location": "https://github.com/MicroPyramid/Django-CRM",
+      "kind": "external-source"
+    },
+    {
+      "id": "truth-domain",
+      "name": "CRM business data and authorization",
+      "owner": "BottleCRM application",
+      "location": "External application database and services",
+      "kind": "domain"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "cap-customer-read",
+      "name": "Read customers",
+      "owner": "BottleCRM adapter",
+      "entry": "bottlecrm.customer.read",
+      "hostCommand": "bottlecrm.customer.read",
+      "risk": "L0",
+      "status": "planned"
+    },
+    {
+      "id": "cap-opportunity-read",
+      "name": "Read opportunities",
+      "owner": "BottleCRM adapter",
+      "entry": "bottlecrm.opportunity.read",
+      "hostCommand": "bottlecrm.opportunity.read",
+      "risk": "L0",
+      "status": "planned"
+    },
+    {
+      "id": "cap-task-create",
+      "name": "Create a CRM task",
+      "owner": "BottleCRM adapter",
+      "entry": "bottlecrm.task.create",
+      "hostCommand": "bottlecrm.task.create",
+      "risk": "L2",
+      "status": "planned"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-pin-source",
+      "title": "Pin external source and license",
+      "status": "planned",
+      "scope": ["source.json", "README.md"],
+      "truthRefs": ["truth-upstream"],
+      "capabilityRefs": [],
+      "acceptance": ["Commit is recorded", "License is rechecked in the fork"]
+    },
+    {
+      "id": "task-readonly-adapter",
+      "title": "Implement read-only capability adapter",
+      "status": "planned",
+      "scope": ["ai-native-project.json", "kernel-host.json", "adapters/"],
+      "truthRefs": ["truth-upstream", "truth-domain"],
+      "capabilityRefs": ["cap-customer-read", "cap-opportunity-read"],
+      "acceptance": ["Host validates", "Unauthorized access is rejected", "Evidence is emitted"]
+    },
+    {
+      "id": "task-low-risk-command",
+      "title": "Add one confirmed low-risk command",
+      "status": "planned",
+      "scope": ["integration/ai-native/"],
+      "truthRefs": ["truth-domain"],
+      "capabilityRefs": ["cap-task-create"],
+      "acceptance": ["Command Gateway is used", "Idempotency is proven", "Rollback is documented"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-reference-plan",
+      "kind": "validation",
+      "reference": "verify-bottlecrm-reference.ps1",
+      "status": "planned",
+      "summary": "Reference package and metric schema are structurally valid."
+    }
+  ]
+}
+

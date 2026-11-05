@@ -1,0 +1,20 @@
+{
+  "workflowId": "kernel.self-adoption.preflight",
+  "version": "0.1.0",
+  "steps": [
+    {
+      "stepId": "verify-contracts",
+      "command": "kernel.contracts.verify"
+    },
+    {
+      "stepId": "verify-ai-native",
+      "command": "kernel.ai-native.verify",
+      "dependsOn": ["verify-contracts"]
+    },
+    {
+      "stepId": "verify-adoption",
+      "command": "kernel.adoption.verify",
+      "dependsOn": ["verify-ai-native"]
+    }
+  ]
+}

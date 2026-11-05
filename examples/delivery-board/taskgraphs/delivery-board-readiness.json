@@ -1,0 +1,35 @@
+{
+  "taskGraphId": "delivery-board-readiness",
+  "missionId": "delivery-board-readiness",
+  "version": 1,
+  "status": "draft",
+  "tasks": [
+    {
+      "taskId": "inspect-project-context",
+      "role": "worker",
+      "status": "planned",
+      "dependsOn": [],
+      "readOnly": true,
+      "capabilities": ["cap-kernel-summary"],
+      "acceptance": ["Project Map and Host capability context is available"]
+    },
+    {
+      "taskId": "verify-owned-status",
+      "role": "worker",
+      "status": "planned",
+      "dependsOn": ["inspect-project-context"],
+      "readOnly": true,
+      "capabilities": ["cap-verify-status"],
+      "acceptance": ["The declared Host command returns project-owned status and Kernel evidence"]
+    },
+    {
+      "taskId": "review-evidence",
+      "role": "reviewer",
+      "status": "planned",
+      "dependsOn": ["verify-owned-status"],
+      "readOnly": true,
+      "acceptance": ["Mission and command evidence are traceable without runtime-owned reasoning data"]
+    }
+  ],
+  "createdAt": "2026-08-08T00:00:00Z"
+}

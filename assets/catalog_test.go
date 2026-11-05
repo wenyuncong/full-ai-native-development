@@ -46,6 +46,9 @@ func TestInspectUsesReadOnlyExplicitSourceWithFingerprintAndManifest(t *testing.
 	if len(source.Rules) != 2 || len(source.Skills) != 2 {
 		t.Fatalf("rules=%d skills=%d", len(source.Rules), len(source.Skills))
 	}
+	if source.Rules[0].SourceID != "methodology" || source.Skills[0].SourceID != "methodology" {
+		t.Fatalf("source ids were not preserved: %#v", source)
+	}
 }
 
 func TestResolveSelectsRequestedSkillAndReportsUnavailableSource(t *testing.T) {

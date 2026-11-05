@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0",
+  "projectId": "delivery-board-demo",
+  "aiRecognizable": true,
+  "supportedAgentModes": ["native", "third-party"],
+  "context": {
+    "projectMap": "project-map.json",
+    "hostManifest": "host-manifest.json",
+    "evidenceRoot": "../../evidence/delivery-board"
+  },
+  "agentRuntimes": [
+    {
+      "id": "delivery-board-native",
+      "mode": "native",
+      "adapterManifest": "adapters/project-native-agent.json"
+    },
+    {
+      "id": "delivery-board-third-party",
+      "mode": "third-party",
+      "adapterManifest": "adapters/third-party-agent.json"
+    }
+  ],
+  "orchestration": {
+    "capabilityRefs": ["cap-verify-status"],
+    "verification": [
+      "kernel verify-ai-native examples/delivery-board",
+      "POST /api/verify"
+    ]
+  }
+}

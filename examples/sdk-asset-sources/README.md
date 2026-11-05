@@ -28,6 +28,10 @@ javac -d .\temp\sdk-java .\sdk\java\KernelClient.java .\examples\sdk-asset-sourc
 java -cp .\temp\sdk-java AssetSourcesExample
 ```
 
-.NET 示例为单文件源码，用现有应用项目引用 `sdk/dotnet/KernelClient.cs` 后运行即可。
+.NET SDK 与示例均为独立 .NET 8 项目；已安装 .NET SDK 时可运行：
+
+```powershell
+dotnet run --project .\examples\sdk-asset-sources\dotnet\AssetSourcesExample.csproj
+```
 
 设置 `AI_KERNEL_TASK_ID=task-demo` 后，上述示例会改为调用 `POST /v1/tasks/context` 并输出该任务的受限上下文，而不是来源摘要。

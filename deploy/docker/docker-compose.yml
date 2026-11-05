@@ -1,0 +1,43 @@
+version: "3.8"
+
+services:
+  kernel-gateway:
+    build:
+      # compose 位于 deploy/docker/，上下文需指向仓库根（go.mod 所在目录）
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    ports:
+      - "8088:8088"
+    environment:
+      # 认证模式：开发环境用development，生产环境请替换为static-bearer或oidc-jwks
+      - AI_KERNEL_AUTH_MODE=development
+      # 静态令牌模式需配置：
+      # - AI_KERNEL_AUTH_MODE=static-bearer
+      # - AI_KERNEL_STATIC_BEARER_TOKEN=your-secret-token
+      # OIDC JWKS模式需配置：
+      # - AI_KERNEL_AUTH_MODE=oidc-jwks
+      # - AI_KERNEL_OIDC_JWKS_URL=https://your-oidc-provider/.well-known/jwks.json
+    volumes:
+      - kernel-data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8088/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # 可选：Redis 用于共享幂等存储与审计状态（取消注释并使用 --profile redis 启动）
+  # redis:
+  #   image: redis:7-alpine
+  #   profiles: ["redis"]
+  #   volumes:
+  #     - redis-data:/data
+  #   restart: unless-stopped
+  #   environment:
+  #     - AI_KERNEL_IDEMPOTENCY_STORE=redis
+  #     - AI_KERNEL_REDIS_ADDR=redis:6379
+
+volumes:
+  kernel-data:
+  # redis-data:

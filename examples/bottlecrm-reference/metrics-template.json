@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.1.0",
+  "runType": "baseline-or-post-adoption",
+  "capturedAt": "replace-with-utc-timestamp",
+  "source": {
+    "repository": "https://github.com/MicroPyramid/Django-CRM",
+    "upstreamCommit": "989dc0373444a152ddb951588406f4e93e38c6ee",
+    "forkCommit": "replace-with-fork-commit"
+  },
+  "environment": {
+    "machine": "replace-with-anonymous-machine-profile",
+    "os": "replace-with-os-version",
+    "containerRuntime": "replace-with-version",
+    "applicationVersion": "replace-with-version"
+  },
+  "workload": {
+    "fixture": "fixed-synthetic-fixture",
+    "warmupIterations": 5,
+    "measuredIterations": 30,
+    "operations": ["customer-read", "opportunity-read"]
+  },
+  "measurements": {
+    "setupDurationMinutes": null,
+    "apiP50Ms": null,
+    "apiP95Ms": null,
+    "gatewayP50Ms": null,
+    "gatewayP95Ms": null,
+    "gatewayOverheadPercent": null,
+    "capabilitiesDeclared": null,
+    "commandsAudited": null,
+    "authorizationRejectRate": null,
+    "idempotencyReplayRate": null,
+    "evidenceCoveragePercent": null,
+    "failureRecoverySeconds": null,
+    "additionalServices": [],
+    "additionalMemoryMb": null
+  },
+  "limitations": [
+    "Replace with observed constraints. Do not claim production HA from this run."
+  ]
+}

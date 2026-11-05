@@ -1,11 +1,36 @@
 bin/
+dist/
+node_modules/
+.gocache/
+.gopath/
 coverage.out
 .env
 config/sources.local.json
 data/
 temp/
 __pycache__/
+# Windows 可执行文件与动态库
+*.exe
+*.dll
+*.pdb
 # Legacy local evidence from the retired federation experiment.
 evidence/federation/
+# Local benchmark snapshots (timestamped, machine-specific).
+evidence/benchmark/
 # Runtime adoption reports contain local paths, timestamps, and worktree state.
 evidence/runtime/
+
+# ============================================================================
+# Open Core boundary: commercial layer (saas/, auth/saas.go,
+# bridges/standalone-saas/, cmd/kernel-gateway/saas_api.go + platform_api.go +
+# commercial_saas.go) is committed to the PRIVATE repo, not ignored here.
+# The OSS snapshot produced by scripts/ps1/sync-open-source.ps1 physically
+# excludes these paths per open-source-boundary.yaml.
+# ============================================================================
+
+# SQLite database files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

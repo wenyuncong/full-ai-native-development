@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/task-run.schema.json",
+  "title": "TaskRun",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "taskRunId",
+    "missionId",
+    "taskGraphId",
+    "taskId",
+    "attempt",
+    "status",
+    "workerRef",
+    "inputSnapshotRef",
+    "createdAt"
+  ],
+  "properties": {
+    "taskRunId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "missionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taskGraphId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taskId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "created",
+        "leased",
+        "executing",
+        "checkpointed",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "lost"
+      ]
+    },
+    "workerRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hostRef": {
+      "type": "string"
+    },
+    "inputSnapshotRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "leaseId": {
+      "type": "string"
+    },
+    "pauseRequestedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "pauseAcknowledgedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancelRequestedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancelAcknowledgedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

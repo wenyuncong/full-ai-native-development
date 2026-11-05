@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-development-kernel-sdk"
+version = "0.3.0"
+description = "Dependency-free HTTP SDK for the AI Development Kernel public API."
+requires-python = ">=3.10"
+authors = [{name = "AI Development Kernel"}]
+
+[tool.setuptools]
+py-modules = ["kernel_client"]

@@ -1,3 +1,5 @@
+//go:build saas
+
 // Package standalonesaas contains a self-contained adapter example for adopters.
 package standalonesaas
 

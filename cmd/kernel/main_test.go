@@ -49,12 +49,58 @@ func TestInitThenValidateIndependentProject(t *testing.T) {
 	for _, path := range []string{
 		"AGENTS.md",
 		"project-map.json",
+		"ai-native-project.json",
 		filepath.Join("config", "sources.example.json"),
 		".gitignore",
 	} {
 		if _, err := os.Stat(filepath.Join(target, path)); err != nil {
 			t.Fatalf("scaffold file %s: %v", path, err)
 		}
+	}
+}
+
+func TestVerifyAINativeAcceptsInitializedProject(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyAINative([]string{target}); err != nil {
+		t.Fatalf("verify AI-native project: %v", err)
+	}
+}
+
+func TestValidateAgentAdapterAcceptsAIOSReference(t *testing.T) {
+	for _, path := range []string{
+		filepath.Join("..", "..", "examples", "ai-os", "agent-adapter.json"),
+		filepath.Join("..", "..", "examples", "third-party-agent", "agent-adapter.json"),
+	} {
+		if err := validateAgentAdapter([]string{path}); err != nil {
+			t.Fatalf("validate Agent Adapter %s: %v", path, err)
+		}
+	}
+}
+
+func TestValidateRejectsInvalidAINativeProject(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "sample-host")
+	if err := initProject([]string{target}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(target, "ai-native-project.json")
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid := strings.Replace(
+		string(content),
+		`"supportedAgentModes": ["native", "third-party"]`,
+		`"supportedAgentModes": ["native"]`,
+		1,
+	)
+	if err := os.WriteFile(path, []byte(invalid), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateProject([]string{target}); err == nil {
+		t.Fatal("expected invalid AI-native project failure")
 	}
 }
 
@@ -496,6 +542,9 @@ func TestBuildTaskPackageWithoutHostCommandStillChecksAudit(t *testing.T) {
 		1,
 	)
 	if err := os.WriteFile(path, []byte(withoutHostCommand), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(target, "ai-native-project.json")); err != nil {
 		t.Fatal(err)
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {

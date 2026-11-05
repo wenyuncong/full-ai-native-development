@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/extensions/kernel-taskgraph-schedule-confirm.schema.json",
+  "title": "KernelTaskGraphScheduleConfirmation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["confirmed"],
+  "properties": {
+    "confirmed": {
+      "const": true
+    }
+  }
+}

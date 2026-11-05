@@ -1,0 +1,30 @@
+{
+  "hostId": "ai-development-kernel.self",
+  "version": "0.1.0",
+  "capabilities": [
+    {
+      "command": "kernel.contracts.verify",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["developer"],
+      "confirmationRequired": false,
+      "evidenceLevel": "L1"
+    },
+    {
+      "command": "kernel.ai-native.verify",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["developer"],
+      "confirmationRequired": false,
+      "evidenceLevel": "L1"
+    },
+    {
+      "command": "kernel.adoption.verify",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["developer"],
+      "confirmationRequired": false,
+      "evidenceLevel": "L1"
+    }
+  ]
+}

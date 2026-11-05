@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/extensions/aios-native-workspace-inspect-readonly.schema.json",
+  "title": "AI-OS Native Workspace Read-Only Inspection Payload",
+  "description": "TaskRun-bound read-only workspace inspection. The workspace root is Host configuration and cannot be supplied by the caller.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["taskRunId"],
+  "properties": {
+    "taskRunId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "default": "."
+    },
+    "checkpointSequence": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

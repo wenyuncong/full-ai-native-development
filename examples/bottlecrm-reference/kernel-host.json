@@ -1,0 +1,30 @@
+{
+  "hostId": "bottlecrm.reference.host",
+  "version": "0.1.0",
+  "capabilities": [
+    {
+      "command": "bottlecrm.customer.read",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["crm.read"],
+      "confirmationRequired": false,
+      "evidenceLevel": "L1"
+    },
+    {
+      "command": "bottlecrm.opportunity.read",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["crm.read"],
+      "confirmationRequired": false,
+      "evidenceLevel": "L1"
+    },
+    {
+      "command": "bottlecrm.task.create",
+      "version": "0.1.0",
+      "riskLevel": "L2",
+      "requiredRoles": ["crm.task.write"],
+      "confirmationRequired": true,
+      "evidenceLevel": "L2"
+    }
+  ]
+}

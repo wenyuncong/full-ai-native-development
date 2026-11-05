@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/scheduled-task.schema.json",
+  "title": "ScheduledTask",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missionId",
+    "taskGraphId",
+    "taskId",
+    "dependsOn",
+    "readOnly",
+    "status",
+    "attempt",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "missionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taskGraphId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taskId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dependsOn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "readOnly": {
+      "type": "boolean"
+    },
+    "writeEligible": {
+      "type": "boolean"
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "paused",
+        "leased",
+        "executing",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "lost"
+      ]
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "taskRunId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workerRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "leaseId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "leaseExpiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "deadlineAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lastLostAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

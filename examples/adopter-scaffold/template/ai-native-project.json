@@ -1,0 +1,27 @@
+{
+  "version": "0.1.0",
+  "projectId": "replace-with-project-id",
+  "aiRecognizable": true,
+  "supportedAgentModes": ["native", "third-party"],
+  "context": {
+    "projectMap": "project-map.json",
+    "hostManifest": "kernel-host.json",
+    "evidenceRoot": "evidence/"
+  },
+  "agentRuntimes": [
+    {
+      "id": "replace-native-agent",
+      "mode": "native",
+      "adapterManifest": "adapters/project-native-agent.json"
+    },
+    {
+      "id": "replace-third-party-agent",
+      "mode": "third-party",
+      "adapterManifest": "adapters/third-party-agent.json"
+    }
+  ],
+  "orchestration": {
+    "capabilityRefs": ["cap-status-read"],
+    "verification": ["Replace with the project's real test or runtime verification."]
+  }
+}

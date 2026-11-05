@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "0.1.0",
+  "workload": {
+    "name": "crm-read-and-task-draft",
+    "iterations": 30,
+    "dataset": "fixed-synthetic-fixture",
+    "warmupIterations": 5
+  },
+  "measurements": [
+    "setupDurationMinutes",
+    "apiP50Ms",
+    "apiP95Ms",
+    "gatewayP50Ms",
+    "gatewayP95Ms",
+    "gatewayOverheadPercent",
+    "capabilitiesDeclared",
+    "commandsAudited",
+    "authorizationRejectRate",
+    "idempotencyReplayRate",
+    "evidenceCoveragePercent",
+    "failureRecoverySeconds",
+    "additionalServices",
+    "additionalMemoryMb"
+  ],
+  "comparisonRule": "Baseline and post-adoption runs must use the same host, dataset, workload, and iteration count.",
+  "limitations": [
+    "Local results are not production HA evidence.",
+    "Synthetic data does not prove customer-scale behavior.",
+    "Read-only results do not prove financial or inventory write safety."
+  ]
+}
+

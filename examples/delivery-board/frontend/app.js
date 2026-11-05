@@ -43,6 +43,11 @@ function renderKernel(summary) {
 }
 
 function renderTaskSummary(summary) {
+  if (summary.empty || !summary.task) {
+    $("#task-runtime").textContent = "不可用"
+    $("#task-summary").innerHTML = `<p class="empty">未找到匹配任务：${escapeHtml(summary.reason || "任务不存在")}</p>`
+    return
+  }
   const task = summary.task || {}
   $("#task-runtime").textContent = summary.runtime?.ready ? "可执行" : "待检查"
   $("#task-summary").innerHTML = `

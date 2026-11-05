@@ -1,0 +1,23 @@
+{
+  "version": "0.1.0",
+  "sources": [
+    {
+      "id": "enterprise-methodology",
+      "kind": "methodology",
+      "root": "${AI_KERNEL_METHODOLOGY_ROOT}",
+      "manifest": "skills/SKILL_MANIFEST.json",
+      "rules": ["AGENTS.md", "rules/AGENTS.md"],
+      "readOnly": true,
+      "owner": "Enterprise Dream System"
+    },
+    {
+      "id": "ai-os-runtime",
+      "kind": "runtime",
+      "root": "${AI_KERNEL_AIOS_ROOT}",
+      "rules": ["AGENTS.md"],
+      "skillEntrypoints": ["agent-studio/SKILL.md"],
+      "readOnly": true,
+      "owner": "AI-OS"
+    }
+  ]
+}

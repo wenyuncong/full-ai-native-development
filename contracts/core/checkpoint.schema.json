@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/checkpoint.schema.json",
+  "title": "Checkpoint",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "checkpointId",
+    "taskRunId",
+    "sequence",
+    "status",
+    "inputSnapshotRef",
+    "recordedAt"
+  ],
+  "properties": {
+    "checkpointId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taskRunId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "safe",
+        "waiting_approval",
+        "paused",
+        "lost",
+        "cancelled"
+      ]
+    },
+    "inputSnapshotRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stateRef": {
+      "type": "string"
+    },
+    "artifactRefs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

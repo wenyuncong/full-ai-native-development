@@ -247,3 +247,19 @@ func containsCapability(entries []Capability, id string) bool {
 	}
 	return false
 }
+
+// NormalizeRiskLevel maps any accepted risk label to the canonical
+// low/medium/high enum. L0->low, L1->medium, L2->high; values already in the
+// canonical set are preserved. Empty input defaults to "medium".
+func NormalizeRiskLevel(raw string) string {
+	switch strings.ToUpper(strings.TrimSpace(raw)) {
+	case "L0", "LOW":
+		return "low"
+	case "L1", "MEDIUM", "":
+		return "medium"
+	case "L2", "HIGH":
+		return "high"
+	default:
+		return "medium"
+	}
+}

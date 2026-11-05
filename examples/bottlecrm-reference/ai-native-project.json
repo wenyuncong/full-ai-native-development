@@ -1,0 +1,28 @@
+{
+  "version": "0.1.0",
+  "projectId": "bottlecrm-reference",
+  "aiRecognizable": true,
+  "supportedAgentModes": ["native", "third-party"],
+  "context": {
+    "projectMap": "project-map.json",
+    "hostManifest": "kernel-host.json",
+    "evidenceRoot": "evidence/"
+  },
+  "agentRuntimes": [
+    {
+      "id": "bottlecrm-native-agent",
+      "mode": "native",
+      "adapterManifest": "adapters/project-native-agent.json"
+    },
+    {
+      "id": "bottlecrm-third-party-agent",
+      "mode": "third-party",
+      "adapterManifest": "adapters/third-party-agent.json"
+    }
+  ],
+  "orchestration": {
+    "capabilityRefs": ["cap-customer-read", "cap-opportunity-read", "cap-task-create"],
+    "verification": ["same-workload-baseline.json", "metrics-schema.json"]
+  }
+}
+

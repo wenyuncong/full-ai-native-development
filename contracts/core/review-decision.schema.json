@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/review-decision.schema.json",
+  "title": "ReviewDecision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reviewDecisionId",
+    "reviewTaskRunId",
+    "targetTaskRunId",
+    "status",
+    "reviewerRef",
+    "evidenceBundleId",
+    "recordedAt"
+  ],
+  "properties": {
+    "reviewDecisionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewTaskRunId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targetTaskRunId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "accepted",
+        "rejected"
+      ]
+    },
+    "reviewerRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidenceBundleId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    }
+  ]
+}

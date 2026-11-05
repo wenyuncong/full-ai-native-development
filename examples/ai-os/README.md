@@ -8,10 +8,16 @@ The initial command catalog is deliberately narrow:
 - `aios.runtime.ready.read`
 - `aios.chat-capabilities.read`
 - `aios.agent.run.safe`
+- `agent-adapter.json`
 
 `aios.agent.run.safe` only accepts `runtime.summary`,
 `chat.capabilities.read`, and `task.plan`. It cannot run raw tools, mutate
 files, train models, install packages, or proxy arbitrary user prompts.
+
+`agent-adapter.json` is the AI-OS reference declaration for the neutral Agent
+Adapter contract. It records task-context, capability-discovery,
+orchestration, and evidence interfaces without moving AI-OS reasoning,
+planning, cognition, or learning into the Kernel.
 
 ## Start
 

@@ -16,8 +16,11 @@ import (
 const maxSelectedSkills = 5
 
 type Registry struct {
-	Version string   `json:"version"`
-	Sources []Source `json:"sources"`
+	Version            string              `json:"version"`
+	Owner              string              `json:"owner,omitempty"`
+	Scope              string              `json:"scope,omitempty"`
+	Sources            []Source            `json:"sources"`
+	ExternalReferences []ExternalReference `json:"externalReferences,omitempty"`
 }
 
 type Source struct {
@@ -31,6 +34,16 @@ type Source struct {
 	Owner            string   `json:"owner,omitempty"`
 }
 
+// ExternalReference 是只读的外部来源声明（如上游方法论、参考内核），
+// 仅在显式升级对比或契约采纳时使用，不进入默认 MethodPack。
+type ExternalReference struct {
+	ID       string `json:"id"`
+	Kind     string `json:"kind"`
+	Root     string `json:"root"`
+	Use      string `json:"use,omitempty"`
+	ReadOnly bool   `json:"readOnly"`
+}
+
 type Fingerprint struct {
 	Available bool   `json:"available"`
 	Commit    string `json:"commit,omitempty"`
@@ -39,14 +52,16 @@ type Fingerprint struct {
 }
 
 type File struct {
-	Path    string `json:"path"`
-	Content string `json:"content,omitempty"`
+	Path     string `json:"path"`
+	SourceID string `json:"sourceId,omitempty"`
+	Content  string `json:"content,omitempty"`
 }
 
 type Skill struct {
 	ID          string `json:"id"`
 	Layer       string `json:"layer,omitempty"`
 	Path        string `json:"path"`
+	SourceID    string `json:"sourceId,omitempty"`
 	Source      string `json:"source,omitempty"`
 	Maturity    string `json:"maturity,omitempty"`
 	Description string `json:"description,omitempty"`
@@ -127,6 +142,17 @@ func LoadRegistry(path string) (Registry, error) {
 			return Registry{}, fmt.Errorf("source id %q is duplicated", source.ID)
 		}
 		known[source.ID] = struct{}{}
+	}
+	for index := range registry.ExternalReferences {
+		reference := &registry.ExternalReferences[index]
+		reference.Root = os.ExpandEnv(strings.TrimSpace(reference.Root))
+		if strings.TrimSpace(reference.ID) == "" || strings.TrimSpace(reference.Kind) == "" {
+			return Registry{}, errors.New("every external reference requires id and kind")
+		}
+		if _, exists := known[reference.ID]; exists {
+			return Registry{}, fmt.Errorf("external reference id %q is duplicated", reference.ID)
+		}
+		known[reference.ID] = struct{}{}
 	}
 	return registry, nil
 }
@@ -241,8 +267,8 @@ func inspectSource(source Source) SourceStatus {
 	}
 	result.Available = true
 	result.Fingerprint = fingerprint(root)
-	result.Rules = loadFiles(root, source.Rules)
-	result.Entrypoints = loadFiles(root, source.SkillEntrypoints)
+	result.Rules = loadFiles(root, source.ID, source.Rules)
+	result.Entrypoints = loadFiles(root, source.ID, source.SkillEntrypoints)
 	if source.Manifest != "" {
 		manifestPath, ok := safePath(root, source.Manifest)
 		if !ok {
@@ -264,6 +290,7 @@ func inspectSource(source Source) SourceStatus {
 				ID:          item.Name,
 				Layer:       item.Layer,
 				Path:        item.Path,
+				SourceID:    source.ID,
 				Source:      item.Source,
 				Maturity:    item.Maturity,
 				Description: item.Description,
@@ -282,7 +309,7 @@ func inspectSource(source Source) SourceStatus {
 	return result
 }
 
-func loadFiles(root string, paths []string) []File {
+func loadFiles(root string, sourceID string, paths []string) []File {
 	result := make([]File, 0, len(paths))
 	for _, relative := range paths {
 		target, ok := safePath(root, relative)
@@ -293,7 +320,9 @@ func loadFiles(root string, paths []string) []File {
 		if err != nil {
 			continue
 		}
-		result = append(result, File{Path: filepath.ToSlash(relative), Content: string(content)})
+		result = append(result, File{
+			Path: filepath.ToSlash(relative), SourceID: sourceID, Content: string(content),
+		})
 	}
 	return result
 }
@@ -301,7 +330,7 @@ func loadFiles(root string, paths []string) []File {
 func fileMetadata(files []File) []File {
 	result := make([]File, 0, len(files))
 	for _, file := range files {
-		result = append(result, File{Path: file.Path})
+		result = append(result, File{Path: file.Path, SourceID: file.SourceID})
 	}
 	return result
 }
@@ -331,7 +360,7 @@ func safePath(root, relative string) (string, bool) {
 }
 
 func fingerprint(root string) Fingerprint {
-	commit, err := git(root, "rev-parse", "--short", "HEAD")
+	commit, err := git(root, "rev-parse", "HEAD")
 	if err != nil {
 		return Fingerprint{Failure: err.Error()}
 	}

@@ -1,0 +1,25 @@
+{
+  "name": "console-spa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AI 开发治理内核 · 企业级治理控制台 SPA（Vue3 + Element Plus + Vite + ECharts）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "echarts": "^5.6.0",
+    "element-plus": "^2.9.7",
+    "pinia": "^2.3.1",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.3",
+    "playwright-core": "^1.64.1",
+    "vite": "^5.4.19"
+  }
+}

@@ -9,13 +9,37 @@ Bridge credentials, fixed project paths, or business state.
 | Java | `sdk/java/KernelClient.java` | Java syntax compile where JDK is available |
 | Python | `sdk/python/kernel_client.py` | Standard-library source |
 | Node | `sdk/node/kernel-client.mjs` | Node module syntax |
-| .NET | `sdk/dotnet/KernelClient.cs` | Standard HttpClient source |
+| .NET | `sdk/dotnet/AiDevelopmentKernel.Sdk.csproj` | .NET 8 project build where SDK is available |
 | C | `sdk/c` | Project-owned HTTP callback |
 | C++ | `sdk/cpp` | C++17 wrapper over the C callback boundary |
 
 All clients expose health, Host directory, audit-chain status, external
 rule/Skill source summaries, bounded task context, direct command execution,
 and workflow execution.
+
+The published-package metadata is versioned with the Kernel contract:
+
+| Language | Package metadata |
+| --- | --- |
+| Node | `sdk/node/package.json` |
+| Python | `sdk/python/pyproject.toml` |
+| Java | `sdk/java/pom.xml` |
+| .NET | `sdk/dotnet/AiDevelopmentKernel.Sdk.csproj` |
+
+Run the transparent local verification gate:
+
+```powershell
+pwsh .\scripts\ps1\install-dotnet-sdk.ps1
+pwsh .\scripts\ps1\verify-sdk-compatibility.ps1
+pwsh .\scripts\ps1\verify-sdk-compatibility.ps1 -RequireAll
+```
+
+The first command reports every available toolchain without treating missing
+tooling as success. `-RequireAll` is intentionally blocked until every
+published SDK has a real local build or syntax verification path. For .NET,
+the gate reports source/package/example consistency separately from the
+release-grade `dotnet build`, so a missing .NET SDK remains visible as a build
+environment blocker instead of being counted as a passed compiler check.
 
 ## 来源摘要 / Asset Source Summary
 

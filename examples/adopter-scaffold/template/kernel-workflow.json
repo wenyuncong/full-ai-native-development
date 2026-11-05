@@ -1,0 +1,11 @@
+{
+  "workflowId": "replace.preflight",
+  "version": "0.1.0",
+  "steps": [
+    {
+      "stepId": "read-status",
+      "command": "replace.status.read",
+      "payload": {}
+    }
+  ]
+}

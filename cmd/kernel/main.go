@@ -10,17 +10,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ai-development-kernel/ai-development-kernel/ainative"
 	"github.com/ai-development-kernel/ai-development-kernel/assets"
 	"github.com/ai-development-kernel/ai-development-kernel/audit"
 	"github.com/ai-development-kernel/ai-development-kernel/delivery"
 	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 	"github.com/ai-development-kernel/ai-development-kernel/migration"
+	"github.com/ai-development-kernel/ai-development-kernel/mission"
 	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
 	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
+	"github.com/ai-development-kernel/ai-development-kernel/taskgraph"
 )
 
-const version = "0.3.0"
+const version = "0.8.0"
 
 type adoptionCheck struct {
 	ID       string `json:"id"`
@@ -80,6 +83,14 @@ func main() {
 		err = validateProject(os.Args[2:])
 	case "verify-adoption":
 		err = verifyAdoption(os.Args[2:])
+	case "verify-ai-native":
+		err = verifyAINative(os.Args[2:])
+	case "validate-agent-adapter":
+		err = validateAgentAdapter(os.Args[2:])
+	case "validate-mission":
+		err = validateMission(os.Args[2:])
+	case "validate-taskgraph":
+		err = validateTaskGraph(os.Args[2:])
 	case "verify-delivery":
 		err = verifyDelivery(os.Args[2:])
 	case "assess":
@@ -133,6 +144,14 @@ Usage:
   kernel validate <directory>   Validate the Project Map, source registry, Host, and Workflow.
   kernel verify-adoption <directory> [--gateway <url>] [--output <report.json>]
                                 Generate local or runtime adoption evidence as JSON.
+  kernel verify-ai-native <directory>
+                                Verify AI recognition, native/third-party agent adapters, and orchestrable capabilities.
+  kernel validate-agent-adapter <file>
+                                Validate one neutral agent-runtime adapter declaration.
+  kernel validate-mission <file>
+                                Validate one neutral Mission declaration.
+  kernel validate-taskgraph <file>
+                                Validate one neutral TaskGraph declaration.
   kernel verify-delivery <directory> [--output <report.json>]
                                 Verify the project's 5S delivery record and Git baseline.
   kernel assess <directory> [--output <assessment.json>]
@@ -173,6 +192,81 @@ func validateProjectMap(args []string) error {
 	fmt.Printf("Project Map validation passed: %s (%d goals, %d truths, %d capabilities, %d tasks, %d evidence)\n",
 		value.Name, len(value.Goals), len(value.Truths), len(value.Capabilities), len(value.Tasks), len(value.Evidence))
 	return nil
+}
+
+func verifyAINative(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("verify-ai-native requires exactly one project directory")
+	}
+	target, err := filepath.Abs(args[0])
+	if err != nil {
+		return err
+	}
+	value, err := ainative.ValidateFiles(target)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("AI-native project verification passed: %s (%d runtime adapters, %d orchestrable capabilities)\n",
+		value.ProjectID, len(value.AgentRuntimes), len(value.Orchestration.CapabilityRefs))
+	return nil
+}
+
+func validateAgentAdapter(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("validate-agent-adapter requires one JSON file")
+	}
+	value, err := ainative.LoadAdapter(args[0])
+	if err != nil {
+		return err
+	}
+	if err := ainative.ValidateAdapter(value); err != nil {
+		return err
+	}
+	fmt.Printf("Agent Adapter validation passed: %s (%s, %d operations)\n",
+		value.AdapterID, value.Runtime.Name, len(value.Operations))
+	return nil
+}
+
+func validateMission(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("validate-mission requires one JSON file")
+	}
+	var value mission.Mission
+	if err := loadStrictJSON(args[0], &value); err != nil {
+		return fmt.Errorf("decode Mission: %w", err)
+	}
+	if err := value.Validate(); err != nil {
+		return err
+	}
+	fmt.Printf("Mission validation passed: %s (%s, %d acceptance criteria)\n",
+		value.MissionID, value.Status, len(value.Acceptance))
+	return nil
+}
+
+func validateTaskGraph(args []string) error {
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return errors.New("validate-taskgraph requires one JSON file")
+	}
+	var value taskgraph.Graph
+	if err := loadStrictJSON(args[0], &value); err != nil {
+		return fmt.Errorf("decode TaskGraph: %w", err)
+	}
+	if err := taskgraph.Validate(value); err != nil {
+		return err
+	}
+	fmt.Printf("TaskGraph validation passed: %s (%s, %d tasks)\n",
+		value.TaskGraphID, value.Status, len(value.Tasks))
+	return nil
+}
+
+func loadStrictJSON(path string, target any) error {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	decoder := json.NewDecoder(strings.NewReader(string(content)))
+	decoder.DisallowUnknownFields()
+	return decoder.Decode(target)
 }
 
 func assessProject(args []string) error {
@@ -511,6 +605,90 @@ data/
   ]
 }
 `,
+		"ai-native-project.json": `{
+  "version": "0.1.0",
+  "projectId": "replace-with-project-id",
+  "aiRecognizable": true,
+  "supportedAgentModes": ["native", "third-party"],
+  "context": {
+    "projectMap": "project-map.json",
+    "hostManifest": "kernel-host.json",
+    "evidenceRoot": "evidence/"
+  },
+  "agentRuntimes": [
+    {
+      "id": "replace-native-agent",
+      "mode": "native",
+      "adapterManifest": "adapters/project-native-agent.json"
+    },
+    {
+      "id": "replace-third-party-agent",
+      "mode": "third-party",
+      "adapterManifest": "adapters/third-party-agent.json"
+    }
+  ],
+  "orchestration": {
+    "capabilityRefs": ["cap-status-read"],
+    "verification": ["Replace with the project's real test or runtime verification."]
+  }
+}
+`,
+		"adapters/project-native-agent.json": `{
+  "version": "0.1.0",
+  "adapterId": "replace-project-native-agent",
+  "runtime": {
+    "owner": "Project owner",
+    "name": "Replace with the project native agent runtime",
+    "version": "0.1.0"
+  },
+  "modes": ["native"],
+  "protocol": {
+    "taskContext": "POST /v1/tasks/context",
+    "capabilityDiscovery": "Replace with project capability discovery entry",
+    "orchestration": "Replace with project native orchestration entry",
+    "evidence": "Replace with project evidence reference format"
+  },
+  "operations": [
+    {
+      "id": "submit",
+      "method": "submit",
+      "entry": "Replace with a bounded project agent operation"
+    }
+  ],
+  "evidence": {
+    "operationId": "submit",
+    "reference": "project://agent-operation/{operationId}"
+  }
+}
+`,
+		"adapters/third-party-agent.json": `{
+  "version": "0.1.0",
+  "adapterId": "replace-third-party-agent",
+  "runtime": {
+    "owner": "Third-party runtime owner",
+    "name": "Replace with Codex, Claude, GPT, local model, or another runtime",
+    "version": "0.1.0"
+  },
+  "modes": ["third-party"],
+  "protocol": {
+    "taskContext": "POST /v1/tasks/context",
+    "capabilityDiscovery": "Replace with third-party capability discovery entry",
+    "orchestration": "Replace with third-party orchestration entry",
+    "evidence": "Replace with third-party evidence reference format"
+  },
+  "operations": [
+    {
+      "id": "submit",
+      "method": "submit",
+      "entry": "Replace with a bounded third-party agent operation"
+    }
+  ],
+  "evidence": {
+    "operationId": "submit",
+    "reference": "external-agent://operation/{operationId}"
+  }
+}
+`,
 		"README.md": "# Kernel Adopter\n\n" +
 			"这是一个独立项目的 AI Development Kernel 基础骨架。\n\n" +
 			"它不复制外部方法论、AI-OS 或任何领域项目的业务真相。请先在本项目实现自己的领域服务或适配器，再将已验证能力声明到 `kernel-host.json`。\n\n" +
@@ -584,6 +762,14 @@ func validateProjectDirectory(target string) error {
 		if err := validateProjectHostCommands(projectMap, hostManifest); err != nil {
 			return err
 		}
+	}
+	aiNativePath := filepath.Join(target, "ai-native-project.json")
+	if _, err := os.Stat(aiNativePath); err == nil {
+		if _, err := ainative.ValidateFiles(target); err != nil {
+			return err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
 	}
 	workflowPath, err := projectFile(target, "kernel-workflow.json", "workflow.json")
 	if err != nil {

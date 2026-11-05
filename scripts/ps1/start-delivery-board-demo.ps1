@@ -68,10 +68,13 @@ function Test-DemoHealth {
 }
 
 foreach ($requiredPath in @(
+    (Join-Path $demoRoot "ai-native-project.json"),
     (Join-Path $demoRoot "project-map.json"),
     (Join-Path $demoRoot "host-manifest.json"),
     (Join-Path $demoRoot "kernel-status.json"),
-    (Join-Path $demoRoot "workflow.json")
+    (Join-Path $demoRoot "workflow.json"),
+    (Join-Path $demoRoot "missions\delivery-board-readiness.json"),
+    (Join-Path $demoRoot "taskgraphs\delivery-board-readiness.json")
 )) {
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
         throw "Delivery Board Demo file was not found: $requiredPath"
@@ -88,6 +91,18 @@ try {
     & $go run ./cmd/kernel validate-project-map (Join-Path $demoRoot "project-map.json")
     if ($LASTEXITCODE -ne 0) {
         throw "Delivery Board Project Map validation failed."
+    }
+    & $go run ./cmd/kernel verify-ai-native $demoRoot
+    if ($LASTEXITCODE -ne 0) {
+        throw "Delivery Board AI-native project verification failed."
+    }
+    & $go run ./cmd/kernel validate-mission (Join-Path $demoRoot "missions\delivery-board-readiness.json")
+    if ($LASTEXITCODE -ne 0) {
+        throw "Delivery Board Mission validation failed."
+    }
+    & $go run ./cmd/kernel validate-taskgraph (Join-Path $demoRoot "taskgraphs\delivery-board-readiness.json")
+    if ($LASTEXITCODE -ne 0) {
+        throw "Delivery Board TaskGraph validation failed."
     }
 } finally {
     Pop-Location

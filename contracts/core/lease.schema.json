@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/lease.schema.json",
+  "title": "Lease",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "leaseId",
+    "taskRunId",
+    "resource",
+    "holderRef",
+    "mode",
+    "status",
+    "issuedAt",
+    "expiresAt"
+  ],
+  "properties": {
+    "leaseId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taskRunId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "reference"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "holderRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": [
+        "shared",
+        "exclusive"
+      ]
+    },
+    "status": {
+      "enum": [
+        "active",
+        "released",
+        "expired",
+        "reclaimed"
+      ]
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "releasedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

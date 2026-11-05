@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/effect-receipt.schema.json",
+  "title": "EffectReceipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "effectReceiptId",
+    "taskRunId",
+    "idempotencyKey",
+    "capability",
+    "status",
+    "recordedAt"
+  ],
+  "properties": {
+    "effectReceiptId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taskRunId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8
+    },
+    "capability": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targetReference": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "prepared",
+        "accepted",
+        "rejected",
+        "unknown",
+        "compensated"
+      ]
+    },
+    "resultHash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "reconciliationTaskId": {
+      "type": "string"
+    },
+    "reconcilerRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reconciliationEvidenceRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reconciledAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": ["prepared", "unknown"]
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["reconciliationTaskId"]
+      }
+    }
+  ]
+}

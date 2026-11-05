@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/closure-record.schema.json",
+  "title": "ClosureRecord",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "closureRecordId",
+    "missionId",
+    "taskGraphId",
+    "integratorTaskRunId",
+    "reviewDecisionId",
+    "integratorRef",
+    "status",
+    "recordedAt"
+  ],
+  "properties": {
+    "closureRecordId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "missionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taskGraphId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "integratorTaskRunId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewDecisionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "integratorRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "const": "completed"
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

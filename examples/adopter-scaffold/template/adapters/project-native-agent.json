@@ -1,0 +1,27 @@
+{
+  "version": "0.1.0",
+  "adapterId": "replace-project-native-agent",
+  "runtime": {
+    "owner": "Project owner",
+    "name": "Replace with the project native agent runtime",
+    "version": "0.1.0"
+  },
+  "modes": ["native"],
+  "protocol": {
+    "taskContext": "POST /v1/tasks/context",
+    "capabilityDiscovery": "Replace with project capability discovery entry",
+    "orchestration": "Replace with project native orchestration entry",
+    "evidence": "Replace with project evidence reference format"
+  },
+  "operations": [
+    {
+      "id": "submit",
+      "method": "submit",
+      "entry": "Replace with a bounded project agent operation"
+    }
+  ],
+  "evidence": {
+    "operationId": "submit",
+    "reference": "project://agent-operation/{operationId}"
+  }
+}

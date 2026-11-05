@@ -1,0 +1,14 @@
+{
+  "name": "@ai-development-kernel/sdk",
+  "version": "0.3.0",
+  "description": "Dependency-free HTTP SDK for the AI Development Kernel public API.",
+  "type": "module",
+  "exports": "./kernel-client.mjs",
+  "files": [
+    "kernel-client.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/compensation-request.schema.json",
+  "title": "CompensationRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "compensationRequestId",
+    "effectReceiptId",
+    "compensationTaskRunId",
+    "compensationCapability",
+    "status",
+    "reason",
+    "requestedBy",
+    "requestEvidenceRef",
+    "requestedAt"
+  ],
+  "properties": {
+    "compensationRequestId": { "type": "string", "minLength": 1 },
+    "effectReceiptId": { "type": "string", "minLength": 1 },
+    "compensationTaskRunId": { "type": "string", "minLength": 1 },
+    "compensationCapability": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["requested", "compensated"] },
+    "reason": { "type": "string", "minLength": 1 },
+    "requestedBy": { "type": "string", "minLength": 1 },
+    "requestEvidenceRef": { "type": "string", "minLength": 1 },
+    "compensationEffectReceiptId": { "type": "string", "minLength": 1 },
+    "acknowledgedBy": { "type": "string", "minLength": 1 },
+    "acknowledgementEvidenceRef": { "type": "string", "minLength": 1 },
+    "requestedAt": { "type": "string", "format": "date-time" },
+    "acknowledgedAt": { "type": "string", "format": "date-time" }
+  }
+}

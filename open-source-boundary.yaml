@@ -1,0 +1,142 @@
+# open-source-boundary.yaml
+# 开放核心（Open Core）边界清单（冻结版 v1）
+# 日期：2026-11-05
+# 规则：edition=open 为永久开源（Apache-2.0），edition=proprietary 为永久私有（商业许可）。
+# 按空间分层而非分时；sync-open-source.ps1 必须物理排除所有 proprietary 路径并做泄漏扫描。
+
+version: 1
+strategy: open-core
+core_license: Apache-2.0
+commercial_license: Proprietary
+default_build_tag: ""          # 开源默认构建不带 tag
+commercial_build_tag: saas     # 商业构建：go build -tags saas
+
+# --------------------------------------------------------------------------
+# PROPRIETARY：商业层，开源副本物理排除（文件、目录、Go 包、前端模块）
+# --------------------------------------------------------------------------
+proprietary:
+  go:
+    # 整个商业后端包（每个 .go 文件加 //go:build saas）
+    - path: saas/
+      kind: package
+    - path: auth/saas.go
+      kind: file
+    - path: bridges/standalone-saas/
+      kind: package
+    - path: cmd/kernel-gateway/saas_api.go
+      kind: file
+    - path: cmd/kernel-gateway/platform_api.go
+      kind: file
+    # 商业接线（//go:build saas），由后端新建
+    - path: cmd/kernel-gateway/commercial_saas.go
+      kind: file
+      optional: true
+    # 商业专属测试（//go:build saas），依赖商业 target
+    - path: cmd/kernel-gateway/main_saas_test.go
+      kind: file
+      optional: true
+  frontend:
+    # 平台超管分区
+    - path: console-spa/src/views/platform/
+      kind: directory
+    - path: console-spa/src/api/platform.js
+      kind: file
+    - path: console-spa/src/api/platformClient.js
+      kind: file
+    - path: console-spa/src/stores/platformAuth.js
+      kind: file
+    - path: console-spa/src/layouts/PlatformLayout.vue
+      kind: file
+    # 多租户商业（计费/订阅/租户/用户/配额）视图
+    - path: console-spa/src/views/BillingView.vue
+      kind: file
+    - path: console-spa/src/views/SubscriptionView.vue
+      kind: file
+    - path: console-spa/src/views/TenantsView.vue
+      kind: file
+    - path: console-spa/src/views/UsersView.vue
+      kind: file
+    - path: console-spa/src/views/QuotaView.vue
+      kind: file
+    # 商业路由集中模块（由前端新建，full 版存在；oss 版替换为裁剪表）
+    - path: console-spa/src/router/routes.commercial.js
+      kind: file
+      optional: true
+
+# --------------------------------------------------------------------------
+# OPEN：永久开源内核（治理/契约/任务/验证/证据，不含商业计费与多租户管理）
+# 未列入 proprietary 的源码默认属于 open；以下显式声明关键开源范围。
+# --------------------------------------------------------------------------
+open:
+  go_packages:
+    - adapters
+    - ainative
+    - assets
+    - audit
+    - auth            # 除 auth/saas.go 外全部开源
+    - bridges/ai-os-python
+    - bridges/gerp-java
+    - bridges/oa-demo
+    - cmd/kernel
+    - cmd/kernel-gateway   # 除 saas_api.go/platform_api.go/commercial_saas.go 外开源
+    - contracts
+    - delivery
+    - kernel
+    - methodpack
+    - migration
+    - mission
+    - planner
+    - policy
+    - projectmodel
+    - ratelimit
+    - review
+    - scheduler
+    - secrets
+    - taskcontext
+    - taskgraph
+    - taskpack
+    - taskrun
+    - telemetry
+    - usermgmt
+    - verifier
+    - webhook
+  frontend:
+    core_views:
+      - ApprovalsView.vue
+      - AssetsView.vue
+      - AuditView.vue
+      - DashboardView.vue
+      - DomainMapView.vue
+      - HostsView.vue
+      - LoginView.vue
+      - MissionsView.vue
+      - SchedulerView.vue
+      - ScorecardsView.vue
+      - TaskPackView.vue
+    shared:
+      - console-spa/src/api/client.js
+      - console-spa/src/api/index.js
+      - console-spa/src/stores/auth.js
+      - console-spa/src/layouts/AppLayout.vue
+      - console-spa/src/router/index.js
+      - console-spa/src/components/
+      - console-spa/src/composables/
+      - console-spa/src/styles/
+      - console-spa/src/utils/
+
+# 始终排除（构建产物/依赖/运行数据，开源与私有仓库均不纳入）
+always_exclude:
+  - .gocache/
+  - .gopath/
+  - node_modules/
+  - dist/
+  - bin/
+  - data/
+  - "*.exe"
+  - "*.dll"
+  - "*.db"
+  - "*.db-wal"
+  - "*.db-shm"
+  - evidence/federation/
+  - evidence/runtime/
+  - temp/
