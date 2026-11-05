@@ -1,0 +1,27 @@
+{
+  "version": "0.1.0",
+  "adapterId": "replace-third-party-agent",
+  "runtime": {
+    "owner": "Third-party runtime owner",
+    "name": "Replace with Codex, Claude, GPT, local model, or another runtime",
+    "version": "0.1.0"
+  },
+  "modes": ["third-party"],
+  "protocol": {
+    "taskContext": "POST /v1/tasks/context",
+    "capabilityDiscovery": "Replace with third-party capability discovery entry",
+    "orchestration": "Replace with third-party orchestration entry",
+    "evidence": "Replace with third-party evidence reference format"
+  },
+  "operations": [
+    {
+      "id": "submit",
+      "method": "submit",
+      "entry": "Replace with a bounded third-party agent operation"
+    }
+  ],
+  "evidence": {
+    "operationId": "submit",
+    "reference": "external-agent://operation/{operationId}"
+  }
+}

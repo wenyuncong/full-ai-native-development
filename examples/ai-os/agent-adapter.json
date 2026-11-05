@@ -1,0 +1,32 @@
+{
+  "version": "0.1.0",
+  "adapterId": "ai-os-python-reference",
+  "runtime": {
+    "owner": "AI-OS",
+    "name": "Python agent runtime",
+    "version": "0.1.0"
+  },
+  "modes": ["native"],
+  "protocol": {
+    "taskContext": "POST /v1/tasks/context",
+    "capabilityDiscovery": "aios.chat-capabilities.read",
+    "orchestration": "aios.agent.run.safe",
+    "evidence": "aios://operation/{operationId}"
+  },
+  "operations": [
+    {
+      "id": "safe-action",
+      "method": "submit",
+      "entry": "POST /api/v1/kernel/agent-safe-actions"
+    },
+    {
+      "id": "safe-action-observe",
+      "method": "observe",
+      "entry": "AI-OS operation and evidence reference"
+    }
+  ],
+  "evidence": {
+    "operationId": "safe-action",
+    "reference": "aios://operation/{operationId}"
+  }
+}

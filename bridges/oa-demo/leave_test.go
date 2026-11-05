@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
-	"github.com/wenyuncong/full-ai-native-development/policy"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
 
 func TestTargetForwardsEnvelopeToOwnedOAEndpoint(t *testing.T) {

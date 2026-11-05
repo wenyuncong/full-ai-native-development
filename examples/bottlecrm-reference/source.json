@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/MicroPyramid/Django-CRM",
+  "branch": "master",
+  "commit": "989dc0373444a152ddb951588406f4e93e38c6ee",
+  "license": "MIT",
+  "licenseVerification": "Recheck LICENSE in the operator fork before redistribution.",
+  "sourcePolicy": "External source remains outside the Kernel repository."
+}
+

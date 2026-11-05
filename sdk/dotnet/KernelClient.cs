@@ -63,5 +63,5 @@ public sealed class KernelClient
 public sealed class KernelApiException(int statusCode, string body)
     : HttpRequestException($"Kernel API HTTP {statusCode}: {body}")
 {
-    public int StatusCode { get; } = statusCode;
+    public new int StatusCode { get; } = statusCode;
 }

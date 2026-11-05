@@ -1,0 +1,15 @@
+{
+  "missionId": "delivery-board-readiness",
+  "projectId": "delivery-board-demo",
+  "title": "Verify Delivery Board readiness",
+  "goal": "Prove an independent adopter can expose governed capabilities to native and third-party agents.",
+  "status": "draft",
+  "policyRef": "delivery-board-readonly-v1",
+  "acceptance": [
+    "AI-native project verification passes",
+    "Project-owned status is read through the declared Host command",
+    "Kernel evidence remains queryable after execution"
+  ],
+  "createdAt": "2026-08-08T00:00:00Z",
+  "updatedAt": "2026-08-08T00:00:00Z"
+}

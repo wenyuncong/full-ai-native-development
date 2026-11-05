@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/wenyuncong/full-ai-native-development/auth"
-	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
-	"github.com/wenyuncong/full-ai-native-development/kernel/workflow"
+	"github.com/ai-development-kernel/ai-development-kernel/auth"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/workflow"
 )
 
 type mcpRequest struct {
@@ -93,7 +93,7 @@ func handleMCP(
 	case "initialize":
 		writeMCPResult(writer, input.ID, map[string]any{
 			"protocolVersion": "2025-06-18",
-			"serverInfo":      map[string]string{"name": "ai-development-kernel", "version": "0.3.0"},
+			"serverInfo":      map[string]string{"name": "ai-development-kernel", "version": "0.8.0"},
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 		})
 	case "tools/list":

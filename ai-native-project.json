@@ -1,0 +1,34 @@
+{
+  "version": "0.1.0",
+  "projectId": "ai-development-kernel",
+  "aiRecognizable": true,
+  "supportedAgentModes": ["native", "third-party"],
+  "context": {
+    "projectMap": "project-map.json",
+    "hostManifest": "kernel-host.json",
+    "evidenceRoot": "evidence/kernel-self"
+  },
+  "agentRuntimes": [
+    {
+      "id": "kernel-native-runtime",
+      "mode": "native",
+      "adapterManifest": "adapters/kernel-native-agent.json"
+    },
+    {
+      "id": "kernel-third-party-runtime",
+      "mode": "third-party",
+      "adapterManifest": "adapters/kernel-third-party-agent.json"
+    }
+  ],
+  "orchestration": {
+    "capabilityRefs": [
+      "cap-kernel-contract-verify",
+      "cap-kernel-adoption-verify"
+    ],
+    "verification": [
+      "kernel verify-ai-native .",
+      "kernel verify-adoption .",
+      "scripts/ps1/verify-kernel-self-adoption.ps1"
+    ]
+  }
+}

@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
 )
 
 const DocumentCapabilitiesReadCommand = "gerp.document-capabilities.read"

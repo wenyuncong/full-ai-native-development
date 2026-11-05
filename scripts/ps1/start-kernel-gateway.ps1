@@ -57,6 +57,14 @@ same map; it is the project-level source of truth.
 .PARAMETER AssetRegistry
 Optional explicit source registry. It loads rules and skills from external,
 read-only source projects and never copies their content into this repository.
+
+.PARAMETER MethodologyRoot
+Optional explicit root for the read-only enterprise methodology source declared
+by AssetRegistry.
+
+.PARAMETER AIOSRoot
+Optional explicit root for the read-only AI-OS runtime source declared by
+AssetRegistry.
 #>
 
 [CmdletBinding()]
@@ -80,7 +88,9 @@ param(
     [string]$WebhookUrl = "",
     [string]$WebhookHmacSecret = "",
     [string]$ProjectMap = "",
-    [string]$AssetRegistry = ""
+    [string]$AssetRegistry = "",
+    [string]$MethodologyRoot = "",
+    [string]$AIOSRoot = ""
 )
 
 Set-StrictMode -Version Latest
@@ -190,6 +200,12 @@ if (-not [string]::IsNullOrWhiteSpace($ProjectMap) -and -not (Test-Path -Literal
 if (-not [string]::IsNullOrWhiteSpace($AssetRegistry) -and -not (Test-Path -LiteralPath $AssetRegistry -PathType Leaf)) {
     throw "Asset registry was not found: $AssetRegistry"
 }
+if (-not [string]::IsNullOrWhiteSpace($MethodologyRoot) -and -not (Test-Path -LiteralPath $MethodologyRoot -PathType Container)) {
+    throw "Methodology root was not found: $MethodologyRoot"
+}
+if (-not [string]::IsNullOrWhiteSpace($AIOSRoot) -and -not (Test-Path -LiteralPath $AIOSRoot -PathType Container)) {
+    throw "AI-OS root was not found: $AIOSRoot"
+}
 if (-not [string]::IsNullOrWhiteSpace($AuditHmacSecret)) {
     # A signed chain must not silently adopt pre-signature records.
     $auditPath = Join-Path $dataDirectory "audit-signed.jsonl"
@@ -256,6 +272,12 @@ if (-not [string]::IsNullOrWhiteSpace($ProjectMap)) {
 }
 if (-not [string]::IsNullOrWhiteSpace($AssetRegistry)) {
     $environment.AI_KERNEL_ASSET_REGISTRY = [System.IO.Path]::GetFullPath($AssetRegistry)
+}
+if (-not [string]::IsNullOrWhiteSpace($MethodologyRoot)) {
+    $environment.AI_KERNEL_METHODOLOGY_ROOT = [System.IO.Path]::GetFullPath($MethodologyRoot)
+}
+if (-not [string]::IsNullOrWhiteSpace($AIOSRoot)) {
+    $environment.AI_KERNEL_AIOS_ROOT = [System.IO.Path]::GetFullPath($AIOSRoot)
 }
 
 if ($Foreground) {

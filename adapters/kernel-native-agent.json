@@ -1,0 +1,37 @@
+{
+  "version": "0.1.0",
+  "adapterId": "kernel-native-reference",
+  "runtime": {
+    "owner": "Adopter-selected native runtime",
+    "name": "Native agent runtime",
+    "version": "adapter-defined"
+  },
+  "modes": ["native"],
+  "protocol": {
+    "taskContext": "POST /v1/tasks/context",
+    "capabilityDiscovery": "GET /v1/project-map/context and GET /v1/hosts",
+    "orchestration": "PUT /v1/taskgraphs/{taskGraphId}",
+    "evidence": "GET /v1/missions/{missionId}/events"
+  },
+  "operations": [
+    {
+      "id": "task-context-read",
+      "method": "read",
+      "entry": "POST /v1/tasks/context"
+    },
+    {
+      "id": "taskgraph-submit",
+      "method": "submit",
+      "entry": "PUT /v1/taskgraphs/{taskGraphId}"
+    },
+    {
+      "id": "mission-evidence-observe",
+      "method": "observe",
+      "entry": "GET /v1/missions/{missionId}/events"
+    }
+  ],
+  "evidence": {
+    "operationId": "mission-evidence-observe",
+    "reference": "kernel://missions/{missionId}/events"
+  }
+}

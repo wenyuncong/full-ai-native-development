@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/wenyuncong/full-ai-native-development/sdk/go"
+	"github.com/ai-development-kernel/ai-development-kernel/sdk/go"
 )
 
 func TestClientExecutesCommandAndReadsGovernance(t *testing.T) {

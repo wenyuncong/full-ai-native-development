@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/wenyuncong/full-ai-native-development/audit"
+	"github.com/ai-development-kernel/ai-development-kernel/audit"
 )
 
 var (

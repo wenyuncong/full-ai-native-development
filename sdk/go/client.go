@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wenyuncong/full-ai-native-development/taskcontext"
+	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
 )
 
 var ErrInvalidBaseURL = errors.New("kernel base URL must be an absolute HTTP URL")

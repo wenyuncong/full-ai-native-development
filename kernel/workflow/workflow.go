@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/wenyuncong/full-ai-native-development/audit"
-	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
-	"github.com/wenyuncong/full-ai-native-development/policy"
+	"github.com/ai-development-kernel/ai-development-kernel/audit"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
 
 var ErrInvalidDefinition = errors.New("workflow requires id, version, and steps")

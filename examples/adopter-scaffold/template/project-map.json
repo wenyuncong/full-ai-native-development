@@ -1,0 +1,63 @@
+{
+  "version": "0.1.0",
+  "projectId": "replace-with-project-id",
+  "name": "Replace with project name",
+  "summary": "Describe the product outcome, domain truth, and first governed capability.",
+  "repositoryRoot": ".",
+  "updatedAt": "2026-07-28T00:00:00Z",
+  "goals": [
+    {
+      "id": "goal-first-capability",
+      "title": "Deliver one safe, verifiable capability",
+      "acceptance": ["Project Map validates", "Read-only capability is verifiable", "Git evidence is recorded"],
+      "status": "planned"
+    }
+  ],
+  "truths": [
+    {
+      "id": "truth-project-map",
+      "name": "Project scope and delivery state",
+      "owner": "Project owner",
+      "location": "project-map.json",
+      "kind": "configuration"
+    },
+    {
+      "id": "truth-domain",
+      "name": "Replace with domain source of truth",
+      "owner": "Domain project",
+      "location": "Replace with authoritative service, configuration, or database boundary",
+      "kind": "domain"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "cap-status-read",
+      "name": "Read project status",
+      "owner": "Project adapter",
+      "entry": "replace.status.read",
+      "hostCommand": "replace.status.read",
+      "risk": "L0",
+      "status": "planned"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-adopt-kernel",
+      "title": "Adopt the Kernel scaffold",
+      "status": "planned",
+      "scope": ["project-map.json", "kernel-host.json", "kernel-workflow.json", "config/"],
+      "truthRefs": ["truth-project-map", "truth-domain"],
+      "capabilityRefs": ["cap-status-read"],
+      "acceptance": ["Validate scaffold", "Configure read-only sources", "Implement the project's own adapter"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-scaffold",
+      "kind": "validation",
+      "reference": "kernel validate .",
+      "status": "planned",
+      "summary": "Replace with real validation and runtime evidence."
+    }
+  ]
+}

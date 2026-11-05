@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PackageId>AiDevelopmentKernel.Sdk</PackageId>
+    <Version>0.3.0</Version>
+    <Description>Dependency-free HTTP SDK for the AI Development Kernel public API.</Description>
+  </PropertyGroup>
+</Project>

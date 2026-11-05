@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "officialSkills": [
+    {
+      "name": "kernel-fixture-skill",
+      "layer": "L0",
+      "path": "skills/kernel-fixture-skill/SKILL.md",
+      "source": "kernel-fixture",
+      "maturity": "stable",
+      "description": "Local methodpack fixture skill for conformance runs"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	gerpjava "github.com/wenyuncong/full-ai-native-development/bridges/gerp-java"
+	gerpjava "github.com/ai-development-kernel/ai-development-kernel/bridges/gerp-java"
 )
 
 func TestDocumentCapabilitiesTargetReturnsGERPOwnedProfiles(t *testing.T) {

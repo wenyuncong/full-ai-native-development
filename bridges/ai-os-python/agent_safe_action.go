@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
 )
 
 const AgentRunSafeCommand = "aios.agent.run.safe"
@@ -30,9 +30,12 @@ type AgentSafeActionTarget struct {
 }
 
 type agentSafeActionPayload struct {
-	Action string `json:"action"`
-	Input  string `json:"input,omitempty"`
-	LifeID string `json:"lifeId,omitempty"`
+	Action         string `json:"action"`
+	Input          string `json:"input,omitempty"`
+	LifeID         string `json:"lifeId,omitempty"`
+	ProjectID      string `json:"projectId,omitempty"`
+	ConversationID string `json:"conversationId,omitempty"`
+	Limit          int    `json:"limit,omitempty"`
 }
 
 type agentSafeActionResponse struct {
@@ -164,8 +167,11 @@ func (t *AgentSafeActionTarget) Execute(ctx context.Context, envelope gateway.En
 func safeActionPayloadFromEnvelope(payload map[string]any) (agentSafeActionPayload, error) {
 	allowedKeys := map[string]struct{}{
 		"action": {},
-		"input":  {},
+		"input": {},
 		"lifeId": {},
+		"projectId": {},
+		"conversationId": {},
+		"limit": {},
 	}
 	for key := range payload {
 		if _, allowed := allowedKeys[key]; !allowed {
@@ -187,7 +193,25 @@ func safeActionPayloadFromEnvelope(payload map[string]any) (agentSafeActionPaylo
 	if action == "task.plan" && strings.TrimSpace(input) == "" {
 		return agentSafeActionPayload{}, fmt.Errorf("%w: input is required for task.plan", ErrInvalidSafeActionPayload)
 	}
-	return agentSafeActionPayload{Action: action, Input: input, LifeID: lifeID}, nil
+	projectID, err := optionalString(payload, "projectId", 128)
+	if err != nil {
+		return agentSafeActionPayload{}, err
+	}
+	conversationID, err := optionalString(payload, "conversationId", 128)
+	if err != nil {
+		return agentSafeActionPayload{}, err
+	}
+	limit, err := optionalBoundedInt(payload, "limit", 20, 1, 200)
+	if err != nil {
+		return agentSafeActionPayload{}, err
+	}
+	if action == "governance.project-task-ledger.read" && strings.TrimSpace(projectID) == "" {
+		return agentSafeActionPayload{}, fmt.Errorf("%w: projectId is required for project task ledger reads", ErrInvalidSafeActionPayload)
+	}
+	return agentSafeActionPayload{
+		Action: action, Input: input, LifeID: lifeID,
+		ProjectID: projectID, ConversationID: conversationID, Limit: limit,
+	}, nil
 }
 
 func optionalString(payload map[string]any, key string, limit int) (string, error) {
@@ -202,9 +226,21 @@ func optionalString(payload map[string]any, key string, limit int) (string, erro
 	return text, nil
 }
 
+func optionalBoundedInt(payload map[string]any, key string, fallback, min, max int) (int, error) {
+	value, found := payload[key]
+	if !found {
+		return fallback, nil
+	}
+	number, ok := value.(float64)
+	if !ok || number != float64(int(number)) || int(number) < min || int(number) > max {
+		return 0, fmt.Errorf("%w: %s must be an integer between %d and %d", ErrInvalidSafeActionPayload, key, min, max)
+	}
+	return int(number), nil
+}
+
 func isAllowedSafeAction(action string) bool {
 	switch action {
-	case "runtime.summary", "chat.capabilities.read", "task.plan":
+	case "runtime.summary", "chat.capabilities.read", "task.plan", "governance.task-observability.read", "governance.atom-catalog.read", "governance.project-task-ledger.read", "governance.atom-completion.read":
 		return true
 	default:
 		return false

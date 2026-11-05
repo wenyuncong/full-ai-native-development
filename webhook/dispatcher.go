@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wenyuncong/full-ai-native-development/audit"
+	"github.com/ai-development-kernel/ai-development-kernel/audit"
 )
 
 type Dispatcher struct {

@@ -1,7 +1,7 @@
 {
-  "contractVersion": "0.3.0",
+  "contractVersion": "0.8.0",
   "compatibility": {
-    "minimumKernelVersion": "0.3.0",
+    "minimumKernelVersion": "0.8.0",
     "rules": [
       "Patch versions may add optional fields.",
       "Minor versions may add optional schemas or optional fields.",
@@ -28,6 +28,8 @@
     "core/capability.schema.json",
     "core/host-manifest.schema.json",
     "core/project-map.schema.json",
+    "core/ai-native-project.schema.json",
+    "core/agent-adapter.schema.json",
     "core/workflow.schema.json",
     "core/workflow-execution.schema.json",
     "core/verification-assessment.schema.json",
@@ -37,6 +39,21 @@
     "core/error-response.schema.json",
     "core/task-context-request.schema.json",
     "core/task-context-response.schema.json",
-    "core/delivery-5s-record.schema.json"
+    "core/delivery-5s-record.schema.json",
+    "core/developer-repair-task-pack.schema.json",
+    "core/mission.schema.json",
+    "core/conversation-link.schema.json",
+    "core/task-graph.schema.json",
+    "core/scheduled-task.schema.json",
+    "core/scheduler-ownership.schema.json",
+    "core/task-run.schema.json",
+    "core/lease.schema.json",
+    "core/checkpoint.schema.json",
+    "core/effect-receipt.schema.json",
+    "core/compensation-request.schema.json",
+    "core/approval.schema.json",
+    "core/evidence-bundle.schema.json",
+    "core/review-decision.schema.json",
+    "core/closure-record.schema.json"
   ]
 }

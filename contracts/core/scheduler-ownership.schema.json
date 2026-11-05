@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/scheduler-ownership.schema.json",
+  "title": "SchedulerOwnership",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "nodeId",
+    "epoch",
+    "expiresAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "nodeId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

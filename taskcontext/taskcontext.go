@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wenyuncong/full-ai-native-development/assets"
-	"github.com/wenyuncong/full-ai-native-development/kernel/host"
-	"github.com/wenyuncong/full-ai-native-development/projectmodel"
+	"github.com/ai-development-kernel/ai-development-kernel/assets"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
+	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 )
 
 const Version = "0.3.0"

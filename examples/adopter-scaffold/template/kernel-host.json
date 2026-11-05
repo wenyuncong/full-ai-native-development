@@ -1,0 +1,14 @@
+{
+  "hostId": "replace.with.your.host",
+  "version": "0.1.0",
+  "capabilities": [
+    {
+      "command": "replace.status.read",
+      "version": "0.1.0",
+      "riskLevel": "L0",
+      "requiredRoles": ["developer"],
+      "confirmationRequired": false,
+      "evidenceLevel": "L1"
+    }
+  ]
+}

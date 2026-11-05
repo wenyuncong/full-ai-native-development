@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -13,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	sdk "github.com/wenyuncong/full-ai-native-development/sdk/go"
-	"github.com/wenyuncong/full-ai-native-development/taskcontext"
+	sdk "github.com/ai-development-kernel/ai-development-kernel/sdk/go"
+	"github.com/ai-development-kernel/ai-development-kernel/taskcontext"
 )
 
 type server struct {
@@ -64,6 +65,44 @@ func demoRoot() (string, error) {
 	return filepath.Abs(filepath.Join("examples", "delivery-board"))
 }
 
+// demoTaskID 返回看板展示的任务 id：优先 DELIVERY_BOARD_TASK_ID，
+// 否则读取 Project Map 中声明的第一个任务。
+func demoTaskID(root string) string {
+	if id := strings.TrimSpace(os.Getenv("DELIVERY_BOARD_TASK_ID")); id != "" {
+		return id
+	}
+	content, err := os.ReadFile(filepath.Join(root, "project-map.json"))
+	if err != nil {
+		return ""
+	}
+	var projectMap struct {
+		Tasks []struct {
+			ID string `json:"id"`
+		} `json:"tasks"`
+	}
+	if err := json.Unmarshal(content, &projectMap); err != nil {
+		return ""
+	}
+	for _, task := range projectMap.Tasks {
+		if id := strings.TrimSpace(task.ID); id != "" {
+			return id
+		}
+	}
+	return ""
+}
+
+func emptyTaskSummary(reason string) map[string]any {
+	return map[string]any{
+		"empty":        true,
+		"reason":       reason,
+		"task":         nil,
+		"truths":       []map[string]string{},
+		"capabilities": []map[string]string{},
+		"sources":      map[string]any{"configured": 0, "available": 0, "unavailable": 0},
+		"runtime":      map[string]any{"ready": false},
+	}
+}
+
 func (s *server) status(writer http.ResponseWriter, _ *http.Request) {
 	content, err := os.ReadFile(filepath.Join(s.root, "kernel-status.json"))
 	if err != nil {
@@ -105,8 +144,20 @@ func (s *server) kernelSummary(writer http.ResponseWriter, request *http.Request
 }
 
 func (s *server) taskSummary(writer http.ResponseWriter, request *http.Request) {
-	contextPackage, err := s.kernel.TaskContext(request.Context(), sdk.TaskContextRequest{TaskID: "task-demo"})
+	taskID := demoTaskID(s.root)
+	if taskID == "" {
+		// 项目未声明任务且未配置 task id：明确空态，而非 502
+		writeJSON(writer, http.StatusOK, emptyTaskSummary("未在 Project Map 中声明任务，且未设置 DELIVERY_BOARD_TASK_ID"))
+		return
+	}
+	contextPackage, err := s.kernel.TaskContext(request.Context(), sdk.TaskContextRequest{TaskID: taskID})
 	if err != nil {
+		var apiErr *sdk.APIError
+		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusBadRequest {
+			// 任务不在 Kernel Project Map 中：给出明确空态，而非 /api/task-summary 502
+			writeJSON(writer, http.StatusOK, emptyTaskSummary(fmt.Sprintf("任务 %q 不在 Kernel Project Map 中", taskID)))
+			return
+		}
 		writeError(writer, http.StatusBadGateway, "KERNEL_TASK_CONTEXT_UNAVAILABLE", err)
 		return
 	}

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-development-kernel.dev/contracts/core/ai-native-project.schema.json",
+  "title": "AINativeProject",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "projectId",
+    "aiRecognizable",
+    "supportedAgentModes",
+    "context",
+    "agentRuntimes",
+    "orchestration"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aiRecognizable": {
+      "type": "boolean"
+    },
+    "supportedAgentModes": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["native", "third-party"]
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectMap", "hostManifest", "evidenceRoot"],
+      "properties": {
+        "projectMap": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hostManifest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceRoot": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "agentRuntimes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "mode", "adapterManifest"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["native", "third-party"]
+          },
+          "adapterManifest": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "orchestration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capabilityRefs", "verification"],
+      "properties": {
+        "capabilityRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "verification": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

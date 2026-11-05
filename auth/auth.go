@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/wenyuncong/full-ai-native-development/policy"
+	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
 
 var ErrUnauthorized = errors.New("authentication is required")
@@ -54,8 +54,16 @@ func NewFromEnvironment() (Authenticator, error) {
 			token: token,
 			actor: policy.Actor{Subject: subject, TenantID: tenantID, Roles: roles},
 		}, nil
+	case "oidc-jwks":
+		return NewOIDCJWKSAuthenticator(OIDCJWKSConfig{
+			JWKSURL:     strings.TrimSpace(os.Getenv("AI_KERNEL_OIDC_JWKS_URL")),
+			Issuer:      strings.TrimSpace(os.Getenv("AI_KERNEL_OIDC_ISSUER")),
+			Audience:    strings.TrimSpace(os.Getenv("AI_KERNEL_OIDC_AUDIENCE")),
+			TenantClaim: strings.TrimSpace(os.Getenv("AI_KERNEL_OIDC_TENANT_CLAIM")),
+			RolesClaim:  strings.TrimSpace(os.Getenv("AI_KERNEL_OIDC_ROLES_CLAIM")),
+		})
 	default:
-		return nil, errors.New("AI_KERNEL_AUTH_MODE must be development or static-bearer")
+		return nil, errors.New("AI_KERNEL_AUTH_MODE must be development, static-bearer, or oidc-jwks")
 	}
 }
 

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wenyuncong/full-ai-native-development/audit"
-	"github.com/wenyuncong/full-ai-native-development/policy"
+	"github.com/ai-development-kernel/ai-development-kernel/audit"
+	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
 
 var ErrUnsupportedLevel = errors.New("verification level must be L0, L1, L2, or L3")

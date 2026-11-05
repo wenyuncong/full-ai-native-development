@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/wenyuncong/full-ai-native-development/kernel/host"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/host"
 )
 
 func manifest(hostID, command string) host.Manifest {

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wenyuncong/full-ai-native-development/policy"
+	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
 
 func TestLimiterUsesTenantSubjectAndCommand(t *testing.T) {

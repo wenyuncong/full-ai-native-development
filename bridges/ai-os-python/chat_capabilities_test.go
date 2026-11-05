@@ -6,9 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	aiospython "github.com/wenyuncong/full-ai-native-development/bridges/ai-os-python"
-	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
-	"github.com/wenyuncong/full-ai-native-development/policy"
+	aiospython "github.com/ai-development-kernel/ai-development-kernel/bridges/ai-os-python"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
 
 func TestChatCapabilitiesTargetReturnsGovernanceSummary(t *testing.T) {

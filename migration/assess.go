@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wenyuncong/full-ai-native-development/projectmodel"
+	"github.com/ai-development-kernel/ai-development-kernel/projectmodel"
 )
 
 type Finding struct {

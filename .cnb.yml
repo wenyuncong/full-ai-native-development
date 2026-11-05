@@ -1,0 +1,35 @@
+master:
+  push:
+    - name: kernel-contract-and-governance-gate
+      runner:
+        cpus: 2
+      docker:
+        image: golang:1.24
+      stages:
+        - name: format-contract-test-vet
+          script: |
+            set -eu
+            # 格式检查
+            test -z "$(gofmt -l audit auth bridges cmd contracts kernel policy ratelimit sdk verifier webhook)"
+            # 空白错误检查
+            git diff --check
+            # 契约验证（等价于 verify-contracts.ps1）
+            find contracts -name "*.json" -exec sh -c 'cat "$1" | python3 -m json.tool > /dev/null' _ {} \;
+            go test ./contracts/...
+            # 全量测试与静态检查
+            go test ./...
+            go vet ./...
+            # 核心文件存在性校验
+            test -f contracts/VERSION
+            test -f contracts/compatibility.json
+            test -f contracts/openapi/kernel-v0.1.yaml
+            test -f contracts/proto/kernel-v0.2.proto
+            test -f deploy/docker/Dockerfile
+            test -f deploy/docker/docker-compose.yml
+        # 可选：竞态测试与覆盖率门禁（如需启用可取消注释）
+        # - name: race-and-coverage
+        #   script: |
+        #     set -eu
+        #     go test -race ./...
+        #     go test -coverprofile=coverage.out ./...
+        #     go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//' | { read cov; if [ "$cov" -lt 70 ]; then echo "Coverage $cov% below 70% threshold"; exit 1; fi; }

@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wenyuncong/full-ai-native-development/audit"
-	"github.com/wenyuncong/full-ai-native-development/kernel/gateway"
-	"github.com/wenyuncong/full-ai-native-development/kernel/workflow"
-	"github.com/wenyuncong/full-ai-native-development/policy"
+	"github.com/ai-development-kernel/ai-development-kernel/audit"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/gateway"
+	"github.com/ai-development-kernel/ai-development-kernel/kernel/workflow"
+	"github.com/ai-development-kernel/ai-development-kernel/policy"
 )
 
 type echoTarget struct{}

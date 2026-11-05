@@ -1,0 +1,42 @@
+{
+  "version": "0.1.0",
+  "adapterId": "third-party-agent-http-reference",
+  "runtime": {
+    "owner": "Adopter-selected runtime",
+    "name": "Third-party agent runtime",
+    "version": "adapter-defined"
+  },
+  "modes": ["third-party"],
+  "protocol": {
+    "taskContext": "POST /v1/tasks/context",
+    "capabilityDiscovery": "GET /v1/hosts and Project Map capability references",
+    "orchestration": "Runtime submits only declared Host commands or a declared workflow",
+    "evidence": "GET /v1/audit/{executionId}"
+  },
+  "operations": [
+    {
+      "id": "task-context-read",
+      "method": "read",
+      "entry": "POST /v1/tasks/context"
+    },
+    {
+      "id": "capability-observe",
+      "method": "observe",
+      "entry": "GET /v1/hosts"
+    },
+    {
+      "id": "governed-command-submit",
+      "method": "submit",
+      "entry": "POST /v1/commands/execute"
+    },
+    {
+      "id": "execution-evidence-observe",
+      "method": "observe",
+      "entry": "GET /v1/audit/{executionId}"
+    }
+  ],
+  "evidence": {
+    "operationId": "execution-evidence-observe",
+    "reference": "kernel://audit/{executionId}"
+  }
+}
