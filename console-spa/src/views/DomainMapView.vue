@@ -63,9 +63,37 @@
         <section class="section-card">
           <div class="card-head">
             <h3>能力面明细</h3>
-            <span class="card-sub">{{ capabilities.length }} 个能力面</span>
+            <span class="card-sub">{{ capabilities.length }} 个能力面 · 筛选后 {{ capTable.total.value }} 条</span>
           </div>
-          <el-table :data="capabilities" stripe>
+          <div class="stat-strip">
+            <div class="stat-item"><span class="stat-num">{{ capTable.summary.value.total }}</span><span class="stat-label">能力面（筛选后）</span></div>
+            <div class="stat-item"><span class="stat-num ok">{{ capTable.summary.value.active }}</span><span class="stat-label">已激活</span></div>
+            <div class="stat-item"><span class="stat-num danger">{{ capTable.summary.value.high }}</span><span class="stat-label">高风险</span></div>
+            <div class="stat-item"><span class="stat-num warn">{{ capTable.summary.value.medium }}</span><span class="stat-label">中风险</span></div>
+          </div>
+          <div class="filter-bar">
+            <el-input
+              v-model="capTable.keyword.value"
+              placeholder="搜索能力 ID / 命令 / 所属领域"
+              clearable
+              @keyup.enter="capTable.search"
+              @clear="capTable.search"
+            />
+            <el-select v-model="capTable.selected.domain" placeholder="所属领域" clearable @change="capTable.search">
+              <el-option v-for="d in domainOptions" :key="d" :label="d" :value="d" />
+            </el-select>
+            <el-select v-model="capTable.selected.risk" placeholder="风险级别" clearable @change="capTable.search">
+              <el-option label="低风险" value="low" />
+              <el-option label="中风险" value="medium" />
+              <el-option label="高风险" value="high" />
+            </el-select>
+            <el-select v-model="capTable.selected.active" placeholder="状态" clearable @change="capTable.search">
+              <el-option label="已激活" value="已激活" />
+              <el-option label="未激活" value="未激活" />
+            </el-select>
+            <el-button type="primary" plain @click="capTable.search">查询</el-button>
+          </div>
+          <el-table :data="capTable.pagedRows.value" stripe>
             <el-table-column label="能力 ID" min-width="160">
               <template #default="{ row }"><code class="mono">{{ row.id }}</code></template>
             </el-table-column>
@@ -86,6 +114,17 @@
               </template>
             </el-table-column>
           </el-table>
+          <div class="pager">
+            <el-pagination
+              :current-page="capTable.page.value"
+              :page-size="capTable.size.value"
+              :total="capTable.total.value"
+              :page-sizes="[10, 20, 50, 100]"
+              layout="total, sizes, prev, pager, next, jumper"
+              @current-change="capTable.handlePageChange"
+              @size-change="capTable.handleSizeChange"
+            />
+          </div>
         </section>
       </template>
     </AsyncPanel>
@@ -95,6 +134,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useAsyncState } from '../composables/useAsyncState'
+import { useClientTable } from '../composables/useClientTable'
 import AsyncPanel from '../components/AsyncPanel.vue'
 import KpiCard from '../components/KpiCard.vue'
 import StatusTag from '../components/StatusTag.vue'
@@ -110,6 +150,33 @@ const capabilities = computed(() => data.value?.capabilities || [])
 const relationships = computed(() => data.value?.relationships || [])
 const hasData = computed(() => domains.value.length || capabilities.value.length)
 const activeCount = computed(() => capabilities.value.filter((c) => c.active).length)
+
+// 能力面明细表：客户端关键字 / 领域 / 风险 / 状态筛选与分页（图谱与 KPI 保留全量）
+const capRows = computed(() => capabilities.value.map((c) => ({
+  ...c,
+  _risk: normalizeRiskLevel(c.riskLevel) || '',
+  _active: c.active ? '已激活' : '未激活'
+})))
+function capSummary(rs) {
+  return {
+    total: rs.length,
+    active: rs.filter((r) => r.active).length,
+    high: rs.filter((r) => r._risk === 'high').length,
+    medium: rs.filter((r) => r._risk === 'medium').length
+  }
+}
+const capTable = useClientTable(capRows, {
+  pageSize: 10,
+  keywordFields: ['id', 'command', 'domainRef'],
+  selectFilters: [
+    { key: 'domain', field: 'domainRef' },
+    { key: 'risk', field: '_risk' },
+    { key: 'active', field: '_active' }
+  ],
+  summaryFn: capSummary
+})
+const domainOptions = computed(() =>
+  [...new Set(capTable.allRows.value.map((r) => r.domainRef).filter(Boolean))].sort())
 
 // 后端能力面数据存在重复/空 ID 时给出透明提示（ECharts graph 要求节点 ID 唯一）
 const dataIssue = computed(() => {

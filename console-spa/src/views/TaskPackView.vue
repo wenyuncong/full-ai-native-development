@@ -49,6 +49,15 @@
       />
     </section>
 
+    <!-- 汇总统计区 -->
+    <div class="stat-strip">
+      <div class="stat-item"><span class="stat-num">{{ packStat.total }}</span><span class="stat-label">任务包总数</span></div>
+      <div class="stat-item"><span class="stat-num info">{{ packStat.templates }}</span><span class="stat-label">标准模板</span></div>
+      <div class="stat-item"><span class="stat-num ok">{{ packStat.deterministic }}</span><span class="stat-label">本页·确定性生成</span></div>
+      <div class="stat-item"><span class="stat-num warn">{{ packStat.manual }}</span><span class="stat-label">本页·人工补全</span></div>
+      <div class="stat-item"><span class="stat-num info">{{ packStat.llm }}</span><span class="stat-label">本页·AI 预览</span></div>
+    </div>
+
     <!-- 任务包列表 -->
     <section class="section-card">
       <div class="card-head">
@@ -117,7 +126,7 @@
 
       <div class="pagination-bar">
         <el-pagination
-          layout="total, sizes, prev, pager, next"
+          layout="total, sizes, prev, pager, next, jumper"
           :total="paged.total.value"
           :page-size="paged.size.value"
           :current-page="paged.page.value"
@@ -407,6 +416,19 @@ const paged = usePagedList(async (params) => {
 function handleSearch() {
   paged.search({ keyword: filters.keyword.trim(), templateId: filters.templateId || '' })
 }
+
+// 汇总：总数来自服务端 total，生成方式分布统计当前页（随筛选 / 翻页变化）
+const packStat = computed(() => {
+  const rows = paged.list.value || []
+  const by = (g) => rows.filter((r) => (r.provenance?.generatedBy || 'manual') === g).length
+  return {
+    total: paged.total.value,
+    templates: templates.value.length,
+    deterministic: by('deterministic'),
+    manual: by('manual'),
+    llm: by('llm-preview')
+  }
+})
 
 const refreshing = ref(false)
 function refresh() {

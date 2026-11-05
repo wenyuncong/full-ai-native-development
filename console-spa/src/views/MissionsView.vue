@@ -1,21 +1,51 @@
 <template>
   <div>
-    <div class="page-head">
-      <div>
+    <!-- 工具栏 -->
+    <div class="toolbar">
+      <div class="toolbar-left">
         <h2>任务管理</h2>
-        <p>Mission 列表与事件流（本地模式治理只读）</p>
+        <span class="brand-sub">Mission 列表与事件流（本地模式治理只读）</span>
       </div>
-      <el-button v-if="canWrite" type="primary" @click="createVisible = true">
-        <el-icon style="margin-right: 6px"><Plus /></el-icon>新建任务
-      </el-button>
-      <el-button :loading="refreshing" @click="refresh">
-        <el-icon style="margin-right: 6px"><Refresh /></el-icon>刷新
-      </el-button>
+      <div style="display: flex; gap: 10px">
+        <el-button :loading="refreshing" @click="refresh">
+          <el-icon style="margin-right: 6px"><Refresh /></el-icon>刷新
+        </el-button>
+        <el-button v-if="canWrite" type="primary" @click="createVisible = true">
+          <el-icon style="margin-right: 6px"><Plus /></el-icon>新建任务
+        </el-button>
+      </div>
     </div>
 
+    <!-- 汇总统计区 -->
+    <div class="stat-strip">
+      <div class="stat-item"><span class="stat-num">{{ table.summary.value.total }}</span><span class="stat-label">任务总数</span></div>
+      <div class="stat-item"><span class="stat-num info">{{ table.summary.value.projects }}</span><span class="stat-label">涉及项目</span></div>
+      <div class="stat-item"><span class="stat-num ok">{{ table.summary.value.done }}</span><span class="stat-label">已完成</span></div>
+      <div class="stat-item"><span class="stat-num warn">{{ table.summary.value.active }}</span><span class="stat-label">进行中</span></div>
+    </div>
+
+    <!-- 条件栏 -->
+    <div class="filter-bar">
+      <el-input
+        v-model="table.keyword.value"
+        placeholder="搜索 Mission ID / 标题 / 项目 / 目标"
+        clearable
+        @keyup.enter="table.search"
+        @clear="table.search"
+      />
+      <el-select v-model="table.selected.status" placeholder="状态" clearable @change="table.search">
+        <el-option v-for="s in statusOptions" :key="s" :label="s" :value="s" />
+      </el-select>
+      <el-select v-model="table.selected.project" placeholder="项目" clearable @change="table.search">
+        <el-option v-for="p in projectOptions" :key="p" :label="p" :value="p" />
+      </el-select>
+      <el-button type="primary" plain @click="table.search">查询</el-button>
+    </div>
+
+    <!-- 数据表格 -->
     <section class="section-card">
       <AsyncPanel :state="state" :error-text="errorText" @retry="refresh">
-        <el-table v-if="list.length" :data="list" stripe style="width: 100%">
+        <el-table :data="table.pagedRows.value" stripe style="width: 100%">
           <el-table-column label="Mission ID" width="160">
             <template #default="{ row }"><code class="mono">{{ row.missionId }}</code></template>
           </el-table-column>
@@ -38,9 +68,17 @@
           </el-table-column>
         </el-table>
 
-        <div v-if="!loading && !list.length && !error" class="state-box">
-          <el-icon :size="36" color="#cbd5e1"><Box /></el-icon>
-          <span>暂无数据</span>
+        <!-- 分页 -->
+        <div class="pager">
+          <el-pagination
+            :current-page="table.page.value"
+            :page-size="table.size.value"
+            :total="table.total.value"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            @current-change="table.handlePageChange"
+            @size-change="table.handleSizeChange"
+          />
         </div>
       </AsyncPanel>
     </section>
@@ -109,6 +147,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '../stores/auth'
 import { useAsyncState } from '../composables/useAsyncState'
+import { useClientTable } from '../composables/useClientTable'
 import AsyncPanel from '../components/AsyncPanel.vue'
 import StatusTag from '../components/StatusTag.vue'
 import { formatTime } from '../utils/format'
@@ -126,6 +165,33 @@ const { state, data, error, retry, load } = useAsyncState(async () => {
 const list = computed(() => data.value?.list || [])
 const loading = computed(() => state.value === 'loading')
 const errorText = computed(() => error.value?.message || '加载失败')
+
+function summarize(rows) {
+  const status = (rows || []).map((r) => String(r.status || '').toLowerCase())
+  const isDone = (s) => /complete|done|closed|success/.test(s)
+  const isActive = (s) => /active|running|in_progress|pending|open/.test(s)
+  return {
+    total: rows.length,
+    projects: new Set((rows || []).map((r) => r.projectId).filter(Boolean)).size,
+    done: status.filter(isDone).length,
+    active: status.filter(isActive).length
+  }
+}
+
+const table = useClientTable(list, {
+  pageSize: 20,
+  keywordFields: ['missionId', 'title', 'projectId', 'goal'],
+  selectFilters: [
+    { key: 'status', field: 'status' },
+    { key: 'project', field: 'projectId' }
+  ],
+  summaryFn: summarize
+})
+
+const statusOptions = computed(() =>
+  [...new Set(table.allRows.value.map((r) => r.status).filter(Boolean))].sort())
+const projectOptions = computed(() =>
+  [...new Set(table.allRows.value.map((r) => r.projectId).filter(Boolean))].sort())
 
 function refresh() {
   refreshing.value = true

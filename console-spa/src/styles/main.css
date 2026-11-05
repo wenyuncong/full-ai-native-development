@@ -549,6 +549,72 @@ body {
   flex: 1;
 }
 
+/* ============================================================================
+   企业列表骨架：工具栏 / 汇总条 / 分页（全局复用，避免各页重复定义）
+   ============================================================================ */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.toolbar .toolbar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.toolbar h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--slate-900);
+}
+
+.stat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.stat-item {
+  flex: 1 1 140px;
+  background: #fff;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  box-shadow: var(--shadow-card);
+}
+
+.stat-num {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--slate-900);
+}
+
+.stat-num.ok { color: var(--brand-600); }
+.stat-num.warn { color: var(--warn); }
+.stat-num.danger { color: var(--danger); }
+.stat-num.info { color: var(--info); }
+
+.stat-label {
+  font-size: 12px;
+  color: var(--slate-500);
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 0 4px;
+}
+
 /* 表格 */
 .table-wrap {
   position: relative;

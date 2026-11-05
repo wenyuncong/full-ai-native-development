@@ -383,11 +383,12 @@ func newServer() (*http.Server, error) {
 		// commercialInitFromEnvironment handles both "saas" mode (saas build
 		// wires the real service; OSS build returns an error) and every
 		// other mode (returns nil authenticator, then fall through).
-		commercial, authn, bootstrapped, cerr := commercialInitFromEnvironment(authMode)
+		commercialCtx, authn, bootstrapped, cerr := commercialInitFromEnvironment(authMode)
 		if cerr != nil {
 			return nil, cerr
 		}
-		if commercial != nil {
+		if commercialCtx != nil {
+			commercial = commercialCtx
 			authenticator = authn
 			platformBootstrapped = bootstrapped
 		} else {

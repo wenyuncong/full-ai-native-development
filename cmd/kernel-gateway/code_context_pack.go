@@ -36,7 +36,7 @@ type codeContextRepository struct {
 	Branch               string   `json:"branch,omitempty"`
 	Commit               string   `json:"commit,omitempty"`
 	Dirty                bool     `json:"dirty"`
-	CandidateChangeFiles []string `json:"candidateChangeFiles,omitempty"`
+	CandidateChangeFiles []string `json:"candidateChangeFiles"`
 	Failure              string   `json:"failure,omitempty"`
 }
 
