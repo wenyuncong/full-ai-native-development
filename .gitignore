@@ -29,6 +29,13 @@ evidence/p0/shard-wp04/.chrome-profile/
 evidence/p0/shard-wp04/run/
 *.tgz
 *.tar.gz
+# Product build (v0.8.1): extensionless cross-compiled binaries, the assembled
+# staging bundle and the embedded gate demo git repo are machine-local scratch.
+# Governed source under packaging/gate/ and the text evidence are committed.
+evidence/p0/product/linux/kernel-gateway-linux-amd64
+evidence/p0/product/linux/kernel-linux-amd64
+evidence/p0/product/linux/_bundle/
+evidence/p0/product/gate-demo/repo/
 
 # ============================================================================
 # Open Core boundary: commercial layer (saas/, auth/saas.go,

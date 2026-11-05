@@ -1,0 +1,31 @@
+# Azure Pipelines: kernel audit gate job. Copy into azure-pipelines.yml.
+# The gate job must run before build/release; a failed gate blocks the stage.
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  AI_KERNEL_GATEWAY_URL: $(AI_KERNEL_GATEWAY_URL)
+
+jobs:
+  - job: KernelGate
+    displayName: "Prove kernel audit chain valid"
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - bash: |
+          chmod +x packaging/gate/gate-check.sh
+          packaging/gate/gate-check.sh
+        displayName: kernel audit gate
+
+  - job: Build
+    displayName: "Build (only after gate)"
+    dependsOn: KernelGate
+    condition: succeeded()
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - bash: echo "build proceeds only after audit gate passes"

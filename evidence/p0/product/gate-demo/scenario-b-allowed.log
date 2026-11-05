@@ -1,0 +1,5 @@
+kernel-gate[pre-commit]: audit chain valid against http://127.0.0.1:8088
+kernel-gate[commit-msg]: audit chain valid against http://127.0.0.1:8088
+[main (root-commit) 7dc020c] scenario B: audit chain valid, allow commit
+ 1 file changed, 1 insertion(+)
+ create mode 100644 README.md

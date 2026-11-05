@@ -1,0 +1,57 @@
+START 2026-11-05T20:23:41.4109970+08:00
+
+> console-spa@1.0.0 build
+> vite build
+
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 2211 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                                       [39m[1m[2m    0.69 kB[22m[1m[22m[2m │ gzip:   0.48 kB[22m
+[2mdist/[22m[35massets/TaskPackView-BwD3VqQn.css                 [39m[1m[2m    0.07 kB[22m[1m[22m[2m │ gzip:   0.09 kB[22m
+[2mdist/[22m[35massets/PlatformDashboard-DSX42DSr.css            [39m[1m[2m    0.36 kB[22m[1m[22m[2m │ gzip:   0.18 kB[22m
+[2mdist/[22m[35massets/PlatformLoginView-By38kv76.css            [39m[1m[2m    0.68 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+[2mdist/[22m[35massets/PlatformAuditView-B9INhIWd.css            [39m[1m[2m    0.72 kB[22m[1m[22m[2m │ gzip:   0.33 kB[22m
+[2mdist/[22m[35massets/PlatformPaymentsView-C_koI4NS.css         [39m[1m[2m    0.77 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
+[2mdist/[22m[35massets/PlatformTenantsView-FLqCFyZ-.css          [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:   0.39 kB[22m
+[2mdist/[22m[35massets/ScorecardsView-B9VSmwgu.css               [39m[1m[2m    1.31 kB[22m[1m[22m[2m │ gzip:   0.50 kB[22m
+[2mdist/[22m[35massets/PlatformPlansView-BXHDZYO4.css            [39m[1m[2m    1.84 kB[22m[1m[22m[2m │ gzip:   0.63 kB[22m
+[2mdist/[22m[35massets/index-BEqMSuFr.css                        [39m[1m[2m  371.21 kB[22m[1m[22m[2m │ gzip:  50.63 kB[22m
+[2mdist/[22m[36massets/hlp-plugin-vue_export-helper-DlAUqK2U.js  [39m[1m[2m    0.09 kB[22m[1m[22m[2m │ gzip:   0.10 kB[22m
+[2mdist/[22m[36massets/StatusTag-3X-OTOyX.js                     [39m[1m[2m    0.56 kB[22m[1m[22m[2m │ gzip:   0.37 kB[22m
+[2mdist/[22m[36massets/KpiCard-BM6hjfz3.js                       [39m[1m[2m    0.70 kB[22m[1m[22m[2m │ gzip:   0.43 kB[22m
+[2mdist/[22m[36massets/format-xLMz6Dbm.js                        [39m[1m[2m    1.14 kB[22m[1m[22m[2m │ gzip:   0.74 kB[22m
+[2mdist/[22m[36massets/useClientTable-BA4DVmNU.js                [39m[1m[2m    1.17 kB[22m[1m[22m[2m │ gzip:   0.65 kB[22m
+[2mdist/[22m[36massets/useAsyncState-DkYr2QEH.js                 [39m[1m[2m    1.33 kB[22m[1m[22m[2m │ gzip:   0.63 kB[22m
+[2mdist/[22m[36massets/AsyncPanel-Brba5Wap.js                    [39m[1m[2m    1.33 kB[22m[1m[22m[2m │ gzip:   0.78 kB[22m
+[2mdist/[22m[36massets/PlatformLoginView-DZ4_VsWq.js             [39m[1m[2m    2.25 kB[22m[1m[22m[2m │ gzip:   1.32 kB[22m
+[2mdist/[22m[36massets/PlatformPlansView-CkbNIijZ.js             [39m[1m[2m    2.29 kB[22m[1m[22m[2m │ gzip:   1.46 kB[22m
+[2mdist/[22m[36massets/PlatformLayout-CQDEuONQ.js                [39m[1m[2m    2.90 kB[22m[1m[22m[2m │ gzip:   1.49 kB[22m
+[2mdist/[22m[36massets/platform-qFPj7QeU.js                      [39m[1m[2m    3.54 kB[22m[1m[22m[2m │ gzip:   1.90 kB[22m
+[2mdist/[22m[36massets/PlatformDashboard-Djdqk5xI.js             [39m[1m[2m    3.60 kB[22m[1m[22m[2m │ gzip:   1.96 kB[22m
+[2mdist/[22m[36massets/TenantsView-ejWgfOXW.js                   [39m[1m[2m    3.73 kB[22m[1m[22m[2m │ gzip:   1.51 kB[22m
+[2mdist/[22m[36massets/HostsView-Dze8XWDh.js                     [39m[1m[2m    4.63 kB[22m[1m[22m[2m │ gzip:   2.29 kB[22m
+[2mdist/[22m[36massets/index-DXu64ck0.js                         [39m[1m[2m    4.79 kB[22m[1m[22m[2m │ gzip:   2.06 kB[22m
+[2mdist/[22m[36massets/PlatformPaymentsView-iDwoIXIL.js          [39m[1m[2m    5.01 kB[22m[1m[22m[2m │ gzip:   2.14 kB[22m
+[2mdist/[22m[36massets/PlatformAuditView-vj7np6vg.js             [39m[1m[2m    5.06 kB[22m[1m[22m[2m │ gzip:   2.29 kB[22m
+[2mdist/[22m[36massets/LoginView-DMptYV5r.js                     [39m[1m[2m    5.15 kB[22m[1m[22m[2m │ gzip:   2.26 kB[22m
+[2mdist/[22m[36massets/AssetsView-DkPH3jGZ.js                    [39m[1m[2m    5.52 kB[22m[1m[22m[2m │ gzip:   2.36 kB[22m
+[2mdist/[22m[36massets/SubscriptionView-DBu4GLuW.js              [39m[1m[2m    5.87 kB[22m[1m[22m[2m │ gzip:   2.65 kB[22m
+[2mdist/[22m[36massets/AppLayout-BtTMhhi5.js                     [39m[1m[2m    6.08 kB[22m[1m[22m[2m │ gzip:   2.92 kB[22m
+[2mdist/[22m[36massets/BillingView-YBJ2h3nE.js                   [39m[1m[2m    6.37 kB[22m[1m[22m[2m │ gzip:   2.76 kB[22m
+[2mdist/[22m[36massets/QuotaView-B8gmOvRt.js                     [39m[1m[2m    6.59 kB[22m[1m[22m[2m │ gzip:   2.74 kB[22m
+[2mdist/[22m[36massets/AuditView-Q61cGceK.js                     [39m[1m[2m    6.72 kB[22m[1m[22m[2m │ gzip:   2.88 kB[22m
+[2mdist/[22m[36massets/DashboardView-DLjbSbjJ.js                 [39m[1m[2m    6.73 kB[22m[1m[22m[2m │ gzip:   2.92 kB[22m
+[2mdist/[22m[36massets/ApprovalsView-CRrxLgBR.js                 [39m[1m[2m    7.01 kB[22m[1m[22m[2m │ gzip:   2.89 kB[22m
+[2mdist/[22m[36massets/ScorecardsView-pH83L8VV.js                [39m[1m[2m    7.68 kB[22m[1m[22m[2m │ gzip:   3.54 kB[22m
+[2mdist/[22m[36massets/UsersView-DA551XAX.js                     [39m[1m[2m    8.57 kB[22m[1m[22m[2m │ gzip:   3.13 kB[22m
+[2mdist/[22m[36massets/DomainMapView-JbdaEHfj.js                 [39m[1m[2m    8.90 kB[22m[1m[22m[2m │ gzip:   3.82 kB[22m
+[2mdist/[22m[36massets/SchedulerView-hCn0k767.js                 [39m[1m[2m    9.66 kB[22m[1m[22m[2m │ gzip:   3.18 kB[22m
+[2mdist/[22m[36massets/MissionsView-Do7LMuxd.js                  [39m[1m[2m   10.19 kB[22m[1m[22m[2m │ gzip:   3.81 kB[22m
+[2mdist/[22m[36massets/PlatformTenantsView-CngLeM3G.js           [39m[1m[2m   13.72 kB[22m[1m[22m[2m │ gzip:   5.02 kB[22m
+[2mdist/[22m[36massets/TaskPackView-BpOildUl.js                  [39m[1m[2m   22.11 kB[22m[1m[22m[2m │ gzip:   7.08 kB[22m
+[2mdist/[22m[36massets/EChart-Dqa8BMQc.js                        [39m[1m[2m1,035.49 kB[22m[1m[22m[2m │ gzip: 343.72 kB[22m
+[2mdist/[22m[36massets/index-oZEXENpI.js                         [39m[1m[2m1,195.15 kB[22m[1m[22m[2m │ gzip: 385.36 kB[22m
+[32m✓ built in 7.17s[39m
+EXIT=0 2026-11-05T20:23:49.4028348+08:00

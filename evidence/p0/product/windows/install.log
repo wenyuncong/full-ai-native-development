@@ -1,0 +1,8 @@
+Install dir : E:\全ai开发通用架构\ai-development-kernel\evidence\p0\product\windows\install-demo
+Data dir    : E:\全ai开发通用架构\ai-development-kernel\evidence\p0\product\windows\data-demo
+Listen      : 127.0.0.1 : 18090
+Service     : AIKernelGateway
+Binary copied: E:\全ai开发通用架构\ai-development-kernel\evidence\p0\product\windows\install-demo\kernel-gateway.exe
+Launcher written: E:\全ai开发通用架构\ai-development-kernel\evidence\p0\product\windows\install-demo\Start-KernelGateway.ps1
+INSTALL COMPLETE.
+{"installDir":"E:\\全ai开发通用架构\\ai-development-kernel\\evidence\\p0\\product\\windows\\install-demo","dataDir":"E:\\全ai开发通用架构\\ai-development-kernel\\evidence\\p0\\product\\windows\\data-demo","listen":"127.0.0.1:18090","healthz":"http://127.0.0.1:18090/healthz","console":"http://127.0.0.1:18090/","service":"AIKernelGateway","serviceMode":"none"}

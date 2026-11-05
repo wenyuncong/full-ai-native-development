@@ -1,0 +1,1 @@
+kernel-gate[pre-commit]: gateway unreachable at http://127.0.0.1:59999 (no /healthz); start kernel-gateway or set AI_KERNEL_GATEWAY_URL

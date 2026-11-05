@@ -1,0 +1,12 @@
+2026/11/05 20:29:50 kernel: current working directory "E:\\全ai开发通用架构\\ai-development-kernel\\evidence\\p0\\product\\livefire" differs from executable-located kernel root "E:\\全ai开发通用架构\\ai-development-kernel\\evidence\\p0\\product\\bin"; resolving relative data/examples paths against the kernel root
+2026/11/05 20:29:50 AI-OS runtime readiness bridge enabled
+2026/11/05 20:29:50 AI-OS safe-action bridge disabled: AI_KERNEL_AIOS_BASE_URL and AI_KERNEL_AIOS_BRIDGE_TOKEN must both be set for aios.agent.run.safe
+2026/11/05 20:29:50 console-spa: AI_KERNEL_UI=spa, serving embedded SPA at / and /console-spa/ (legacy console remains at /console/)
+2026/11/05 20:29:50 AI Development Kernel gateway listening on http://127.0.0.1127.0.0.1:8088
+2026/11/05 20:30:35 review challenge ch-11ab7a7a63955e72f5a8e1ea1a5b960b issued; AI_KERNEL_REVIEW_WEBHOOK_URL unset, external push skipped
+2026/11/05 20:30:35 review challenge ch-ad869ba767cd3aa7ff973326545fddd3 issued; AI_KERNEL_REVIEW_WEBHOOK_URL unset, external push skipped
+2026/11/05 20:30:35 review challenge ch-7f2aceafefeb02455bc40e6cb7524039 issued; AI_KERNEL_REVIEW_WEBHOOK_URL unset, external push skipped
+2026/11/05 20:30:35 review challenge ch-594ed95c4e95de7a23551f4424652044 issued; AI_KERNEL_REVIEW_WEBHOOK_URL unset, external push skipped
+2026/11/05 20:30:35 review challenge ch-13995fe495dc43c6fbc94fd3f2421a1e issued; AI_KERNEL_REVIEW_WEBHOOK_URL unset, external push skipped
+2026/11/05 20:30:35 review challenge ch-d81497d92d0d6aca820f3ebfa774d366 issued; AI_KERNEL_REVIEW_WEBHOOK_URL unset, external push skipped
+2026/11/05 20:30:35 review challenge ch-f1c2e3ca26191a447adcdff94d6ce7e8 issued; AI_KERNEL_REVIEW_WEBHOOK_URL unset, external push skipped

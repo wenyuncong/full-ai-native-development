@@ -1,0 +1,22 @@
+# GitHub Actions: kernel audit gate runs on every push / pull_request.
+# Fails the pipeline unless the kernel gateway audit chain is valid.
+# Place at: .github/workflows/kernel-gate.yml
+name: kernel-gate
+
+on:
+  push:
+  pull_request:
+  merge_group:
+
+jobs:
+  audit-gate:
+    runs-on: ubuntu-latest
+    env:
+      AI_KERNEL_GATEWAY_URL: ${{ secrets.AI_KERNEL_GATEWAY_URL }}
+      AI_KERNEL_BEARER_TOKEN: ${{ secrets.AI_KERNEL_BEARER_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prove kernel audit chain is valid
+        run: |
+          chmod +x packaging/gate/gate-check.sh
+          packaging/gate/gate-check.sh
