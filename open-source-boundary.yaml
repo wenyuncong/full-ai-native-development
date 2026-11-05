@@ -128,15 +128,20 @@ open:
 always_exclude:
   - .gocache/
   - .gopath/
+  - .runtime/
   - node_modules/
   - dist/
   - bin/
   - data/
+  - temp/
+  - __pycache__/
   - "*.exe"
   - "*.dll"
+  - "*.pyc"
   - "*.db"
   - "*.db-wal"
   - "*.db-shm"
+  - config/sources.local.json
   - evidence/federation/
   - evidence/runtime/
-  - temp/
+  - evidence/benchmark/
