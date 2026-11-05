@@ -158,14 +158,28 @@ foreach ($p in $always) {
       $excludeDirsLeaf += $p
     }
   } else {
-    # Path with separators (evidence/federation/) -> absolute path.
-    $dir = Join-Path $Source ($p.TrimEnd('/'))
-    if (Test-Path -LiteralPath $dir) { $excludeDirsAbs += (Resolve-Path -LiteralPath $dir).Path }
+    # Path with separators (e.g. config/sources.local.json, evidence/federation/)
+    # -> absolute path; route to /XD or /XF according to the real object type.
+    $resolved = Join-Path $Source ($p.TrimEnd('/'))
+    if (Test-Path -LiteralPath $resolved) {
+      $full = (Resolve-Path -LiteralPath $resolved).Path
+      if (Test-Path -LiteralPath $full -PathType Container) {
+        $excludeDirsAbs += $full
+      } else {
+        $excludeFiles += $full
+      }
+    }
   }
 }
 
 # Deduplicate leaf names.
 $excludeDirsLeaf = $excludeDirsLeaf | Select-Object -Unique
+
+# VCS metadata must never be exported. A linked worktree exposes `.git` as a
+# FILE (gitfile pointing at the private worktree path), while a normal checkout
+# has a `.git` directory; exclude both forms so no internal pointer leaks.
+$excludeDirsLeaf += '.git'
+$excludeFiles += '.git'
 
 Write-Host ""
 Write-Host "Robocopy exclusions:"
@@ -259,6 +273,17 @@ foreach ($pat in $privateChunkPatterns) {
 $routesCommercial = Join-Path $Destination 'console-spa\src\router\routes.commercial.js'
 if (Test-Path -LiteralPath $routesCommercial) {
   $errors += "LEAK: proprietary routes.commercial.js present in OSS snapshot"
+}
+
+# 6) No VCS metadata (worktree gitfile or nested .git directory) may survive.
+$gitMeta = Join-Path $Destination '.git'
+if (Test-Path -LiteralPath $gitMeta) {
+  $errors += "LEAK: .git metadata present in OSS snapshot (worktree gitfile or nested repo)"
+}
+$nestedGit = Get-ChildItem -LiteralPath $Destination -Recurse -Force -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -eq '.git' -and $_.FullName -ne $gitMeta }
+foreach ($n in $nestedGit) {
+  $errors += "LEAK: nested .git present: $($n.FullName.Substring($Destination.Length+1))"
 }
 
 if ($errors.Count -gt 0) {
