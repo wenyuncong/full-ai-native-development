@@ -16,7 +16,7 @@
           <KpiCard label="领域" :value="domains.length" icon="OfficeBuilding" tone="teal" />
           <KpiCard label="能力面" :value="capabilities.length" icon="Cpu" tone="cyan" />
           <KpiCard label="已激活能力" :value="activeCount" icon="CircleCheck" tone="green" />
-          <KpiCard label="关系" :value="relationships.length" icon="Share" tone="slate" />
+          <KpiCard label="跨域关系" :value="relationships.length" icon="Share" tone="slate" />
         </div>
 
         <el-alert
@@ -44,7 +44,7 @@
               <span class="card-sub">{{ domains.length }} 个领域</span>
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto">
-              <div v-for="domain in domains" :key="domain.id" class="section-card compact" style="margin-bottom: 0">
+              <div v-for="domain in domainCards" :key="domain.id" class="section-card compact" style="margin-bottom: 0">
                 <div class="card-head" style="margin-bottom: 6px">
                   <h3><code class="mono">{{ domain.id }}</code> · {{ domain.name }}</h3>
                   <span class="card-sub">{{ (domain.capabilityRefs || []).length }} 能力</span>
@@ -150,6 +150,13 @@ const capabilities = computed(() => data.value?.capabilities || [])
 const relationships = computed(() => data.value?.relationships || [])
 const hasData = computed(() => domains.value.length || capabilities.value.length)
 const activeCount = computed(() => capabilities.value.filter((c) => c.active).length)
+const domainCards = computed(() => domains.value.map((domain) => ({
+  ...domain,
+  capabilityRefs: capabilities.value
+    .filter((capability) => capability.domainRef === domain.id)
+    .map((capability) => capability.id)
+    .filter(Boolean)
+})))
 
 // 能力面明细表：客户端关键字 / 领域 / 风险 / 状态筛选与分页（图谱与 KPI 保留全量）
 const capRows = computed(() => capabilities.value.map((c) => ({
@@ -267,13 +274,18 @@ const graphOption = computed(() => {
       categories,
       roam: true,
       draggable: true,
-      force: { repulsion: 180, edgeLength: [60, 120], gravity: 0.1 },
-      label: { show: true, position: 'right' },
+      force: { repulsion: 420, edgeLength: [110, 190], gravity: 0.08 },
+      label: { show: true, position: 'right', formatter: ({ name }) => truncateLabel(name) },
       lineStyle: { color: '#cbd5e1', width: 1.5, curveness: 0.12 },
       emphasis: { focus: 'adjacency', lineStyle: { width: 3 } }
     }]
   }
 })
+
+function truncateLabel(value, max = 14) {
+  const text = String(value || '')
+  return text.length > max ? `${text.slice(0, max)}…` : text
+}
 
 function relTypeLabel(type) {
   return { depends: '依赖', feeds: '供给', owns: '归属' }[type] || type || ''

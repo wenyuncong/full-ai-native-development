@@ -58,7 +58,6 @@
               <el-tag :type="statusTag(row.status)">{{ statusLabel(row.status) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="用户数" width="90" prop="userCount" />
           <el-table-column label="创建时间" width="170">
             <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
           </el-table-column>

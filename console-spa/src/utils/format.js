@@ -44,6 +44,8 @@ export const STATUS_LABELS = {
   past_due: '逾期',
   pending: '待处理',
   confirmed: '已确认',
+  accepted: '已接受',
+  succeeded: '已成功',
   failed: '失败',
   refunded: '已退款'
 }
@@ -74,7 +76,7 @@ export function chainSummary(chain) {
 /** 状态→Element Plus tag 类型 */
 export function tagType(value) {
   const v = String(value || '').toLowerCase()
-  if (['ok', 'active', 'confirmed', 'approved', 'approved', 'done', 'completed', 'success', 'valid', 'true'].includes(v)) return 'success'
+  if (['ok', 'active', 'confirmed', 'approved', 'accepted', 'done', 'completed', 'succeeded', 'success', 'valid', 'true'].includes(v)) return 'success'
   if (['pending', 'scheduled', 'queued', 'running', 'started', 'awaiting', 'processing'].includes(v)) return 'warning'
   if (['failed', 'rejected', 'denied', 'error', 'suspended', 'past_due', 'canceled', 'invalid', 'false'].includes(v)) return 'danger'
   if (['info', 'legacy', 'unknown'].includes(v)) return 'info'

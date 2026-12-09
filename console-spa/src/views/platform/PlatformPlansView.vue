@@ -11,6 +11,7 @@
       </el-button>
     </div>
 
+    <AsyncPanel :state="state" :errorText="error?.message" @retry="retry">
     <el-alert
       type="info"
       :closable="false"
@@ -48,20 +49,35 @@
     </div>
 
     <p class="hint">注：本页套餐为后端预置数据（free / standard / pro），不通过前端写入；租户套餐调整在租户治理中按租户单独设置，每次调整均落平台审计。</p>
+    </AsyncPanel>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
-import { PRESET_PLANS } from '../../api/platform'
+import { useAsyncState } from '../../composables/useAsyncState'
+import AsyncPanel from '../../components/AsyncPanel.vue'
+import { saasPlans } from '../../api'
 
-const plans = PRESET_PLANS
-const totalMonthlyPrice = computed(() => plans.reduce((sum, p) => sum + p.price / 100, 0))
+const { state, data, error, retry } = useAsyncState(async () => {
+  const raw = await saasPlans()
+  return raw?.items || []
+}, { immediate: true })
+
+const plans = computed(() => (data.value || []).map((plan) => ({
+  ...plan,
+  desc: `${plan.name}预置套餐，能力、价格与配额均来自后端目录。`,
+  highlights: plan.features || [],
+  quotas: Object.fromEntries((plan.quotas || []).map((quota) => [
+    quota.resource,
+    `${quota.limit === 0 ? '不限' : quota.limit} / ${quota.period}`
+  ]))
+})))
+const totalMonthlyPrice = computed(() => plans.value.reduce((sum, plan) => sum + plan.price / 100, 0))
 
 function reload() {
-  // 只读静态展示：刷新仅触发重渲染（无远端状态）
-  window.location.reload()
+  retry()
 }
 </script>
 

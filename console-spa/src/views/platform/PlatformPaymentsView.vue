@@ -24,7 +24,7 @@
     <div class="filter-bar">
       <el-input v-model="filter.keyword" placeholder="搜索流水号 / 租户" clearable style="width: 240px" @keyup.enter="doSearch" @clear="doSearch" />
       <el-select v-model="filter.status" placeholder="支付状态" clearable style="width: 140px" @change="doSearch">
-        <el-option label="成功" value="success" />
+        <el-option label="成功" value="paid" />
         <el-option label="待支付" value="pending" />
         <el-option label="失败" value="failed" />
         <el-option label="已退款" value="refunded" />
@@ -43,8 +43,8 @@
           <el-table-column label="租户" min-width="160">
             <template #default="{ row }">{{ row.tenantName || row.tenantId || '-' }}</template>
           </el-table-column>
-          <el-table-column label="套餐" width="110">
-            <template #default="{ row }"><StatusTag :value="row.plan || row.planCode || '-'" /></template>
+          <el-table-column label="支付说明" min-width="160">
+            <template #default="{ row }">{{ row.description || '-' }}</template>
           </el-table-column>
           <el-table-column label="金额" width="130">
             <template #default="{ row }">{{ formatFen(row.amount) }}</template>
@@ -79,7 +79,6 @@
 import { ref, reactive, computed } from 'vue'
 import { usePagedList } from '../../composables/useAsyncState'
 import AsyncPanel from '../../components/AsyncPanel.vue'
-import StatusTag from '../../components/StatusTag.vue'
 import { formatTime } from '../../utils/format'
 import { platformPayments } from '../../api/platform'
 import { normalizePlatformList } from '../../api/platformClient'
@@ -108,11 +107,11 @@ const summary = computed(() => {
   const list = paged.list.value || []
   let amount = 0
   for (const r of list) {
-    if (r.status === 'success') amount += Number(r.amount || 0)
+    if (r.status === 'success' || r.status === 'paid') amount += Number(r.amount || 0)
   }
   return {
     total: paged.total.value,
-    success: list.filter((r) => r.status === 'success').length,
+    success: list.filter((r) => r.status === 'success' || r.status === 'paid').length,
     pending: list.filter((r) => r.status === 'pending').length,
     failed: list.filter((r) => r.status === 'failed').length,
     amount: (amount / 100).toFixed(2)
@@ -129,10 +128,10 @@ function formatFen(fen) {
   return `¥${(n / 100).toFixed(2)}`
 }
 function payLabel(s) {
-  return { success: '成功', pending: '待支付', failed: '失败', refunded: '已退款' }[s] || s || '-'
+  return { success: '成功', paid: '成功', pending: '待支付', failed: '失败', refunded: '已退款' }[s] || s || '-'
 }
 function payTag(s) {
-  return { success: 'success', pending: 'warning', failed: 'danger', refunded: 'info' }[s] || 'info'
+  return { success: 'success', paid: 'success', pending: 'warning', failed: 'danger', refunded: 'info' }[s] || 'info'
 }
 </script>
 

@@ -138,7 +138,7 @@ const reviewRows = computed(() => (data.value || []).map((r) => ({
 function classifyStatus(s) {
   const t = String(s || '').toLowerCase()
   if (t.includes('pending') || t.includes('awaiting')) return 'pending'
-  if (t.includes('approve') || t.includes('pass') || t.includes('allowed')) return 'approved'
+  if (t.includes('approve') || t.includes('accept') || t.includes('pass') || t.includes('allowed')) return 'approved'
   if (t.includes('reject') || t.includes('deny') || t.includes('blocked')) return 'rejected'
   return 'other'
 }
@@ -171,7 +171,7 @@ function computeSummary(items) {
   items.forEach((r) => {
     const s = String(r.status || r.decision || '').toLowerCase()
     if (s.includes('pending') || s.includes('awaiting')) summary.pending++
-    else if (s.includes('approve') || s.includes('pass') || s.includes('allowed')) summary.approved++
+    else if (s.includes('approve') || s.includes('accept') || s.includes('pass') || s.includes('allowed')) summary.approved++
     else if (s.includes('reject') || s.includes('deny') || s.includes('blocked')) summary.rejected++
   })
 }

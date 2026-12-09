@@ -229,7 +229,7 @@ function computeSummary() {
   summary.taskRuns = runs.value.length
   summary.pending = runs.value.filter((r) => /pending|scheduled/.test(String(r.status || '').toLowerCase())).length
   summary.running = runs.value.filter((r) => /running|started|in_progress/.test(String(r.status || '').toLowerCase())).length
-  summary.done = runs.value.filter((r) => /done|completed|finished|success/.test(String(r.status || '').toLowerCase())).length
+  summary.done = runs.value.filter((r) => /done|completed|finished|success|succeeded/.test(String(r.status || '').toLowerCase())).length
 }
 
 function handleMissionChange() {
@@ -263,7 +263,7 @@ function runBucket(status) {
   const s = String(status || '').toLowerCase()
   if (/pending|scheduled/.test(s)) return 'pending'
   if (/running|started|in_progress/.test(s)) return 'running'
-  if (/done|completed|finished|success/.test(s)) return 'done'
+  if (/done|completed|finished|success|succeeded/.test(s)) return 'done'
   return 'other'
 }
 const runRows = computed(() => runs.value || [])

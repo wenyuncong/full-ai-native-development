@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h2>审计链</h2>
-        <p>防篡改审计链记录，含 valid 标记与链校验汇总</p>
+        <p>防篡改审计链记录，含链序号、链哈希与完整性校验汇总</p>
       </div>
       <el-button :loading="refreshing" @click="refreshAll">
         <el-icon style="margin-right: 6px"><Refresh /></el-icon>刷新
@@ -40,13 +40,13 @@
       <div class="filter-bar">
         <el-input
           v-model="table.keyword.value"
-          placeholder="搜索时间 / 命令 / 操作者 / 决策"
+          placeholder="搜索时间 / 命令 / 执行 ID / 决策"
           clearable
           @keyup.enter="table.search"
           @clear="table.search"
         />
-        <el-select v-model="table.selected.risk" placeholder="风险级别" clearable @change="table.search">
-          <el-option v-for="r in riskOptions" :key="r" :label="r" :value="r" />
+        <el-select v-model="table.selected.role" placeholder="所需角色" clearable @change="table.search">
+          <el-option v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </el-select>
         <el-button type="primary" plain @click="table.search">查询</el-button>
       </div>
@@ -60,11 +60,11 @@
               <code class="mono">{{ row.command || row.evidence?.command || '-' }}</code>
             </template>
           </el-table-column>
-          <el-table-column label="风险级别" width="100" align="center">
-            <template #default="{ row }"><StatusTag :value="row.riskLevel || row.evidence?.riskLevel || 'info'" :label="row.riskLevel || row.evidence?.riskLevel || '-'" /></template>
+          <el-table-column label="所需角色" width="140" align="center">
+            <template #default="{ row }">{{ (row.requiredRoles || []).join('、') || '-' }}</template>
           </el-table-column>
-          <el-table-column label="操作者" width="140">
-            <template #default="{ row }">{{ row.actor || row.evidence?.actor || '-' }}</template>
+          <el-table-column label="执行 ID" min-width="210">
+            <template #default="{ row }"><code class="mono">{{ row.executionId || row.evidence?.executionId || '-' }}</code></template>
           </el-table-column>
           <el-table-column label="决策" width="100" align="center">
             <template #default="{ row }">
@@ -73,12 +73,8 @@
                 :label="row.decision ?? (row.evidence?.policyDecision?.allowed !== undefined ? (row.evidence.policyDecision.allowed ? '已放行' : '已拒绝') : '-')" />
             </template>
           </el-table-column>
-          <el-table-column label="valid" width="88" align="center">
-            <template #default="{ row }">
-              <StatusTag
-                :value="row.valid !== undefined ? (row.valid ? 'ok' : 'error') : 'info'"
-                :label="row.valid !== undefined ? (row.valid ? '有效' : '无效') : '-'" />
-            </template>
+          <el-table-column label="链序号" width="88" align="center">
+            <template #default="{ row }">{{ row.chainSequence || row.evidence?.chainSequence || '-' }}</template>
           </el-table-column>
           <el-table-column label="哈希 / 前哈希" min-width="240">
             <template #default="{ row }">
@@ -149,7 +145,7 @@ const chainErrorText = computed(() => chainError.value?.message || '审计链加
 const { state, data, error, load } = useAsyncState(() => auditList({ limit: 100 }), { immediate: true })
 const loading = computed(() => state.value === 'loading')
 
-// 拉取全量（limit 100）后在前端做关键字 / 风险级别筛选与分页
+// 拉取全量（limit 100）后在前端做关键字 / 所需角色筛选与分页
 const allRecords = computed(() => {
   const v = data.value
   if (Array.isArray(v?.items)) return v.items
@@ -158,8 +154,8 @@ const allRecords = computed(() => {
 })
 const rows = computed(() => allRecords.value.map((r) => ({
   ...r,
-  _risk: r.riskLevel ?? r.evidence?.riskLevel ?? '',
-  _actor: r.actor ?? r.evidence?.actor ?? '',
+  _roles: (r.requiredRoles || []).join(','),
+  _execution: r.executionId ?? r.evidence?.executionId ?? '',
   _command: r.command ?? r.evidence?.command ?? '',
   _decision: r.decision ?? (r.evidence?.policyDecision?.allowed !== undefined
     ? (r.evidence.policyDecision.allowed ? 'allowed' : 'denied') : '')
@@ -167,12 +163,12 @@ const rows = computed(() => allRecords.value.map((r) => ({
 
 const table = useClientTable(rows, {
   pageSize: 20,
-  keywordFields: ['createdAt', 'evidence.recordedAt', '_command', '_actor', '_decision', 'result', 'evidence.executionId', 'hash', 'prevHash'],
-  selectFilters: [{ key: 'risk', field: '_risk' }]
+  keywordFields: ['createdAt', 'evidence.recordedAt', '_command', '_execution', '_decision', 'result', 'evidence.executionId', 'hash', 'prevHash'],
+  selectFilters: [{ key: 'role', field: '_roles' }]
 })
 
-const riskOptions = computed(() =>
-  [...new Set(table.allRows.value.map((r) => r._risk).filter(Boolean))].sort())
+const roleOptions = computed(() =>
+  [...new Set(table.allRows.value.flatMap((r) => r.requiredRoles || []).filter(Boolean))].sort())
 
 function refreshAll() {
   refreshing.value = true

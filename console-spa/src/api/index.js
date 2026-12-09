@@ -14,7 +14,33 @@ export const capabilities = () => request('/v1/capabilities')
 
 export const governanceStatus = () => request('/v1/governance/status')
 
-export const auditList = ({ limit = 100 } = {}) => request('/v1/audit', { query: { limit } })
+export const auditList = async ({ limit = 100 } = {}) => {
+  const [raw, capabilityPayload] = await Promise.all([
+    request('/v1/audit', { query: { limit } }),
+    capabilities().catch(() => null)
+  ])
+  const capabilityByCommand = new Map((capabilityPayload?.items || []).map((item) => [
+    item.command,
+    item
+  ]))
+  const items = (raw?.items || []).map((record) => {
+    const evidence = record.evidence || {}
+    return {
+      ...record,
+      createdAt: record.createdAt || evidence.recordedAt,
+      command: record.command || evidence.command,
+      requiredRoles: record.requiredRoles || evidence.requiredRoles || capabilityByCommand.get(evidence.command)?.requiredRoles || [],
+      executionId: record.executionId || evidence.executionId,
+      chainSequence: record.chainSequence || evidence.chainSequence,
+      hash: record.hash || evidence.chainHash,
+      prevHash: record.prevHash || evidence.previousChainHash,
+      result: typeof record.result === 'string'
+        ? record.result
+        : record.result?.message || evidence.executionId || ''
+    }
+  })
+  return { ...raw, items }
+}
 
 export const auditChain = () => request('/v1/audit/chain')
 
@@ -34,11 +60,32 @@ export const missionEvents = (missionId) => request(`/v1/missions/${encodeURICom
 export const missionTaskGraphs = (missionId) =>
   request(`/v1/missions/${encodeURIComponent(missionId)}/taskgraphs`)
 
-export const missionTaskRuns = (missionId) =>
-  request(`/v1/missions/${encodeURIComponent(missionId)}/task-runs`)
+export const missionTaskRuns = async (missionId) => {
+  const raw = await request(`/v1/missions/${encodeURIComponent(missionId)}/task-runs`)
+  return {
+    ...raw,
+    items: (raw?.items || []).map((run) => ({
+      ...run,
+      executor: run.executor || run.assignee || run.workerRef,
+      createdAt: run.createdAt || run.claimedAt || run.startedAt
+    }))
+  }
+}
 
-export const missionReviewRecords = (missionId) =>
-  request(`/v1/missions/${encodeURIComponent(missionId)}/review-records`)
+export const missionReviewRecords = async (missionId) => {
+  const raw = await request(`/v1/missions/${encodeURIComponent(missionId)}/review-records`)
+  const items = raw?.reviewDecisions || raw?.items || []
+  return {
+    items: items.map((record) => ({
+      ...record,
+      recordId: record.recordId || record.reviewDecisionId,
+      taskRunId: record.taskRunId || record.reviewTaskRunId,
+      decidedBy: record.decidedBy || record.reviewerRef,
+      decidedAt: record.decidedAt || record.recordedAt,
+      kind: record.kind || record.type || 'review'
+    }))
+  }
+}
 
 // ---------- 认证 ----------
 export const authCapabilities = () =>
@@ -86,7 +133,10 @@ export const taskpackEnqueue = (id) =>
   request(`/v1/taskpack/${encodeURIComponent(id)}/enqueue`, { method: 'POST' })
 
 // ---------- SaaS 管理 ----------
-export const saasStatus = () => request('/v1/saas/status')
+export const saasStatus = async () => {
+  const raw = await request('/v1/saas/status')
+  return { ...raw, ...(raw?.session || {}) }
+}
 
 export const saasPlans = () => request('/v1/saas/plans', { auth: false })
 
